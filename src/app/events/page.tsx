@@ -1,10 +1,47 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpDown, ChevronDown, SlidersHorizontal } from "lucide-react";
+import {
+  Bell,
+  Briefcase,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Cpu,
+  Drama,
+  Flame,
+  GraduationCap,
+  MapPin,
+  Music,
+  Plus,
+  Search,
+  SearchX,
+  SlidersHorizontal,
+  Ticket,
+  Trophy,
+  Users,
+  UtensilsCrossed,
+  Video,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import EventCard from "@/components/ui/EventCart";
+import UrgencyIcon from "@/components/ui/UrgencyIcon";
+import {
+  formatEventPrice,
+  getDateBlock,
+  getEventStart,
+  getEventUrgency,
+  isAlmostFull,
+  isFreeEvent,
+  isThisWeekend,
+  isTonight,
+} from "@/lib/event-display";
+import { getEventLocationLabel } from "@/lib/event-location";
 import NotificationModal from "@/components/NotificationModal/NotificationModal";
 import { fetchGetNotifications } from "@/actions/notification";
 import { NEW_NOTIFICATION_EVENT } from "@/components/Notification/notification-events";
@@ -18,25 +55,60 @@ import { useGoogleMaps } from "@/hooks/useGoogleMaps";
 import style from "./style.module.scss";
 
 const EVENTS_PER_PAGE = 6;
+const FEATURED_COUNT = 6;
+const SEARCH_DELAY_MS = 400;
 
-const categories = [
-  { id: "all", label: "Tous les événements", img: "/icons/target.webp" },
-  { id: "music", label: "Musique", img: "/icons/musical-note.webp" },
-  { id: "sport", label: "Sports", img: "/icons/soccer-ball-variant.webp" },
-  { id: "tech", label: "Technologie", img: "/icons/laptop.webp" },
-  { id: "food", label: "Gastronomie", img: "/icons/vegetables.webp" },
-  { id: "business", label: "Business", img: "/icons/briefcase.webp" },
-  { id: "art", label: "Art & Culture", img: "/icons/palette.webp" },
-  { id: "social", label: "Social", img: "/icons/people.webp" },
-  { id: "education", label: "Éducation", img: "/icons/stack-of-books.webp" },
+// Catégories : pilules qui défilent à l'horizontale (icônes SVG).
+const categories: { id: string; label: string; Icon: LucideIcon }[] = [
+  { id: "all", label: "Tendances", Icon: Flame },
+  { id: "music", label: "Musique", Icon: Music },
+  { id: "sport", label: "Sports", Icon: Trophy },
+  { id: "tech", label: "Tech & Conf", Icon: Cpu },
+  { id: "art", label: "Culture", Icon: Drama },
+  { id: "food", label: "Gastronomie", Icon: UtensilsCrossed },
+  { id: "social", label: "Social", Icon: Users },
+  { id: "business", label: "Business", Icon: Briefcase },
+  { id: "education", label: "Éducation", Icon: GraduationCap },
 ];
 
-const quickCategories = categories.slice(0, 4);
-const advancedCategories = categories.slice(4);
+// Villes du sélecteur (Bénin) : "" = toutes les villes.
+const cities = [
+  "",
+  "Cotonou",
+  "Porto-Novo",
+  "Abomey-Calavi",
+  "Ouidah",
+  "Parakou",
+  "Bohicon",
+  "Abomey",
+  "Lokossa",
+  "Natitingou",
+  "Djougou",
+];
+
+type WhenFilter = "all" | "weekend" | "tonight";
+
+const whenOptions: { id: WhenFilter; label: string }[] = [
+  { id: "all", label: "Toutes dates" },
+  { id: "weekend", label: "Ce week-end" },
+  { id: "tonight", label: "Ce soir" },
+];
+
+const sortOptions: {
+  id: NonNullable<EventFilters["filter"]>;
+  label: string;
+}[] = [
+  { id: "recent", label: "Plus récent" },
+  { id: "oldest", label: "Plus ancien" },
+  { id: "popular", label: "Plus populaire" },
+  { id: "price-asc", label: "Prix croissant" },
+  { id: "price-desc", label: "Prix décroissant" },
+];
 
 interface SearchOptions {
   category?: string;
   filter?: EventFilters["filter"];
+  location?: string;
 }
 
 interface Feedback {
@@ -56,34 +128,222 @@ const isEventExpired = (event: Event, now: number): boolean => {
   return endDateTime.getTime() < now;
 };
 
-export default function Welcome() {
+const resolveCategoryId = (val: string): string => {
+  const normalized = val.toLowerCase().trim();
+  if (
+    normalized === "music" ||
+    normalized.includes("concert") ||
+    normalized.includes("soiree") ||
+    normalized.includes("soirée") ||
+    normalized.includes("musique")
+  ) {
+    return "music";
+  }
+  if (
+    normalized === "sport" ||
+    normalized.includes("sport") ||
+    normalized.includes("match")
+  ) {
+    return "sport";
+  }
+  if (
+    normalized === "tech" ||
+    normalized.includes("conf") ||
+    normalized.includes("tech") ||
+    normalized.includes("atelier") ||
+    normalized.includes("ia")
+  ) {
+    return "tech";
+  }
+  if (
+    normalized === "art" ||
+    normalized.includes("art") ||
+    normalized.includes("theatre") ||
+    normalized.includes("théâtre") ||
+    normalized.includes("spectacle") ||
+    normalized.includes("culture") ||
+    normalized.includes("exposition") ||
+    normalized.includes("cinéma") ||
+    normalized.includes("cinema")
+  ) {
+    return "art";
+  }
+  if (
+    normalized === "education" ||
+    normalized.includes("formation") ||
+    normalized.includes("seminaire") ||
+    normalized.includes("séminaire")
+  ) {
+    return "education";
+  }
+  if (
+    normalized === "social" ||
+    normalized.includes("networking") ||
+    normalized.includes("reunion") ||
+    normalized.includes("réunion")
+  ) {
+    return "social";
+  }
+  if (
+    normalized === "business" ||
+    normalized.includes("business") ||
+    normalized.includes("entrepreneur")
+  ) {
+    return "business";
+  }
+  if (
+    normalized === "food" ||
+    normalized.includes("food") ||
+    normalized.includes("gastronomie")
+  ) {
+    return "food";
+  }
+  if (categories.some((c) => c.id === normalized)) {
+    return normalized;
+  }
+  return "all";
+};
+
+function EventsContent() {
   const { user, isAuthenticated } = useAuth();
+  const searchParams = useSearchParams();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [notificationCount, setNotificationCount] = useState(0);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeFilter, setActiveFilter] = useState("all");
+
+  const [initialParams] = useState(() => {
+    let sp: URLSearchParams | null = null;
+    try {
+      if (searchParams) sp = searchParams as unknown as URLSearchParams;
+    } catch {
+      // Ignoré en environnement de test
+    }
+    if (!sp && typeof window !== "undefined") {
+      sp = new URLSearchParams(window.location.search);
+    }
+    const catParam = sp?.get("category") || "";
+    const whenParam = sp?.get("when") || "";
+    const freeParam = sp?.get("free") || "";
+    const filterParam = sp?.get("filter") || sp?.get("sort") || "";
+    const cityParam = sp?.get("location") || sp?.get("city") || "";
+    const qParam = sp?.get("q") || sp?.get("search") || "";
+
+    const resolvedCategory = catParam ? resolveCategoryId(catParam) : "all";
+    const resolvedWhen: WhenFilter =
+      whenParam === "weekend" || whenParam === "tonight" ? whenParam : "all";
+    const resolvedFree = freeParam === "true" || freeParam === "1";
+    const resolvedFilter: EventFilters["filter"] =
+      filterParam &&
+      ["recent", "oldest", "popular", "price-asc", "price-desc"].includes(
+        filterParam,
+      )
+        ? (filterParam as EventFilters["filter"])
+        : "recent";
+
+    return {
+      category: resolvedCategory,
+      when: resolvedWhen,
+      free: resolvedFree,
+      filter: resolvedFilter,
+      location: cityParam,
+      search: qParam,
+    };
+  });
+
+  const [searchQuery, setSearchQuery] = useState(initialParams.search);
+  const [activeFilter, setActiveFilter] = useState(initialParams.category);
   const [timelineFilter, setTimelineFilter] = useState<
     "upcoming" | "past" | "participating"
   >("upcoming");
-  const [sortFilter, setSortFilter] =
-    useState<EventFilters["filter"]>("recent");
-  const [location, setLocation] = useState("");
+  const [sortFilter, setSortFilter] = useState<EventFilters["filter"]>(
+    initialParams.filter,
+  );
+  const [location, setLocation] = useState(initialParams.location);
+  const [whenFilter, setWhenFilter] = useState<WhenFilter>(initialParams.when);
+  const [freeOnly, setFreeOnly] = useState(initialParams.free);
+  const [limitedOnly, setLimitedOnly] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [showCities, setShowCities] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [showNotifications, setShowNotifications] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [queryParams, setQueryParams] = useState<EventFilters>({
     page: 1,
-    category: "all",
-    filter: "recent",
-    location: "",
+    category: initialParams.category,
+    filter: initialParams.filter,
+    location: initialParams.location,
+    search: initialParams.search,
   });
 
-  const {
-    data: queryEvents = [],
-    isFetching,
-    isLoading,
-    error,
-  } = useEvents(queryParams);
+  const [prevParamsString, setPrevParamsString] = useState(
+    () => searchParams?.toString() ?? "",
+  );
+  const currentParamsString = searchParams?.toString() ?? "";
+
+  if (prevParamsString !== currentParamsString) {
+    setPrevParamsString(currentParamsString);
+    let sp: URLSearchParams | null = null;
+    try {
+      if (searchParams) sp = searchParams as unknown as URLSearchParams;
+    } catch {
+      // Ignoré en environnement de test
+    }
+    if (!sp && typeof window !== "undefined") {
+      sp = new URLSearchParams(window.location.search);
+    }
+    const catParam = sp?.get("category");
+    const whenParam = sp?.get("when");
+    const freeParam = sp?.get("free");
+    const filterParam = sp?.get("filter") || sp?.get("sort");
+    const cityParam = sp?.get("location") || sp?.get("city");
+    const qParam = sp?.get("q") || sp?.get("search");
+
+    if (catParam) {
+      const resolved = resolveCategoryId(catParam);
+      setActiveFilter(resolved);
+      setQueryParams((prev) => ({ ...prev, category: resolved }));
+    }
+    if (whenParam === "weekend" || whenParam === "tonight") {
+      setWhenFilter(whenParam);
+    }
+    if (freeParam === "true" || freeParam === "1") {
+      setFreeOnly(true);
+    }
+    if (
+      filterParam &&
+      ["recent", "oldest", "popular", "price-asc", "price-desc"].includes(
+        filterParam,
+      )
+    ) {
+      const sort = filterParam as EventFilters["filter"];
+      setSortFilter(sort);
+      setQueryParams((prev) => ({ ...prev, filter: sort }));
+    }
+    if (cityParam) {
+      setLocation(cityParam);
+      setQueryParams((prev) => ({ ...prev, location: cityParam }));
+    }
+    if (qParam) {
+      setSearchQuery(qParam);
+      setQueryParams((prev) => ({ ...prev, search: qParam }));
+    }
+  }
+
+  const featuredRailRef = useRef<HTMLDivElement>(null);
+
+  const scrollFeatured = (direction: "left" | "right") => {
+    if (!featuredRailRef.current) return;
+    const card = featuredRailRef.current
+      .firstElementChild as HTMLElement | null;
+    const scrollOffset =
+      (card?.offsetWidth ? card.offsetWidth + 20 : 380) *
+      (direction === "left" ? -1 : 1);
+    featuredRailRef.current.scrollBy({
+      left: scrollOffset,
+      behavior: "smooth",
+    });
+  };
+
+  const { data: queryEvents = [], isLoading, error } = useEvents(queryParams);
 
   const eventList = queryEvents;
 
@@ -138,7 +398,6 @@ export default function Welcome() {
     return () => window.removeEventListener(NEW_NOTIFICATION_EVENT, handleNew);
   }, []);
 
-  const isSearching = isFetching;
   // Squelette seulement s'il n'y a encore aucune donnée : pendant un
   // rafraîchissement en arrière-plan, la liste en cache reste affichée.
   const loading = isLoading;
@@ -159,19 +418,57 @@ export default function Welcome() {
     );
   }, [googleMapsReady]);
 
-  const searchEvents = (options: SearchOptions = {}) => {
-    const category = options.category ?? activeFilter;
-    const filter = options.filter ?? sortFilter;
+  // Recherche en direct : la requête part quand la saisie se calme.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setQueryParams((current) =>
+        (current.search || "") === searchQuery
+          ? current
+          : { ...current, page: 1, search: searchQuery },
+      );
+      setCurrentPage(1);
+    }, SEARCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
+  // Échap ferme les tiroirs et le menu des villes.
+  useEffect(() => {
+    if (!showFilters && !showCities) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setShowFilters(false);
+      setShowCities(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showFilters, showCities]);
+
+  const searchEvents = (options: SearchOptions = {}) => {
     setFeedback(null);
     setCurrentPage(1);
     setQueryParams({
       page: 1,
       search: searchQuery,
-      category,
-      filter,
-      location,
+      category: options.category ?? activeFilter,
+      filter: options.filter ?? sortFilter,
+      location: options.location ?? location,
     });
+  };
+
+  const chooseCity = (city: string) => {
+    setShowCities(false);
+    setLocation(city);
+    searchEvents({ location: city });
+  };
+
+  const resetFilters = () => {
+    setActiveFilter("all");
+    setWhenFilter("all");
+    setFreeOnly(false);
+    setLimitedOnly(false);
+    setSortFilter("recent");
+    setLocation("");
+    searchEvents({ category: "all", filter: "recent", location: "" });
   };
 
   const [currentTime] = useState(Date.now);
@@ -212,6 +509,18 @@ export default function Welcome() {
     });
   }, [eventList, currentTime, registeredEventIds, isAuthenticated, user]);
 
+  // « À la une » : les prochains événements, du plus proche au plus lointain.
+  const featuredEvents = useMemo(() => {
+    const startOf = (event: Event) =>
+      getEventStart(event)?.getTime() ?? Number.POSITIVE_INFINITY;
+    return [...upcomingEvents]
+      .sort((a, b) => startOf(a) - startOf(b))
+      .slice(0, FEATURED_COUNT);
+  }, [upcomingEvents]);
+
+  // Fond du haut de page : l'affiche du prochain événement.
+  const heroImage = featuredEvents.find((event) => event.image)?.image;
+
   const pastEvents = useMemo(
     () => eventList.filter((event) => isEventExpired(event, currentTime)),
     [eventList, currentTime],
@@ -249,12 +558,177 @@ export default function Welcome() {
     return list;
   }, [participatingEvents, activeFilter, searchQuery]);
 
-  const displayedEvents =
+  const timelineEvents =
     timelineFilter === "past"
       ? pastEvents
       : timelineFilter === "participating"
         ? displayedParticipatingEvents
         : upcomingEvents;
+
+  // Filtres du tiroir (date, gratuit, places limitées, catégorie, ville, tri), appliqués à la liste.
+  const displayedEvents = useMemo(() => {
+    const filtered = timelineEvents.filter((event) => {
+      if (activeFilter && activeFilter !== "all") {
+        const cat = (event.category || "").toLowerCase();
+        const title = (event.title || "").toLowerCase();
+        const desc = (event.description || "").toLowerCase();
+
+        if (activeFilter === "music") {
+          const isMusic =
+            cat === "music" ||
+            cat === "musique" ||
+            cat === "concert" ||
+            title.includes("concert") ||
+            title.includes("musique") ||
+            title.includes("soirée") ||
+            title.includes("soiree") ||
+            title.includes("dj") ||
+            desc.includes("concert") ||
+            desc.includes("musique");
+          if (!isMusic) return false;
+        } else if (activeFilter === "sport") {
+          const isSport =
+            cat === "sport" ||
+            title.includes("sport") ||
+            title.includes("match") ||
+            title.includes("tournoi");
+          if (!isSport) return false;
+        } else if (activeFilter === "tech") {
+          const isTech =
+            cat === "tech" ||
+            title.includes("tech") ||
+            title.includes("ia") ||
+            title.includes("conf") ||
+            title.includes("innovation") ||
+            title.includes("atelier");
+          if (!isTech) return false;
+        } else if (activeFilter === "art") {
+          const isArt =
+            cat === "art" ||
+            title.includes("cinéma") ||
+            title.includes("cinema") ||
+            title.includes("theatre") ||
+            title.includes("culture") ||
+            title.includes("film");
+          if (!isArt) return false;
+        } else if (activeFilter === "education") {
+          const isEdu =
+            cat === "education" ||
+            title.includes("formation") ||
+            title.includes("atelier") ||
+            title.includes("cours");
+          if (!isEdu) return false;
+        } else if (activeFilter === "business") {
+          const isBiz =
+            cat === "business" ||
+            title.includes("entrepreneur") ||
+            title.includes("business") ||
+            title.includes("forum");
+          if (!isBiz) return false;
+        } else if (activeFilter === "social") {
+          const isSocial =
+            cat === "social" ||
+            title.includes("networking") ||
+            title.includes("rencontre");
+          if (!isSocial) return false;
+        } else if (cat !== activeFilter) {
+          return false;
+        }
+      }
+      if (whenFilter === "tonight" && !isTonight(event, currentTime)) {
+        return false;
+      }
+      if (whenFilter === "weekend" && !isThisWeekend(event, currentTime)) {
+        return false;
+      }
+      if (freeOnly && !isFreeEvent(event)) return false;
+      if (limitedOnly && !isAlmostFull(event)) return false;
+      if (location && event.location) {
+        if (!event.location.toLowerCase().includes(location.toLowerCase())) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    return [...filtered].sort((a, b) => {
+      if (sortFilter === "price-asc") {
+        const pA = isFreeEvent(a) ? 0 : Number(a.paymentPrice || 0);
+        const pB = isFreeEvent(b) ? 0 : Number(b.paymentPrice || 0);
+        if (pA !== pB) return pA - pB;
+        return (Number(a.id) || 0) - (Number(b.id) || 0);
+      }
+      if (sortFilter === "price-desc") {
+        const pA = isFreeEvent(a) ? 0 : Number(a.paymentPrice || 0);
+        const pB = isFreeEvent(b) ? 0 : Number(b.paymentPrice || 0);
+        if (pA !== pB) return pB - pA;
+        return (Number(a.id) || 0) - (Number(b.id) || 0);
+      }
+      if (sortFilter === "popular") {
+        const tA = Array.isArray(a.tickets) ? a.tickets.length : 0;
+        const tB = Array.isArray(b.tickets) ? b.tickets.length : 0;
+        if (tA !== tB) return tB - tA;
+        return (Number(b.id) || 0) - (Number(a.id) || 0);
+      }
+
+      const getEventTime = (ev: Event) => {
+        const start = getEventStart(ev);
+        if (start && !Number.isNaN(start.getTime())) {
+          return start.getTime();
+        }
+        if (ev.startDate) {
+          const d = new Date(ev.startDate).getTime();
+          if (!Number.isNaN(d)) return d;
+        }
+        return 0;
+      };
+
+      const tA = getEventTime(a);
+      const tB = getEventTime(b);
+      const idA = Number(a.id) || 0;
+      const idB = Number(b.id) || 0;
+
+      if (sortFilter === "oldest") {
+        if (timelineFilter === "past") {
+          // Événements passés : le plus ancien en premier (débuté le plus loin dans le passé)
+          if (tA !== tB) return tA - tB;
+          return idA - idB;
+        }
+        // Événements à venir : « Plus ancien » classe les dates les plus lointaines
+        // et les événements créés le plus tôt en premier
+        if (tA !== tB) return tB - tA;
+        return idA - idB;
+      }
+
+      // Par défaut (« Plus récent ») :
+      if (timelineFilter === "past") {
+        // Événements passés : terminé le plus récemment en premier
+        if (tA !== tB) return tB - tA;
+        return idB - idA;
+      }
+      // Événements à venir : du plus proche chronologiquement au plus lointain
+      if (tA !== tB) return tA - tB;
+      return idB - idA;
+    });
+  }, [
+    timelineEvents,
+    timelineFilter,
+    activeFilter,
+    whenFilter,
+    freeOnly,
+    limitedOnly,
+    location,
+    sortFilter,
+    currentTime,
+  ]);
+
+  const hasActiveFilters =
+    activeFilter !== "all" ||
+    whenFilter !== "all" ||
+    freeOnly ||
+    limitedOnly ||
+    sortFilter !== "recent" ||
+    Boolean(location);
 
   const totalPages = Math.max(
     1,
@@ -273,6 +747,34 @@ export default function Welcome() {
       ?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const selectTimeline = (value: typeof timelineFilter) => {
+    setTimelineFilter(value);
+    setCurrentPage(1);
+  };
+
+  const timelineTabs = [
+    { id: "upcoming" as const, label: "À venir", count: upcomingEvents.length },
+    { id: "past" as const, label: "Passés", count: pastEvents.length },
+    ...(isAuthenticated || user
+      ? [
+          {
+            id: "participating" as const,
+            label: "Inscrits",
+            count: participatingEvents.length,
+          },
+        ]
+      : []),
+  ];
+
+  const listHeading =
+    timelineFilter === "participating"
+      ? "Mes participations"
+      : timelineFilter === "past"
+        ? "Événements passés"
+        : "Événements à venir";
+
+  const cityLabel = location || "Toutes les villes";
+
   return (
     <>
       <main
@@ -280,327 +782,332 @@ export default function Welcome() {
           !isAuthenticated ? style.withPublicNavbar : ""
         } ${isAuthenticated ? style.withMobileSidebar : ""}`}
       >
-        {isAuthenticated && (
-          <div className={style.topNavBar}>
-            <div className={style.navContainer}>
-              <div className={style.navLeft}>
-                <h2 className={style.navTitle}>DÉCOUVRIR</h2>
-              </div>
-              <div className={style.navRight}>
-                {user?.role === "ORGANISATEUR" && (
-                  <Link href="/events/new" className={style.createEventNavBtn}>
-                    <span aria-hidden="true">+</span>
-                    <span className={style.createEventLabel}>
-                      Créer un événement
-                    </span>
-                  </Link>
-                )}
+        {/* ---- Haut de page immersif ---------------------------------- */}
+        {/* Photo de fond : derrière tout le haut de la page. */}
+        <div className={style.heroBackdrop} aria-hidden="true">
+          {heroImage && (
+            <Image
+              src={heroImage}
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              className={style.heroImage}
+            />
+          )}
+          <div className={style.heroShade} />
+          <div className={style.heroGlow} />
+        </div>
+        <div className={style.hero}>
+          <div className={style.container}>
+            <header className={style.heroHeader}>
+              <div className={style.cityPicker}>
                 <button
                   type="button"
-                  className={style.notificationBtn}
-                  onClick={() => setShowNotifications(true)}
-                  aria-label="Ouvrir les notifications"
+                  className={style.cityButton}
+                  aria-haspopup="listbox"
+                  aria-expanded={showCities}
+                  onClick={() => setShowCities((open) => !open)}
                 >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
+                  <MapPin size={14} aria-hidden="true" />
+                  <span>{cityLabel}</span>
+                  <ChevronDown
+                    size={12}
+                    aria-hidden="true"
+                    className={showCities ? style.chevronOpen : ""}
+                  />
+                </button>
+                {showCities && (
+                  <>
+                    <button
+                      type="button"
+                      className={style.cityBackdrop}
+                      aria-label="Fermer la liste des villes"
+                      onClick={() => setShowCities(false)}
+                    />
+                    <ul
+                      className={style.cityMenu}
+                      role="listbox"
+                      aria-label="Ville"
+                    >
+                      {cities.map((city) => {
+                        const selected = location === city;
+                        return (
+                          <li key={city || "all"}>
+                            <button
+                              type="button"
+                              role="option"
+                              aria-selected={selected}
+                              className={`${style.cityOption} ${
+                                selected ? style.selected : ""
+                              }`}
+                              onClick={() => chooseCity(city)}
+                            >
+                              <MapPin size={13} aria-hidden="true" />
+                              <span>{city || "Toutes les villes"}</span>
+                              {selected && (
+                                <Check
+                                  size={14}
+                                  aria-hidden="true"
+                                  className={style.cityCheck}
+                                />
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                )}
+              </div>
+
+              <div className={style.headerActions}>
+                {isAuthenticated && user?.role === "ORGANISATEUR" && (
+                  <Link
+                    href="/events/new"
+                    className={style.roundButton}
+                    aria-label="Créer un événement"
+                    title="Créer un événement"
                   >
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                  </svg>
-                  {notificationCount > 0 && (
-                    <span className={style.notificationDot}>
-                      {notificationCount}
-                    </span>
+                    <Plus size={16} aria-hidden="true" />
+                  </Link>
+                )}
+                {isAuthenticated && (
+                  <button
+                    type="button"
+                    className={style.roundButton}
+                    onClick={() => setShowNotifications(true)}
+                    aria-label="Ouvrir les notifications"
+                  >
+                    <Bell size={16} aria-hidden="true" />
+                    {notificationCount > 0 && (
+                      <span className={style.notificationCount}>
+                        {notificationCount}
+                      </span>
+                    )}
+                  </button>
+                )}
+                <Link
+                  href={isAuthenticated ? "/tickets" : "/auth/login"}
+                  className={style.roundButton}
+                  aria-label="Mes billets"
+                  title="Mes billets"
+                >
+                  <Ticket size={16} aria-hidden="true" />
+                  {participatingEvents.length > 0 && (
+                    <span className={style.ticketDot} aria-hidden="true" />
+                  )}
+                </Link>
+              </div>
+            </header>
+
+            <section className={style.heroIntro}>
+              <p className={style.heroKicker}>
+                Concerts • Clubbing • Sports • Culture
+              </p>
+              <h1 className={style.heroTitle}>
+                Vivez vos meilleures{" "}
+                <span className={style.heroGradient}>
+                  soirées &amp; sorties
+                </span>
+              </h1>
+
+              <div className={style.searchBar}>
+                <Search
+                  size={14}
+                  aria-hidden="true"
+                  className={style.searchIcon}
+                />
+                <input
+                  type="search"
+                  placeholder="Rechercher un concert, DJ, match..."
+                  aria-label="Rechercher un événement"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") searchEvents();
+                  }}
+                />
+                <button
+                  type="button"
+                  className={style.filterButton}
+                  aria-label="Filtres"
+                  aria-haspopup="dialog"
+                  onClick={() => setShowFilters(true)}
+                >
+                  <SlidersHorizontal size={13} aria-hidden="true" />
+                  {hasActiveFilters && (
+                    <span className={style.filterDot} aria-hidden="true" />
                   )}
                 </button>
               </div>
-            </div>
+            </section>
           </div>
-        )}
+        </div>
 
-        <section className={style.heroSection}>
-          <div className={style.heroContent}>
-            <h1 className={style.heroTitle}>
-              Trouvez votre prochaine{" "}
-              <span className={style.highlight}>expérience</span>
-            </h1>
-            <p className={style.heroSubtitle}>
-              Vivez de nouvelles expériences aujourd&apos;hui et trouvez votre
-              prochaine aventure.
-            </p>
-
-            <div className={style.searchContainer}>
-              <div className={style.searchGroup}>
-                <div className={style.searchInput}>
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <path d="m21 21-4.35-4.35"></path>
-                  </svg>
-                  <input
-                    type="search"
-                    placeholder="Rechercher des événements..."
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") void searchEvents();
-                    }}
-                  />
-                </div>
-                <div className={style.locationInput}>
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                    <circle cx="12" cy="10" r="3"></circle>
-                  </svg>
-                  <input
-                    type="text"
-                    id="pac_input"
-                    placeholder="Ville ou lieu"
-                    value={location}
-                    onChange={(event) => setLocation(event.target.value)}
-                  />
-                </div>
-              </div>
+        {/* ---- Catégories --------------------------------------------- */}
+        <div className={style.container}>
+          <div
+            className={style.categoryTabs}
+            role="group"
+            aria-label="Catégories"
+          >
+            {categories.map(({ id, label, Icon }) => (
               <button
                 type="button"
-                className={style.searchButton}
-                onClick={() => void searchEvents()}
-                disabled={isSearching}
+                key={id}
+                className={`${style.categoryPill} ${
+                  activeFilter === id ? style.active : ""
+                }`}
+                aria-pressed={activeFilter === id}
+                onClick={() => {
+                  setActiveFilter(id);
+                  searchEvents({ category: id });
+                }}
               >
-                {isSearching ? "Recherche..." : "Rechercher"}
+                <Icon size={14} aria-hidden="true" />
+                <span>{label}</span>
               </button>
-            </div>
-
-            <div id="pac_card" className={style.mapContainer}>
-              <div id="maps" className="maps mb-3" />
-              <div id="infowindow-content">
-                <span id="place-name" className="title" />
-                <br />
-                <span id="place-address" />
-              </div>
-            </div>
-
-            <div className={style.categoryFilters}>
-              {quickCategories.map((category, index) => (
-                <button
-                  type="button"
-                  key={category.id}
-                  className={`${style.filterBtn} ${
-                    activeFilter === category.id ? style.active : ""
-                  }`}
-                  onClick={() => {
-                    setActiveFilter(category.id);
-                    void searchEvents({ category: category.id });
-                  }}
-                >
-                  <span className={style.filterIcon}>
-                    <Image
-                      src={category.img}
-                      alt=""
-                      width={25}
-                      height={25}
-                      // Les 4 catégories rapides sont visibles dès l'arrivée :
-                      // les charger toutes immédiatement (la 4e restait vide).
-                      priority={index < quickCategories.length}
-                      // Icônes déjà réduites (public/icons, WebP 96 px) :
-                      // servies telles quelles, sans passer par l'optimiseur.
-                      unoptimized
-                    />
-                  </span>
-                  {category.label}
-                </button>
-              ))}
-
-              <details className={style.advancedFilters}>
-                <summary
-                  className={`${style.advancedFilterButton} ${
-                    advancedCategories.some(
-                      (category) => category.id === activeFilter,
-                    )
-                      ? style.active
-                      : ""
-                  }`}
-                >
-                  <SlidersHorizontal aria-hidden="true" />
-                  <span>Filtres avancés</span>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={style.advancedChevron}
-                  />
-                </summary>
-
-                <div className={style.advancedFilterMenu}>
-                  <p className={style.advancedFilterTitle}>Catégories</p>
-                  {advancedCategories.map((category) => (
-                    <button
-                      type="button"
-                      key={category.id}
-                      className={`${style.advancedFilterOption} ${
-                        activeFilter === category.id ? style.active : ""
-                      }`}
-                      onClick={(event) => {
-                        setActiveFilter(category.id);
-                        void searchEvents({ category: category.id });
-                        event.currentTarget
-                          .closest("details")
-                          ?.removeAttribute("open");
-                      }}
-                    >
-                      <Image
-                        src={category.img}
-                        alt=""
-                        width={20}
-                        height={20}
-                        unoptimized
-                      />
-                      <span>{category.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </details>
-            </div>
+            ))}
           </div>
-        </section>
+        </div>
 
-        <section className={style.eventsSection}>
-          <div className={style.sectionHeader}>
-            <div>
-              <h2 className={style.sectionTitle}>
-                {timelineFilter === "participating"
-                  ? "Mes participations"
-                  : timelineFilter === "past"
-                    ? "Événements passés"
-                    : "Événements à venir"}
-              </h2>
-              <p className={style.sectionSubtitle}>
-                {loading
-                  ? "Recherche des meilleures expériences..."
-                  : timelineFilter === "participating"
-                    ? displayedEvents.length === 0
-                      ? "Vous ne participez à aucun événement pour le moment."
-                      : `${displayedEvents.length} événement${
-                          displayedEvents.length > 1 ? "s" : ""
-                        } auquel${
-                          displayedEvents.length > 1 ? "s" : ""
-                        } vous participez`
-                    : `${displayedEvents.length} événement${
-                        displayedEvents.length > 1 ? "s" : ""
-                      } ${
-                        // « à venir » est invariable : seul « terminé » s'accorde.
-                        timelineFilter === "past"
-                          ? `terminé${displayedEvents.length > 1 ? "s" : ""}`
-                          : "à venir"
-                      }`}
-              </p>
+        {/* ---- À la une ------------------------------------------------ */}
+        {featuredEvents.length > 0 && (
+          <section
+            className={`${style.container} ${style.featured}`}
+            aria-labelledby="featured-title"
+          >
+            <div className={style.sectionHead}>
+              <div className={style.featuredTitleRow}>
+                <span className={style.liveDot} aria-hidden="true" />
+                <h2 id="featured-title" className={style.featuredTitle}>
+                  À la une
+                </h2>
+                <span className={style.mutedTag}>
+                  Sélection {location || "GetEvent"}
+                </span>
+              </div>
+
+              <div className={style.railNavButtons}>
+                <button
+                  type="button"
+                  className={style.railNavBtn}
+                  onClick={() => scrollFeatured("left")}
+                  aria-label="Événements précédents"
+                >
+                  <ChevronLeft size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={style.railNavBtn}
+                  onClick={() => scrollFeatured("right")}
+                  aria-label="Événements suivants"
+                >
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </div>
             </div>
-            <div className={style.headerActions}>
-              <div className={style.timelineToggle}>
-                <button
-                  type="button"
-                  className={`${style.timelineBtn} ${
-                    timelineFilter === "upcoming" ? style.active : ""
-                  }`}
-                  onClick={() => {
-                    setTimelineFilter("upcoming");
-                    setCurrentPage(1);
-                  }}
-                >
-                  <span className={style.tabLabelDesktop}>À venir</span>
-                  <span className={style.tabLabelMobile}>À venir</span>
-                  <span className={style.timelineCount}>
-                    {upcomingEvents.length}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={`${style.timelineBtn} ${
-                    timelineFilter === "past" ? style.active : ""
-                  }`}
-                  onClick={() => {
-                    setTimelineFilter("past");
-                    setCurrentPage(1);
-                  }}
-                >
-                  <span className={style.tabLabelDesktop}>
-                    Événements passés
-                  </span>
-                  <span className={style.tabLabelMobile}>Passés</span>
-                  <span className={style.timelineCount}>
-                    {pastEvents.length}
-                  </span>
-                </button>
-                {(isAuthenticated || Boolean(user)) && (
-                  <button
-                    type="button"
-                    className={`${style.timelineBtn} ${
-                      timelineFilter === "participating" ? style.active : ""
-                    }`}
-                    onClick={() => {
-                      setTimelineFilter("participating");
-                      setCurrentPage(1);
-                    }}
+
+            <div ref={featuredRailRef} className={style.featuredRail}>
+              {featuredEvents.map((event, index) => {
+                const dateBlock = getDateBlock(event);
+                const urgency = getEventUrgency(event, currentTime);
+                return (
+                  <Link
+                    key={event.id}
+                    href={`/events/${event.id}`}
+                    className={style.featuredCard}
                   >
-                    <span className={style.tabLabelDesktop}>
-                      Mes participations
-                    </span>
-                    <span className={style.tabLabelMobile}>Inscrits</span>
-                    <span className={style.timelineCount}>
-                      {participatingEvents.length}
-                    </span>
-                  </button>
-                )}
-              </div>
+                    {event.image && (
+                      <Image
+                        src={event.image}
+                        alt=""
+                        fill
+                        sizes="(max-width: 768px) 275px, 320px"
+                        loading={index < 2 ? "eager" : "lazy"}
+                        className={style.featuredImage}
+                      />
+                    )}
+                    <div className={style.featuredShade} aria-hidden="true" />
 
-              <div className={style.sortSelectWrapper}>
-                <ArrowUpDown
-                  size={15}
-                  className={style.sortIcon}
-                  aria-hidden="true"
-                />
-                <label htmlFor="event-sort" className={style.srOnly}>
-                  Trier les événements
-                </label>
-                <select
-                  id="event-sort"
-                  value={sortFilter}
-                  onChange={(event) => {
-                    const filter = event.target.value as EventFilters["filter"];
-                    setSortFilter(filter);
-                    void searchEvents({ filter });
-                  }}
-                  className={style.sortSelect}
-                >
-                  <option value="recent">Plus récent</option>
-                  <option value="oldest">Plus ancien</option>
-                  <option value="popular">Plus populaire</option>
-                  <option value="price-asc">Prix croissant</option>
-                  <option value="price-desc">Prix décroissant</option>
-                </select>
-                <ChevronDown
-                  size={15}
-                  className={style.sortChevron}
-                  aria-hidden="true"
-                />
-              </div>
+                    <div className={style.featuredTop}>
+                      {dateBlock && (
+                        <span className={style.dateGlass}>
+                          {dateBlock.weekday} {dateBlock.day} {dateBlock.month}
+                        </span>
+                      )}
+                      {urgency && (
+                        <span className={style.urgencyPill}>
+                          <UrgencyIcon tone={urgency.tone} />
+                          {urgency.label}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className={style.featuredBottom}>
+                      <span className={style.featuredCategory}>
+                        {event.category || "Événement"}
+                      </span>
+                      <h3 className={style.featuredName}>{event.title}</h3>
+                      <div className={style.featuredMeta}>
+                        <p className={style.featuredVenue}>
+                          {event.isOnline ? (
+                            <Video size={12} aria-hidden="true" />
+                          ) : (
+                            <MapPin size={12} aria-hidden="true" />
+                          )}
+                          <span>{getEventLocationLabel(event)}</span>
+                        </p>
+                        <span className={style.pricePill}>
+                          {formatEventPrice(event)}
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
+          </section>
+        )}
+
+        {/* ---- Liste des événements ------------------------------------ */}
+        <section className={`${style.container} ${style.eventsSection}`}>
+          <div className={style.sectionHead}>
+            <h2 className={style.listHeading}>{listHeading}</h2>
+            <span className={style.mutedTag}>
+              {loading
+                ? "Chargement..."
+                : `${displayedEvents.length} sortie${
+                    displayedEvents.length > 1 ? "s" : ""
+                  }`}
+            </span>
+          </div>
+
+          <div
+            className={style.segmented}
+            role="tablist"
+            aria-label="Période"
+            style={{
+              gridTemplateColumns: `repeat(${timelineTabs.length}, 1fr)`,
+            }}
+          >
+            {timelineTabs.map((tab) => {
+              const active = timelineFilter === tab.id;
+              return (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  key={tab.id}
+                  className={`${style.segment} ${active ? style.active : ""}`}
+                  onClick={() => selectTimeline(tab.id)}
+                >
+                  <span>{tab.label}</span>
+                  <span className={style.segmentCount}>{tab.count}</span>
+                </button>
+              );
+            })}
           </div>
 
           <EventCard
@@ -618,50 +1125,217 @@ export default function Welcome() {
                   <br />
                   Explorez les événements à venir et réservez vos places !
                 </>
+              ) : hasActiveFilters || searchQuery || activeFilter !== "all" ? (
+                <>
+                  <SearchX
+                    size={32}
+                    aria-hidden="true"
+                    className={style.emptyIcon}
+                  />
+                  <strong>Aucune sortie trouvée</strong>
+                  <br />
+                  Essayez de réinitialiser vos filtres ou de changer de
+                  catégorie.
+                </>
               ) : undefined
             }
           />
 
           {displayedEvents.length > EVENTS_PER_PAGE && (
-            <div className={style.paginationContainer}>
+            <nav className={style.pagination} aria-label="Pagination">
               <button
                 type="button"
-                className={style.paginationArrow}
+                className={style.pageButton}
                 onClick={() => handlePageChange(currentPage - 1)}
                 disabled={currentPage === 1}
                 aria-label="Page précédente"
               >
                 ‹
               </button>
-              <div className={style.paginationNumbers}>
-                {Array.from(
-                  { length: totalPages },
-                  (_, index) => index + 1,
-                ).map((page) => (
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+                (page) => (
                   <button
                     type="button"
                     key={page}
-                    className={`${style.paginationNumber} ${
+                    className={`${style.pageButton} ${
                       page === currentPage ? style.active : ""
                     }`}
+                    aria-current={page === currentPage ? "page" : undefined}
                     onClick={() => handlePageChange(page)}
                   >
                     {page}
                   </button>
-                ))}
-              </div>
+                ),
+              )}
               <button
                 type="button"
-                className={style.paginationArrow}
+                className={style.pageButton}
                 onClick={() => handlePageChange(currentPage + 1)}
                 disabled={currentPage === totalPages}
                 aria-label="Page suivante"
               >
                 ›
               </button>
-            </div>
+            </nav>
           )}
         </section>
+
+        {/* ---- Tiroir des filtres (toujours monté : le champ « Où ? » est
+             remplacé par l'autocomplétion Google au chargement) -------- */}
+        <div
+          className={`${style.sheetOverlay} ${showFilters ? style.open : ""}`}
+          aria-hidden={!showFilters}
+          inert={!showFilters}
+        >
+          <button
+            type="button"
+            className={style.sheetBackdrop}
+            aria-label="Fermer les filtres"
+            tabIndex={-1}
+            onClick={() => setShowFilters(false)}
+          />
+          <div
+            className={style.sheet}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="filters-title"
+          >
+            <div className={style.sheetHandle} aria-hidden="true" />
+            <div className={style.sheetHeader}>
+              <h3 id="filters-title" className={style.sheetTitle}>
+                Affiner les sorties
+              </h3>
+              <button
+                type="button"
+                className={style.sheetClose}
+                aria-label="Fermer"
+                onClick={() => setShowFilters(false)}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className={style.sheetGroup}>
+              <p className={style.sheetLabel}>Quand ?</p>
+              <div className={style.whenGrid}>
+                {whenOptions.map((option) => (
+                  <button
+                    type="button"
+                    key={option.id}
+                    className={`${style.choicePill} ${
+                      whenFilter === option.id ? style.active : ""
+                    }`}
+                    aria-pressed={whenFilter === option.id}
+                    onClick={() => setWhenFilter(option.id)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={style.sheetGroup}>
+              <p className={style.sheetLabel}>Tarif</p>
+              <div className={style.toggleGrid}>
+                <button
+                  type="button"
+                  className={style.toggle}
+                  aria-pressed={freeOnly}
+                  onClick={() => setFreeOnly((value) => !value)}
+                >
+                  <span>Entrée gratuite uniquement</span>
+                  <span className={style.checkBox} aria-hidden="true">
+                    {freeOnly && <Check size={12} strokeWidth={3} />}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={style.toggle}
+                  aria-pressed={limitedOnly}
+                  onClick={() => setLimitedOnly((value) => !value)}
+                >
+                  <span className={style.toggleLabel}>
+                    <Flame
+                      size={14}
+                      aria-hidden="true"
+                      className={style.amber}
+                    />
+                    Places limitées
+                  </span>
+                  <span className={style.checkBox} aria-hidden="true">
+                    {limitedOnly && <Check size={12} strokeWidth={3} />}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className={style.sheetGroup}>
+              <label className={style.sheetLabel} htmlFor="pac_input">
+                Où ?
+              </label>
+              <div className={style.locationField}>
+                <MapPin size={15} aria-hidden="true" />
+                <input
+                  type="text"
+                  id="pac_input"
+                  placeholder="Ville, salle ou adresse"
+                  value={location}
+                  onChange={(event) => setLocation(event.target.value)}
+                />
+              </div>
+              <div id="pac_card" className={style.mapContainer}>
+                <div id="maps" />
+                <div id="infowindow-content">
+                  <span id="place-name" />
+                  <span id="place-address" />
+                </div>
+              </div>
+            </div>
+
+            <div className={style.sheetGroup}>
+              <label className={style.sheetLabel} htmlFor="event-sort">
+                Trier par
+              </label>
+              <div className={style.selectField}>
+                <select
+                  id="event-sort"
+                  value={sortFilter}
+                  onChange={(event) => {
+                    setSortFilter(event.target.value as EventFilters["filter"]);
+                    setCurrentPage(1);
+                  }}
+                >
+                  {sortOptions.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={15} aria-hidden="true" />
+              </div>
+            </div>
+
+            <div className={style.sheetActions}>
+              <button
+                type="button"
+                className={style.resetButton}
+                onClick={resetFilters}
+              >
+                Réinitialiser
+              </button>
+              <button
+                type="button"
+                className={style.applyButton}
+                onClick={() => {
+                  setShowFilters(false);
+                  searchEvents();
+                }}
+              >
+                Voir les événements
+              </button>
+            </div>
+          </div>
+        </div>
       </main>
 
       <NotificationModal
@@ -672,5 +1346,13 @@ export default function Welcome() {
         setNotificationCount={setNotificationCount}
       />
     </>
+  );
+}
+
+export default function Welcome() {
+  return (
+    <Suspense fallback={null}>
+      <EventsContent />
+    </Suspense>
   );
 }

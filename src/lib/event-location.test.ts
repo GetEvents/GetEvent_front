@@ -18,6 +18,13 @@ describe("getEventLocationLabel", () => {
     ).toBe("Cotonou");
   });
 
+  it("retire le Plus Code Google en tête d'adresse", () => {
+    expect(
+      getEventLocationLabel({ location: "C84V+XR3, Godomey, Bénin" }),
+    ).toBe("Godomey, Bénin");
+    expect(getEventLocationLabel({ location: "C84V+XR3" })).toBe("C84V+XR3");
+  });
+
   it("utilise le texte de repli sans adresse", () => {
     expect(getEventLocationLabel({ location: "" })).toBe("Lieu à confirmer");
     expect(getEventLocationLabel(null, "")).toBe("");

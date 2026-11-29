@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CirclePlus, LogOut, Pencil, Trash2 } from "lucide-react";
+import { Check, CirclePlus, LogOut, Pencil, Trash2 } from "lucide-react";
 import { useDeleteEvent, useJoinEvent, useLeaveEvent } from "@/hooks/useEvents";
 import DelectModal from "@/components/DelectModal";
 import TicketPurchaseModal from "@/components/ui/TicketPurchaseModal";
@@ -220,7 +220,9 @@ export default function EventActions({
                 ? `${userTicketsCount} places réservées`
                 : "Place réservée"}
             </span>
-            <span className={styles.stickyPriceValue}>Inscrit ✓</span>
+            <span className={styles.stickyPriceValue}>
+              Inscrit <Check size={14} strokeWidth={3} aria-hidden="true" />
+            </span>
           </div>
           <div className={styles.mobileStickyBarBtnWrap}>
             <button

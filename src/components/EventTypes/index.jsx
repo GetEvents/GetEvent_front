@@ -17,18 +17,49 @@ const eventTypes = [
   { img: "/icons/settings.webp", name: "Ateliers" },
 ];
 
-// Type affiché au centre à l'arrivée (milieu de la liste).
-const INITIAL_INDEX = Math.floor(eventTypes.length / 2);
+const SET_COUNT = 5; // 5 répétitions pour un défilement manuel infini sans fin
+const TOTAL_ITEMS = eventTypes.length; // 10 items
+const MIDDLE_GROUP = Math.floor(SET_COUNT / 2); // Groupe 2
+const INITIAL_GLOBAL_INDEX = MIDDLE_GROUP * TOTAL_ITEMS + Math.floor(TOTAL_ITEMS / 2);
 
-// Section « Types d'événements » — liste défilante façon « roue » :
-// le type placé au centre de la zone est allumé, les autres sont estompés.
+// Construction de la liste cyclique infinie (50 éléments)
+const infiniteList = Array.from({ length: SET_COUNT }, () => eventTypes).flat();
+
 export default function EventTypesSection() {
   const wheelRef = useRef(null);
   const itemRefs = useRef([]);
   const frameRef = useRef(0);
-  const [activeIndex, setActiveIndex] = useState(INITIAL_INDEX);
+  const singleSetHeightRef = useRef(0);
+  const isResettingRef = useRef(false);
 
-  // Fait défiler la zone (et elle seule, pas la page) pour centrer un type.
+  const [activeRealIndex, setActiveRealIndex] = useState(INITIAL_GLOBAL_INDEX);
+  const activeCategoryIndex = activeRealIndex % TOTAL_ITEMS;
+
+  // Détection de l'élément le plus proche du centre du viseur
+  const updateActive = useCallback(() => {
+    cancelAnimationFrame(frameRef.current);
+    frameRef.current = requestAnimationFrame(() => {
+      const wheel = wheelRef.current;
+      if (!wheel) return;
+      const middle = wheel.scrollTop + wheel.clientHeight / 2;
+      let closest = 0;
+      let closestDistance = Infinity;
+
+      itemRefs.current.forEach((item, index) => {
+        if (!item) return;
+        const itemCenter = item.offsetTop + item.offsetHeight / 2;
+        const distance = Math.abs(itemCenter - middle);
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closest = index;
+        }
+      });
+
+      setActiveRealIndex(closest);
+    });
+  }, []);
+
+  // Centrage doux d'un élément précis
   const centerItem = useCallback((index, behavior = "smooth") => {
     const wheel = wheelRef.current;
     const item = itemRefs.current[index];
@@ -39,63 +70,90 @@ export default function EventTypesSection() {
     });
   }, []);
 
-  // Le type actif est celui dont le centre est le plus proche du centre de
-  // la zone visible.
-  const updateActive = useCallback(() => {
-    cancelAnimationFrame(frameRef.current);
-    frameRef.current = requestAnimationFrame(() => {
-      const wheel = wheelRef.current;
-      if (!wheel) return;
-      const middle = wheel.scrollTop + wheel.clientHeight / 2;
-      let closest = 0;
-      let closestDistance = Infinity;
-      itemRefs.current.forEach((item, index) => {
-        if (!item) return;
-        const distance = Math.abs(
-          item.offsetTop + item.offsetHeight / 2 - middle,
-        );
-        if (distance < closestDistance) {
-          closestDistance = distance;
-          closest = index;
-        }
-      });
-      setActiveIndex(closest);
-    });
-  }, []);
+  // Initialisation et mesure de la hauteur d'un cycle (10 éléments)
+  const initializeScroll = useCallback(() => {
+    const wheel = wheelRef.current;
+    if (!wheel) return;
+    const item0 = itemRefs.current[0];
+    const item10 = itemRefs.current[TOTAL_ITEMS];
 
-  // Centrage initial quand la liste apparaît à l'écran. On n'utilise pas le
-  // montage : la page est d'abord montée masquée (écran de chargement), puis
-  // Next.js déplace ses éléments, ce qui remet leur défilement à zéro.
+    if (item0 && item10) {
+      const setHeight = item10.offsetTop - item0.offsetTop;
+      singleSetHeightRef.current = setHeight;
+
+      const target = itemRefs.current[INITIAL_GLOBAL_INDEX];
+      if (target) {
+        wheel.scrollTop =
+          target.offsetTop - (wheel.clientHeight - target.offsetHeight) / 2;
+      } else {
+        wheel.scrollTop = MIDDLE_GROUP * setHeight;
+      }
+      updateActive();
+    }
+  }, [updateActive]);
+
   useEffect(() => {
     const wheel = wheelRef.current;
     if (!wheel) return undefined;
+
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting || wheel.clientHeight === 0) return;
-      // Seulement si l'utilisateur n'a pas encore fait défiler la liste.
-      if (wheel.scrollTop === 0) centerItem(INITIAL_INDEX, "auto");
+      initializeScroll();
       observer.disconnect();
     });
+
     observer.observe(wheel);
+
+    // Mesure au chargement initial
+    initializeScroll();
+
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frameRef.current);
     };
-  }, [centerItem]);
+  }, [initializeScroll]);
 
+  // Boucle de défilement manuel continu et infini :
+  // Dès que l'utilisateur défile trop haut ou trop bas, on recalibre scrollTop
+  // d'exactement un cycle (10 éléments), de manière totalement invisible à l'œil nu.
+  const handleScroll = () => {
+    const wheel = wheelRef.current;
+    if (!wheel || isResettingRef.current) return;
+
+    const setHeight = singleSetHeightRef.current;
+    if (setHeight > 0) {
+      const top = wheel.scrollTop;
+
+      // Si l'utilisateur remonte au-dessus du groupe 1, on avance d'un cycle vers le centre
+      if (top < 1.2 * setHeight) {
+        isResettingRef.current = true;
+        wheel.scrollTop = top + setHeight;
+        requestAnimationFrame(() => {
+          isResettingRef.current = false;
+        });
+      }
+      // Si l'utilisateur descend en-dessous du groupe 3, on recule d'un cycle vers le centre
+      else if (top > 2.8 * setHeight) {
+        isResettingRef.current = true;
+        wheel.scrollTop = top - setHeight;
+        requestAnimationFrame(() => {
+          isResettingRef.current = false;
+        });
+      }
+    }
+
+    updateActive();
+  };
+
+  // Navigation fluide au clavier (Flèches Haut / Bas infinies)
   const handleKeyDown = (event) => {
-    const keys = {
-      ArrowDown: 1,
-      ArrowUp: -1,
-      Home: -activeIndex,
-      End: eventTypes.length - 1 - activeIndex,
-    };
-    if (!(event.key in keys)) return;
-    event.preventDefault();
-    const next = Math.min(
-      eventTypes.length - 1,
-      Math.max(0, activeIndex + keys[event.key]),
-    );
-    centerItem(next);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      centerItem(activeRealIndex + 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      centerItem(activeRealIndex - 1);
+    }
   };
 
   return (
@@ -110,7 +168,7 @@ export default function EventTypesSection() {
           </h2>
         </div>
         <div className={styles.aside}>
-          <span className={styles.count}>{eventTypes.length} catégories</span>
+          <span className={styles.count}>{TOTAL_ITEMS} catégories</span>
           <p className={styles.subtitle}>
             De la réunion d&apos;équipe au concert, GetEvent gère
             l&apos;inscription, le paiement et le contrôle à l&apos;entrée.
@@ -119,22 +177,24 @@ export default function EventTypesSection() {
       </header>
 
       <div className={styles.stage}>
-        {/* Repères du centre (lignes cyan) */}
+        {/* Repères centraux de visée */}
         <span className={styles.centerGuide} aria-hidden="true" />
 
+        {/* Roue de défilement infini manuel actionnée par l'utilisateur */}
         <ul
           ref={wheelRef}
           className={styles.wheel}
-          onScroll={updateActive}
+          onScroll={handleScroll}
           onKeyDown={handleKeyDown}
           tabIndex={0}
-          aria-label="Types d'événements (flèches haut et bas pour parcourir)"
+          aria-label="Types d'événements (défilement infini à la molette, au tactile ou aux flèches)"
         >
-          {eventTypes.map((event, index) => {
-            const isActive = index === activeIndex;
+          {infiniteList.map((event, index) => {
+            const isActive = index === activeRealIndex;
+
             return (
               <li
-                key={event.name}
+                key={`${event.name}-${index}`}
                 ref={(node) => {
                   itemRefs.current[index] = node;
                 }}
@@ -157,12 +217,13 @@ export default function EventTypesSection() {
           })}
         </ul>
 
+        {/* Compteur cyclique 01 / 10 à 10 / 10 */}
         <p className={styles.counter} aria-hidden="true">
           <span className={styles.counterCurrent}>
-            {String(activeIndex + 1).padStart(2, "0")}
+            {String(activeCategoryIndex + 1).padStart(2, "0")}
           </span>
           <span className={styles.counterTotal}>
-            / {String(eventTypes.length).padStart(2, "0")}
+            / {String(TOTAL_ITEMS).padStart(2, "0")}
           </span>
         </p>
       </div>

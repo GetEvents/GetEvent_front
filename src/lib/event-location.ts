@@ -15,8 +15,15 @@ export function getEventLocationLabel(
   fallback = "Lieu à confirmer",
 ) {
   if (isOnlineEvent(event)) return ONLINE_LABEL;
-  return event?.location?.trim() || fallback;
+  const location = event?.location?.trim();
+  if (!location) return fallback;
+  // Google renvoie parfois un « Plus Code » (ex. « C84V+XR3, Godomey ») :
+  // on garde seulement la partie lisible qui suit.
+  return location.replace(PLUS_CODE_PREFIX, "").trim() || location;
 }
+
+const PLUS_CODE_PREFIX =
+  /^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b,?\s*/i;
 
 /** Lien d'un événement en ligne : adresse http(s) valide (même règle que le backend). */
 export function isValidOnlineUrl(value?: string | null) {
