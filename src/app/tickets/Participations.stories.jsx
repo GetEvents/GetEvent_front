@@ -20,6 +20,8 @@ const events = {
     id: 9,
     title: "Forum des Jeunes Entrepreneurs",
     category: "Business",
+    isOnline: true,
+    onlineUrl: "https://meet.google.com/abc-defg-hij",
     startDate: inDays(5),
     startTime: "09:00",
     location: "Centre International de Conférences, Cotonou",

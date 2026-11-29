@@ -1,5 +1,6 @@
 "use client";
 import styles from "./style.module.scss";
+import { getEventLocationLabel } from "@/lib/event-location";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState, React } from "react";
@@ -183,7 +184,9 @@ export default function EventCard({ count }) {
                         >
                           <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10m0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6" />
                         </svg>
-                        <p className={styles.localis}>{event.location}</p>
+                        <p className={styles.localis}>
+                          {getEventLocationLabel(event, "")}
+                        </p>
                       </div>
                     </div>
 

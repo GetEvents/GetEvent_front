@@ -10,6 +10,7 @@ import {
   Clock,
   Eye,
   MapPin,
+  Video,
   Pencil,
   Trash2,
   User,
@@ -21,6 +22,7 @@ import { usePaymentCheckout } from "@/hooks/usePaymentCheckout";
 import DelectModal from "../../DelectModal";
 import TicketPurchaseModal from "../TicketPurchaseModal";
 import styles from "./style.module.scss";
+import { getEventLocationLabel } from "@/lib/event-location";
 
 export function EventCardSkeleton({ count = 6 }) {
   return (
@@ -391,8 +393,12 @@ export default function EventCard({
                   </Link>
 
                   <div className={styles.locationRow}>
-                    <MapPin size={14} aria-hidden="true" />
-                    <span>{event.location || "Lieu à confirmer"}</span>
+                    {event.isOnline ? (
+                      <Video size={14} aria-hidden="true" />
+                    ) : (
+                      <MapPin size={14} aria-hidden="true" />
+                    )}
+                    <span>{getEventLocationLabel(event)}</span>
                   </div>
 
                   {organizerName && (

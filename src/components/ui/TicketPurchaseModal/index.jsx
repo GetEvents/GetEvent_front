@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Clock,
   MapPin,
+  Video,
   Minus,
   Plus,
   Ticket,
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import styles from "./style.module.scss";
+import { getEventLocationLabel } from "@/lib/event-location";
 
 const emptySubscribe = () => () => {};
 
@@ -177,10 +179,10 @@ export default function TicketPurchaseModal({
                 </span>
               )}
             </div>
-            {event.location && (
+            {(event.location || event.isOnline) && (
               <span className={styles.metaLocation}>
-                <MapPin size={13} />
-                <span>{event.location}</span>
+                {event.isOnline ? <Video size={13} /> : <MapPin size={13} />}
+                <span>{getEventLocationLabel(event)}</span>
               </span>
             )}
           </div>

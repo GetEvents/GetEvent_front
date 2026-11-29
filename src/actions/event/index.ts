@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { refreshAccessToken } from "@/actions/auth/authActions";
 import { events, participations } from "@/services/api";
+import { findInvalidEventStep } from "@/lib/event-form-validation";
 import type {
   Event,
   EventActionState,
@@ -37,6 +38,8 @@ const buildEventFormData = (formData: FormData): FormData => {
     "endDate",
     "endTime",
     "location",
+    "isOnline",
+    "onlineUrl",
     "category",
     "capacity",
     "paymentPrice",
@@ -53,57 +56,33 @@ const buildEventFormData = (formData: FormData): FormData => {
   return payload;
 };
 
+// Dernier contrôle avant l'envoi au backend : mêmes règles que les étapes
+// du formulaire (src/lib/event-form-validation.ts).
 const validateEvent = (
   formData: FormData,
   requireImage: boolean,
 ): string | null => {
-  const requiredFields = [
-    "title",
-    "description",
-    "startDate",
-    "startTime",
-    "endDate",
-    "endTime",
-    "location",
-    "category",
-    "capacity",
-  ];
-
-  if (requiredFields.some((field) => !getString(formData, field))) {
-    return "Veuillez remplir tous les champs obligatoires.";
-  }
-
-  const capacity = Number(getString(formData, "capacity"));
-  if (!Number.isInteger(capacity) || capacity < 1) {
-    return "La capacité doit être un entier supérieur à zéro.";
-  }
-
-  const start = new Date(
-    `${getString(formData, "startDate")}T${getString(formData, "startTime")}`,
-  );
-  const end = new Date(
-    `${getString(formData, "endDate")}T${getString(formData, "endTime")}`,
-  );
-
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return "La date ou l’heure est invalide.";
-  }
-  if (end <= start) {
-    return "La fin de l’événement doit être postérieure à son début.";
-  }
-
-  const isFree = getString(formData, "isFree") === "true";
-  const paymentPrice = Number(getString(formData, "paymentPrice"));
-  if (!isFree && (!Number.isFinite(paymentPrice) || paymentPrice <= 0)) {
-    return "Le prix doit être supérieur à zéro pour un événement payant.";
-  }
-
   const photo = formData.get("photo");
-  if (requireImage && (!(photo instanceof File) || photo.size === 0)) {
-    return "Une image de couverture est obligatoire.";
-  }
-
-  return null;
+  const invalid = findInvalidEventStep(
+    {
+      title: getString(formData, "title"),
+      category: getString(formData, "category"),
+      description: getString(formData, "description"),
+      hasImage: photo instanceof File && photo.size > 0,
+      isFree: getString(formData, "isFree") === "true",
+      paymentPrice: getString(formData, "paymentPrice"),
+      startDate: getString(formData, "startDate"),
+      startTime: getString(formData, "startTime"),
+      endDate: getString(formData, "endDate"),
+      endTime: getString(formData, "endTime"),
+      isOnline: getString(formData, "isOnline") === "true",
+      location: getString(formData, "location"),
+      onlineUrl: getString(formData, "onlineUrl"),
+      capacity: getString(formData, "capacity"),
+    },
+    { isCreation: requireImage },
+  );
+  return invalid?.message ?? null;
 };
 
 export async function getAllEvent(

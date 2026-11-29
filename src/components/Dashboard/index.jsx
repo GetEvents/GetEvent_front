@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useQuery, useQueries, useQueryClient } from "@tanstack/react-query";
 import styles from "./style.module.scss";
+import { getEventLocationLabel } from "@/lib/event-location";
 import Link from "next/link";
 import {
   CalendarDays,
@@ -263,7 +264,9 @@ function SearchableEventsSection({ eventsList, isDeleting, onDelete }) {
                       <div>
                         {new Date(event.startDate).toLocaleDateString("fr-FR")}
                       </div>
-                      <div className={styles.event_meta}>{event.location}</div>
+                      <div className={styles.event_meta}>
+                        {getEventLocationLabel(event, "")}
+                      </div>
                     </td>
                     <td className={styles.cell_capacity}>
                       {event.capacity || "N/A"}

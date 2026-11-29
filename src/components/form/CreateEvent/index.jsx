@@ -27,6 +27,10 @@ import { useRouter } from "next/navigation";
 import { useNotification } from "@/components/Notification/NotificationProvider";
 import { useAuth } from "@/hooks/useAuth";
 import { canSellTickets } from "@/lib/payment-countries";
+import {
+  findInvalidEventStep,
+  validateEventStep,
+} from "@/lib/event-form-validation";
 
 const CATEGORIES = [
   { value: "tech", label: "Technologie" },
@@ -97,6 +101,7 @@ const CreateEvent = ({ id }) => {
     endTime: "",
     location: "",
     isOnline: false,
+    onlineUrl: "",
     capacity: 0,
     isFree: true,
     paymentPrice: "",
@@ -172,6 +177,7 @@ const CreateEvent = ({ id }) => {
         endTime: formatTime(eventData.endTime || eventData.endDate),
         location: eventData.location ?? "",
         isOnline: Boolean(eventData.isOnline),
+        onlineUrl: eventData.onlineUrl ?? "",
         capacity: eventData.capacity ?? 0,
         isFree: !eventData.paymentRequired,
         paymentPrice: eventData.paymentPrice ?? "",
@@ -180,8 +186,14 @@ const CreateEvent = ({ id }) => {
     }
   }, [eventQuery.data, id]);
 
+  // Date venant de l'API (ISO) → « aaaa-mm-jj » pour le champ date.
+  // Une date déjà au bon format est gardée telle quelle : la reconvertir
+  // casserait la saisie en cours (année incomplète « 0002 » → « 2-12-12 »,
+  // valeur que le navigateur rejette en vidant le champ).
   function formatDate(dateString) {
     if (!dateString) return "";
+    const isoDay = /^(\d{4}-\d{2}-\d{2})/.exec(dateString);
+    if (isoDay) return isoDay[1];
     const date = new Date(dateString);
     if (Number.isNaN(date.getTime())) return "";
     const year = date.getFullYear();
@@ -198,7 +210,24 @@ const CreateEvent = ({ id }) => {
     }));
   };
 
+  // Validation à chaque étape : l'organisateur ne passe à la suivante que si
+  // l'étape en cours est complète (mêmes règles que l'action serveur).
+  const isCreation = !id;
+  const getFormValues = () => ({
+    ...form,
+    hasImage: Boolean(eventImage || form.image || imagePreviewUrl),
+  });
+
   const handleNextStep = () => {
+    if (currentStep < 3) {
+      const error = validateEventStep(currentStep, getFormValues(), {
+        isCreation,
+      });
+      if (error) {
+        notify(error, "error");
+        return;
+      }
+    }
     if (currentStep < 3) {
       setCurrentStep(currentStep + 1);
     }
@@ -212,6 +241,14 @@ const CreateEvent = ({ id }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // Revérifie tout avant de publier et ramène à l'étape à compléter.
+    const invalid = findInvalidEventStep(getFormValues(), { isCreation });
+    if (invalid) {
+      notify(invalid.message, "error");
+      setCurrentStep(invalid.step);
+      return;
+    }
 
     // Si l'événement est payant, sauvegarder les données dans localStorage
     if (!form.isFree && eventImage) {
@@ -254,6 +291,7 @@ const CreateEvent = ({ id }) => {
     formData.append("endTime", form.endTime);
     formData.append("location", form.isOnline ? "" : form.location);
     formData.append("isOnline", form.isOnline);
+    if (form.isOnline) formData.append("onlineUrl", form.onlineUrl.trim());
     formData.append("capacity", form.capacity);
     formData.append("isFree", form.isFree);
     if (!form.isFree) {
@@ -566,7 +604,7 @@ const CreateEvent = ({ id }) => {
                     type="date"
                     name="startDate"
                     required
-                    value={formatDate(form.startDate)}
+                    value={form.startDate}
                     handleChange={handleInputChange}
                   />
                   <Input
@@ -582,7 +620,7 @@ const CreateEvent = ({ id }) => {
                     type="date"
                     name="endDate"
                     required
-                    value={formatDate(form.endDate)}
+                    value={form.endDate}
                     handleChange={handleInputChange}
                   />
                   <Input
@@ -647,6 +685,24 @@ const CreateEvent = ({ id }) => {
                       <br />
                       <span id="place-address"></span>
                     </div>
+                  </div>
+                )}
+
+                {form.isOnline && (
+                  <div>
+                    <Input
+                      label="Lien de l'événement"
+                      type="url"
+                      name="onlineUrl"
+                      placeholder="https://meet.google.com/abc-defg-hij"
+                      required
+                      value={form.onlineUrl}
+                      handleChange={handleInputChange}
+                    />
+                    <p className={style.optionHint}>
+                      Visioconférence ou diffusion. Visible uniquement par les
+                      participants inscrits.
+                    </p>
                   </div>
                 )}
 
@@ -748,7 +804,14 @@ const CreateEvent = ({ id }) => {
                           {form.endTime ? formatTime(form.endTime) : "—"}
                         </dd>
                       </div>
-                      {!form.isOnline && (
+                      {form.isOnline ? (
+                        <div className={style.recapListFull}>
+                          <dt>Lien</dt>
+                          <dd className={style.recapLink}>
+                            {form.onlineUrl || "Non renseigné"}
+                          </dd>
+                        </div>
+                      ) : (
                         <div className={style.recapListFull}>
                           <dt>Lieu</dt>
                           <dd>{form.location || "Non renseigné"}</dd>
