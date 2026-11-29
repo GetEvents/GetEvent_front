@@ -33,6 +33,10 @@ export interface Event {
   endDate?: string | null;
   endTime?: string | null;
   location: string;
+  /** Événement en ligne : pas de lieu physique. */
+  isOnline?: boolean;
+  /** Lien de connexion : présent seulement pour les inscrits et l'organisateur. */
+  onlineUrl?: string | null;
   category?: string | null;
   capacity: number;
   organisateurId: number;

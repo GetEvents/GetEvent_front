@@ -20,12 +20,14 @@ import {
   Clock3,
   Layers,
   MapPin,
+  Video,
   QrCode,
   X,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import type { ParticipationTicket } from "@/actions/types/participation";
 import styles from "./style.module.scss";
+import { getEventLocationLabel } from "@/lib/event-location";
 
 interface TicketProps {
   ticket?: ParticipationTicket;
@@ -419,8 +421,12 @@ export default function Ticket({ ticket, tickets, isPast }: TicketProps) {
                   {formatTime(event.startTime)}
                 </span>
                 <span>
-                  <MapPin aria-hidden="true" />
-                  {event.location || "Lieu à confirmer"}
+                  {event.isOnline ? (
+                    <Video aria-hidden="true" />
+                  ) : (
+                    <MapPin aria-hidden="true" />
+                  )}
+                  {getEventLocationLabel(event)}
                 </span>
               </span>
             </span>
@@ -451,10 +457,23 @@ export default function Ticket({ ticket, tickets, isPast }: TicketProps) {
             </span>
           </span>
         </button>
-        <Link href={`/events/${event.id}`} className={styles.event_link}>
-          Voir l&apos;événement
-          <ArrowUpRight aria-hidden="true" />
-        </Link>
+        <div className={styles.ticket_links}>
+          <Link href={`/events/${event.id}`} className={styles.event_link}>
+            Voir l&apos;événement
+            <ArrowUpRight aria-hidden="true" />
+          </Link>
+          {event.isOnline && event.onlineUrl && !isPast && (
+            <a
+              href={event.onlineUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.event_link}
+            >
+              Rejoindre en ligne
+              <Video aria-hidden="true" />
+            </a>
+          )}
+        </div>
       </article>
 
       {isMounted && isModalOpen && createPortal(modalContent, document.body)}

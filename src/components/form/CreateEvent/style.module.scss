@@ -913,3 +913,8 @@
     transition: none;
   }
 }
+
+// Lien d'un événement en ligne : une longue adresse ne déborde pas.
+.recapLink {
+  overflow-wrap: anywhere;
+}

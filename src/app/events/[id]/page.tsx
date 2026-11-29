@@ -10,6 +10,7 @@ import {
   Info,
   MapPin,
   MessageCircle,
+  Video,
   Tag,
   Users,
 } from "lucide-react";
@@ -17,8 +18,10 @@ import { getCurrentUser, getEventDetails } from "@/lib/server-data";
 import { getTokenFromCookie } from "@/actions/auth/authActions";
 import MessageClient from "@/app/messages/MessageClient";
 import EventMap from "@/utils/map";
+import { getEventLocationLabel, isOnlineEvent } from "@/lib/event-location";
 import EventActions from "./EventActions";
 import TicketQRCode from "./TicketQRCode";
+import JoinOnlineCard, { type OnlineEventStatus } from "./JoinOnlineCard";
 import styles from "./style.module.scss";
 
 const formatDate = (value?: string | null) => {
@@ -114,6 +117,26 @@ export default async function EventDetailPage({
   // The request-time comparison intentionally decides whether server actions are available.
   // eslint-disable-next-line react-hooks/purity
   const isExpired = eventEnd ? eventEnd.getTime() < Date.now() : false;
+  // Événement en ligne : à venir, en direct ou terminé (heure de la requête).
+  // getEventEnd combine une date et une heure : sert aussi pour le début.
+  const eventStart = getEventEnd(event.startDate, event.startTime);
+  // eslint-disable-next-line react-hooks/purity
+  const hasStarted = eventStart ? eventStart.getTime() <= Date.now() : false;
+  const onlineStatus: OnlineEventStatus = isExpired
+    ? "ended"
+    : hasStarted
+      ? "live"
+      : "upcoming";
+  const onlineStartLabel = eventStart
+    ? new Intl.DateTimeFormat("fr-FR", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Africa/Porto-Novo",
+      }).format(eventStart)
+    : undefined;
   const organizer = event.organisateur;
   const organizerName = organizer
     ? `${organizer.prenom} ${organizer.nom}`
@@ -157,8 +180,12 @@ export default async function EventDetailPage({
                 </span>
               </span>
               <span className={styles.badge}>
-                <MapPin size={18} aria-hidden="true" />
-                <span>{event.location}</span>
+                {isOnlineEvent(event) ? (
+                  <Video size={18} aria-hidden="true" />
+                ) : (
+                  <MapPin size={18} aria-hidden="true" />
+                )}
+                <span>{getEventLocationLabel(event)}</span>
               </span>
               <span className={styles.badge}>
                 <Users size={18} aria-hidden="true" />
@@ -211,17 +238,20 @@ export default async function EventDetailPage({
               </div>
             </section>
 
-            <section className={styles.card}>
-              <header className={styles.cardHeader}>
-                <h2>
-                  <MapPin aria-hidden="true" />
-                  Localisation & Accès
-                </h2>
-              </header>
-              <div className={styles.cardBody}>
-                <EventMap title={event.title} location={event.location} />
-              </div>
-            </section>
+            {/* Pas de carte pour un événement en ligne. */}
+            {!isOnlineEvent(event) && (
+              <section className={styles.card}>
+                <header className={styles.cardHeader}>
+                  <h2>
+                    <MapPin aria-hidden="true" />
+                    Localisation & Accès
+                  </h2>
+                </header>
+                <div className={styles.cardBody}>
+                  <EventMap title={event.title} location={event.location} />
+                </div>
+              </section>
+            )}
 
             {isOwner && (
               <section className={styles.card}>
@@ -370,6 +400,15 @@ export default async function EventDetailPage({
                   </div>
                 )}
 
+                {/* Le backend ne renvoie le lien qu'aux inscrits et à l'organisateur. */}
+                {isOnlineEvent(event) && event.onlineUrl && (
+                  <JoinOnlineCard
+                    url={event.onlineUrl}
+                    status={onlineStatus}
+                    startLabel={onlineStartLabel}
+                  />
+                )}
+
                 <div className={styles.features}>
                   <span className={styles.feature}>
                     <Check /> Confirmation immédiate
@@ -445,8 +484,12 @@ export default async function EventDetailPage({
                     </p>
                   </div>
                   <div className={styles.infoCard}>
-                    <p className={styles.label}>Adresse</p>
-                    <p className={styles.address}>{event.location}</p>
+                    <p className={styles.label}>
+                      {isOnlineEvent(event) ? "Format" : "Adresse"}
+                    </p>
+                    <p className={styles.address}>
+                      {getEventLocationLabel(event)}
+                    </p>
                   </div>
                 </div>
 
