@@ -1,3 +1,4 @@
+import { getClientForwardHeaders } from "@/lib/client-forwarding";
 /**
  * Client HTTP commun : URL de base, types partagés et apiRequest.
  * Les appels par domaine sont dans les fichiers voisins (auth, events…).
@@ -105,13 +106,17 @@ export const apiRequest = async <T = unknown>(
 ): Promise<ApiResponse<T>> => {
   const url = `${API_BASE_URL}/api${endpoint}`;
 
+  // IP du visiteur pour la limitation des appels (appels côté serveur).
+  const forwarded = await getClientForwardHeaders();
   const headers =
     options.body instanceof FormData
       ? {
+          ...forwarded,
           ...options.headers,
         }
       : {
           "Content-Type": "application/json",
+          ...forwarded,
           ...options.headers,
         };
 

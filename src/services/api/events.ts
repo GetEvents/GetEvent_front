@@ -1,5 +1,6 @@
 import { API_BASE_URL, apiRequest } from "./client";
 import type { IdTokenParam, FormTokenParam, GetAllParams } from "./client";
+import { getClientForwardHeaders } from "@/lib/client-forwarding";
 
 // EVENTS API
 // =====================================================
@@ -16,6 +17,7 @@ export const events = {
       const response = await fetch(url, {
         method: "POST",
         headers: {
+          ...(await getClientForwardHeaders()),
           Authorization: `Bearer ${token}`,
         },
         body: formData,
@@ -47,6 +49,7 @@ export const events = {
       const response = await fetch(url, {
         method: "PATCH",
         headers: {
+          ...(await getClientForwardHeaders()),
           Authorization: `Bearer ${token}`,
         },
         body: formData,

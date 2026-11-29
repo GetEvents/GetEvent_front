@@ -5,6 +5,7 @@ import type {
 } from "@/actions/types/auth";
 import { API_BASE_URL, apiRequest } from "./client";
 import type { ApiResponse, FormTokenParam } from "./client";
+import { getClientForwardHeaders } from "@/lib/client-forwarding";
 
 // AUTH API
 // =====================================================
@@ -22,6 +23,7 @@ export const auth = {
     try {
       const response = await fetch(url, {
         method: "POST",
+        headers: await getClientForwardHeaders(),
         body: formData, // FormData, pas JSON
       });
 
@@ -132,6 +134,7 @@ export const auth = {
       const response = await fetch(`${API_BASE_URL}/api/auth/editProfil`, {
         method: "PATCH",
         headers: {
+          ...(await getClientForwardHeaders()),
           Authorization: `Bearer ${token}`,
         },
         body: formData,

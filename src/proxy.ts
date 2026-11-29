@@ -1,6 +1,7 @@
 import { decodeJwt } from "jose";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { forwardHeadersFrom } from "@/lib/client-forwarding";
 
 const PROTECTED_ROUTES = [
   "/events/new",
@@ -77,11 +78,18 @@ type RefreshResult = {
   isUnauthorized?: boolean;
 };
 
-async function refreshSession(refreshToken: string): Promise<RefreshResult> {
+async function refreshSession(
+  refreshToken: string,
+  request: NextRequest,
+): Promise<RefreshResult> {
   try {
     const response = await fetch(`${getApiBaseUrl()}/api/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        // IP du visiteur pour la limitation des appels du backend.
+        ...forwardHeadersFrom(request.headers),
+      },
       body: JSON.stringify({ refreshToken }),
       cache: "no-store",
     });
@@ -211,7 +219,7 @@ export async function proxy(request: NextRequest) {
     }
 
     if (refreshToken) {
-      const refreshed = await refreshSession(refreshToken);
+      const refreshed = await refreshSession(refreshToken, request);
       if (refreshed.tokens) {
         return continueWithSession(request, refreshed.tokens);
       }
@@ -226,7 +234,7 @@ export async function proxy(request: NextRequest) {
     }
 
     if (refreshToken) {
-      const refreshed = await refreshSession(refreshToken);
+      const refreshed = await refreshSession(refreshToken, request);
       if (refreshed.tokens) {
         return redirectWithSession(request, "/events", refreshed.tokens);
       }
@@ -237,7 +245,7 @@ export async function proxy(request: NextRequest) {
   // read cookies, but Next.js does not allow them to set or delete cookies.
   if (!token || !isAccessTokenUsable(token)) {
     if (refreshToken) {
-      const refreshed = await refreshSession(refreshToken);
+      const refreshed = await refreshSession(refreshToken, request);
       if (refreshed.tokens) {
         return continueWithSession(request, refreshed.tokens);
       }
