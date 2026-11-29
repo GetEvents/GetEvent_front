@@ -1,13 +1,12 @@
 @use "../../styles/design" as ds;
 
-// Section FAQ — base claire : titre d'affiche + filtres à gauche,
-// questions numérotées en accordéon à droite.
+// Section FAQ — Dark Mode immersif unifié
 
 .faqSection {
   max-width: 1240px;
   margin: 0 auto;
   padding: 5rem 1.25rem 6rem;
-  color: var(--ge-ink);
+  color: var(--ge-night-ink, #ffffff);
 
   @media (min-width: 768px) {
     padding: 6.5rem 3rem 7.5rem;
@@ -36,7 +35,7 @@
 }
 
 .kicker {
-  @include ds.kicker(var(--ge-blue));
+  @include ds.kicker(var(--ge-sky));
   margin-bottom: 1.25rem;
 }
 
@@ -44,16 +43,17 @@
   // Plafond à 3.6rem : « QUESTIONS ? » tient dans la colonne de gauche.
   @include ds.display(clamp(2.2rem, 7vw, 3.6rem));
   margin: 0 0 1.5rem;
+  color: #ffffff;
 }
 
 .titleOutline {
-  @include ds.outline-text(var(--ge-ink));
+  @include ds.outline-text(var(--ge-night-ink));
 }
 
 .caption {
   max-width: 26rem;
   margin: 0 0 1.75rem;
-  color: var(--ge-ink-muted);
+  color: var(--ge-night-muted, #94a3b8);
   font-size: 1.05rem;
   line-height: 1.55;
 }
@@ -65,11 +65,25 @@
 }
 
 .filter {
-  @include ds.button(outline-dark, sm);
+  @include ds.button(outline-light, sm);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #e2e8f0;
+  backdrop-filter: blur(8px);
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.3);
+  }
 }
 
 .filterActive {
-  @include ds.button(primary, sm);
+  @include ds.button(accent, sm);
+  background: linear-gradient(135deg, #00b3ff 0%, #0077b6 100%);
+  color: #06090e;
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(0, 179, 255, 0.35);
 }
 
 // ---- Accordéon ---------------------------------------------------------------
@@ -78,11 +92,16 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--ge-line);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .item {
-  border-bottom: 1px solid var(--ge-line);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background-color 0.2s ease;
+
+  &.open {
+    background: rgba(255, 255, 255, 0.02);
+  }
 }
 
 .questionHeading {
@@ -95,16 +114,16 @@
   align-items: center;
   gap: 1rem;
   width: 100%;
-  padding: 1.4rem 0;
+  padding: 1.4rem 0.5rem;
   border: 0;
   background: none;
-  color: var(--ge-ink);
+  color: #ffffff;
   font: inherit;
   text-align: left;
   cursor: pointer;
 
   &:hover .questionText {
-    color: var(--ge-blue);
+    color: var(--ge-cyan);
   }
 
   @include ds.focus-ring;
@@ -113,11 +132,12 @@
 .number {
   @include ds.display(1.4rem);
   min-width: 2.6rem;
-  color: rgba(17, 17, 19, 0.25);
+  color: rgba(255, 255, 255, 0.25);
   transition: color 0.2s ease;
 
   .open & {
     color: var(--ge-cyan);
+    text-shadow: 0 0 12px rgba(0, 179, 255, 0.5);
   }
 }
 
@@ -128,12 +148,14 @@
   font-size: clamp(1.02rem, 2.2vw, 1.2rem);
   font-weight: 800;
   line-height: 1.35;
+  color: #ffffff;
   transition: color 0.2s ease;
 }
 
 .itemCategory {
-  @include ds.label(var(--ge-ink-muted));
+  @include ds.label(var(--ge-night-muted));
   font-size: 0.7rem;
+  color: #94a3b8;
 }
 
 // Bouton « + » carré qui pivote en « × » à l'ouverture.
@@ -142,18 +164,22 @@
   place-items: center;
   width: 2.25rem;
   height: 2.25rem;
-  border: 1px solid rgba(17, 17, 19, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: var(--ge-radius-control);
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
   transition:
     transform 0.25s ease,
     background-color 0.2s ease,
+    border-color 0.2s ease,
     color 0.2s ease;
 
   .open & {
-    border-color: var(--ge-ink);
-    background: var(--ge-ink);
-    color: #ffffff;
+    border-color: var(--ge-cyan);
+    background: var(--ge-cyan);
+    color: #06090e;
     transform: rotate(45deg);
+    box-shadow: 0 0 12px rgba(0, 179, 255, 0.5);
   }
 }
 
@@ -168,7 +194,7 @@
 .answer {
   max-width: 44rem;
   margin: 0;
-  color: var(--ge-ink-muted);
+  color: #cbd5e1;
   font-size: 1rem;
   line-height: 1.65;
 }

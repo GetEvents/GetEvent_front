@@ -45,6 +45,10 @@ vi.mock("../HowItWorks", () => ({
   default: () => <section>Comment ça marche ?</section>,
 }));
 
+vi.mock("@/components/welcome/FeaturedEventsSection", () => ({
+  default: () => <section id="featured-events">Événements à la une</section>,
+}));
+
 describe("WelcomePage", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -68,6 +72,7 @@ describe("WelcomePage", () => {
   it("rend les sections de presentation du prototype", async () => {
     const { container, unmount } = await render(<WelcomePage />);
 
+    expect(container.querySelector("#featured-events")).toBeTruthy();
     expect(container.querySelector("#event-types")).toBeTruthy();
     expect(container.querySelector("#how-it-works")).toBeTruthy();
     expect(container.querySelector("#features")).toBeTruthy();

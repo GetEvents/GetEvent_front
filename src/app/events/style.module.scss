@@ -1,249 +1,1281 @@
-@use "../../styles/design" as ds;
+// Page « Événements » — design billetterie & sorties : fond nuit, accent
+// cyan, pilules arrondies, verre dépoli, affiches plein cadre.
 
-// Page « Événements » — design affiche : bande sombre (titre, recherche,
-// catégories) puis grille d'affiches sur la base claire.
+$bg: #0b0d12;
+$surface: #161a23;
+$surface-hover: #1b202c;
+$surface-active: #222836;
+$sheet: #141821;
+$field: #1e2330;
+$accent: #00a8ff;
+$accent-hover: #0090db;
+$amber: #fbbf24;
+$text-soft: #e2e8f0; // slate-200
+$text-muted: #94a3b8; // slate-400
+$text-dim: #cbd5e1; // slate-300
+$line: rgba(255, 255, 255, 0.1);
+$line-strong: rgba(255, 255, 255, 0.2);
 
-.eventsPage {
-  min-height: 100vh;
-  width: 100%;
-  padding-bottom: 6rem;
-  background: var(--ge-paper);
-  color: var(--ge-ink);
-}
-
-// Espace sous la barre de navigation fixe (visiteurs).
-.withPublicNavbar {
-  padding-top: 6.25rem;
-
-  @media (max-width: 768px) {
-    padding-top: 5.75rem;
-  }
-}
-
-.withMobileSidebar .paginationContainer {
-  @media (max-width: 768px) {
-    margin-bottom: 4rem;
-  }
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-// ---- Barre du haut (utilisateur connecté) ------------------------------------
-
-.topNavBar {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--ge-line);
-  background: rgba(236, 237, 239, 0.88);
+@mixin glass {
+  background: rgba(18, 21, 28, 0.72);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
 
-.navContainer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+@mixin glass-light {
+  background: rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: 2px;
+  }
+}
+
+@mixin no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.eventsPage {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  padding-bottom: 5rem;
+  overflow-x: clip;
+  background: $bg;
+  color: #ffffff;
+  font-family: var(--font-geist-sans), "Inter", system-ui, sans-serif;
+}
+
+// Visiteur : la barre de navigation publique flotte au-dessus du haut de page.
+.withPublicNavbar {
+  padding-top: 5.75rem;
+
+  @media (min-width: 769px) {
+    padding-top: 6.25rem;
+  }
+}
+
+.withMobileSidebar {
+  @media (max-width: 768px) {
+    padding-bottom: 7rem;
+  }
+}
+
+.container {
+  width: 100%;
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 1.25rem;
 }
 
-.navLeft {
-  display: flex;
-  align-items: center;
-}
+// ---- Haut de page immersif ---------------------------------------------------
 
-.navTitle {
-  @include ds.display(1.15rem);
-  margin: 0;
-}
-
-.navRight {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.createEventNavBtn {
-  @include ds.button(primary, sm);
-
-  // Mobile : la création se fait depuis le bouton central de la barre du bas.
-  @media (max-width: 768px) {
-    display: none;
-  }
-}
-
-.createEventLabel {
-  @media (max-width: 480px) {
-    display: none;
-  }
-}
-
-.notificationBtn {
+.hero {
+  // Au-dessus des sections (z 1) : le menu des villes passe devant elles.
   position: relative;
+  z-index: 2;
+  padding-bottom: 0.5rem;
+}
+
+// Photo de fond, posée tout en haut de la page (derrière la barre de
+// navigation publique) ; les sections passent au-dessus (z 1).
+.heroBackdrop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  height: 20.3rem;
+  overflow: hidden;
+  pointer-events: none;
+
+  @media (min-width: 769px) {
+    height: 24rem;
+  }
+
+  .withPublicNavbar & {
+    height: calc(20.3rem + 5.75rem);
+
+    @media (min-width: 769px) {
+      height: calc(24rem + 6.25rem);
+    }
+  }
+}
+
+.heroImage {
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.75;
+  transform: scale(1.05);
+}
+
+.heroShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 13, 18, 0.65) 0%,
+    rgba(11, 13, 18, 0.7) 50%,
+    $bg 100%
+  );
+}
+
+.heroGlow {
+  position: absolute;
+  top: -2.5rem;
+  right: -2.5rem;
+  width: 14rem;
+  height: 14rem;
+  border-radius: 999px;
+  background: rgba(0, 168, 255, 0.25);
+  filter: blur(64px);
+  pointer-events: none;
+}
+
+.heroHeader {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0 0.75rem;
+}
+
+.cityPicker {
+  position: relative;
+}
+
+.cityButton {
+  @include glass-light;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    transform 0.1s ease;
+
+  svg:first-child {
+    color: $accent;
+  }
+
+  svg:last-child {
+    color: $text-dim;
+    transition: transform 0.2s ease;
+  }
+
+  &:hover {
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  @include focus-ring;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.cityBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.cityMenu {
+  @include glass;
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 40;
+  width: 12rem;
+  max-height: min(20rem, 60vh);
+  margin: 0;
+  padding: 0.375rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 1rem;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.cityOption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.125rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: $text-dim;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+
+  svg:first-child {
+    color: $text-muted;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  &.selected {
+    background: rgba(0, 168, 255, 0.2);
+    color: #ffffff;
+    font-weight: 600;
+
+    svg:first-child {
+      color: $accent;
+    }
+  }
+
+  @include focus-ring;
+}
+
+.cityCheck {
+  margin-left: auto;
+  color: $accent;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.roundButton {
+  @include glass-light;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  color: $accent;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  @include focus-ring;
+}
+
+.ticketDot {
+  position: absolute;
+  top: -0.125rem;
+  right: -0.125rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 2px solid $bg;
+  border-radius: 999px;
+  background: $amber;
+}
+
+.notificationCount {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.25rem;
+  border: 2px solid $bg;
+  border-radius: 999px;
+  background: $amber;
+  color: $bg;
+  font-size: 0.6rem;
+  font-weight: 900;
+  line-height: 0.85rem;
+  text-align: center;
+}
+
+.heroIntro {
+  position: relative;
+  z-index: 10;
+  padding: 1rem 0 0.5rem;
+
+  @media (min-width: 769px) {
+    padding-top: 2rem;
+  }
+}
+
+.heroKicker {
+  margin: 0 0 0.25rem;
+  color: $accent;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.heroTitle {
+  max-width: 22ch;
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(1.625rem, 4.5vw, 3rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.heroGradient {
+  background: linear-gradient(90deg, $accent, #67e8f9);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+// Barre de recherche pilule en verre dépoli, bouton filtre intégré.
+.searchBar {
+  @include glass;
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 27rem;
+  margin-top: 0.85rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.85rem;
+  border: 1px solid $line-strong;
+  border-radius: 999px;
+  box-shadow: 0 12px 20px -4px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:focus-within {
+    border-color: $accent;
+    box-shadow: 0 0 0 2px rgba(0, 168, 255, 0.2), 0 12px 20px -4px rgba(0, 0, 0, 0.45);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0 0.5rem;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 500;
+
+    &::placeholder {
+      color: rgba(203, 213, 225, 0.75);
+      font-size: 0.76rem;
+    }
+
+    &:focus {
+      outline: none;
+    }
+
+    &::-webkit-search-cancel-button {
+      filter: invert(1);
+    }
+  }
+}
+
+.searchIcon {
+  flex-shrink: 0;
+  color: $text-dim;
+}
+
+.filterButton {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: $accent;
+  box-shadow: 0 2px 5px rgba(0, 168, 255, 0.3);
+  color: $bg;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.1s ease;
+
+  svg {
+    stroke-width: 2.5;
+  }
+
+  &:hover {
+    background: $accent-hover;
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  @include focus-ring;
+}
+
+.filterDot {
+  position: absolute;
+  top: -0.125rem;
+  right: -0.125rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 2px solid $bg;
+  border-radius: 999px;
+  background: $amber;
+}
+
+// ---- Catégories ----------------------------------------------------------------
+
+.categoryTabs {
+  @include no-scrollbar;
+  // Au-dessus de la photo du haut de page, qui déborde jusqu'ici.
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem -1.25rem 0;
+  padding: 0.25rem 1.25rem;
+  overflow-x: auto;
+}
+
+.categoryPill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid $line;
+  border-radius: 999px;
+  background: $surface;
+  color: $text-soft;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+
+  svg {
+    color: $accent;
+  }
+
+  &:hover {
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+
+  &.active {
+    border-color: $accent;
+    background: $accent;
+    box-shadow: 0 4px 6px -1px rgba(0, 168, 255, 0.25);
+    color: $bg;
+    font-weight: 700;
+
+    svg {
+      color: $bg;
+      fill: currentColor;
+    }
+  }
+
+  @include focus-ring;
+}
+
+// ---- À la une ------------------------------------------------------------------
+
+.featured {
+  position: relative;
+  z-index: 1;
+  margin-top: 1.25rem;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.featuredTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.liveDot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: $accent;
+  box-shadow: 0 0 10px rgba(0, 179, 255, 0.8);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.featuredTitle {
+  margin: 0;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mutedTag {
+  color: $text-muted;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.railNavButtons {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+
+  @media (min-width: 1024px) {
+    display: flex;
+  }
+}
+
+.railNavBtn {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: rgba(0, 179, 255, 0.5);
+    background: rgba(0, 179, 255, 0.2);
+    color: #38bdf8;
+    transform: scale(1.06);
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  @include focus-ring;
+}
+
+// Rail confiné strictement dans le conteneur pour ne pas déborder à droite de l'écran.
+.featuredRail {
+  @include no-scrollbar;
+  display: flex;
+  gap: 1.25rem;
+  width: 100%;
+  padding: 0.25rem 0 1.25rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+}
+
+.featuredCard {
+  position: relative;
+  flex: 0 0 17.5rem;
+  height: 14rem;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1.5rem;
+  background: linear-gradient(140deg, $surface-active, $surface);
+  box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.5);
+  color: #ffffff;
+  text-decoration: none;
+  scroll-snap-align: start;
+  transition:
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease,
+    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:hover {
+    transform: translateY(-6px);
+    border-color: rgba(0, 179, 255, 0.5);
+    box-shadow:
+      0 24px 45px -10px rgba(0, 179, 255, 0.22),
+      0 0 0 1px rgba(0, 179, 255, 0.15);
+
+    .featuredImage {
+      transform: scale(1.08);
+    }
+  }
+
+  @include focus-ring;
+
+  @media (min-width: 640px) and (max-width: 1023px) {
+    flex-basis: 20rem;
+    height: 15rem;
+  }
+
+  @media (min-width: 1024px) {
+    // 3 cartes parfaites qui occupent exactement 100% de la largeur du conteneur 1240px
+    flex: 0 0 calc((100% - 2.5rem) / 3);
+    height: 18.5rem;
+  }
+}
+
+.featuredImage {
+  object-fit: cover;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.featuredShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    rgba(9, 11, 16, 0.95) 0%,
+    rgba(11, 13, 18, 0.55) 45%,
+    rgba(0, 0, 0, 0.15) 100%
+  );
+}
+
+.featuredTop {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  left: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  z-index: 2;
+}
+
+.dateGlass {
+  @include glass;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 0.75rem;
+  color: #ffffff;
+  font-size: 0.6875rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.urgencyPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: auto;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+  color: #0b0d12;
+  font-size: 0.6875rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.featuredBottom {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  left: 1.25rem;
+  z-index: 2;
+}
+
+.featuredCategory {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(0, 179, 255, 0.18);
+  border: 1px solid rgba(0, 179, 255, 0.35);
+  color: #00b3ff;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+}
+
+.featuredName {
+  display: -webkit-box;
+  margin: 0.35rem 0 0;
+  overflow: hidden;
+  color: #ffffff;
+  font-size: 1.125rem;
+  font-weight: 900;
+  line-height: 1.3;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+
+  @media (min-width: 1024px) {
+    font-size: 1.25rem;
+  }
+}
+
+.featuredMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.featuredVenue {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  svg {
+    flex-shrink: 0;
+    color: $accent;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.pricePill {
+  flex-shrink: 0;
+  padding: 0.35rem 0.8rem;
+  border-radius: 0.65rem;
+  background: linear-gradient(135deg, #00b3ff 0%, #008ecc 100%);
+  color: #06090e;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  box-shadow: 0 4px 12px rgba(0, 179, 255, 0.35);
+}
+
+// ---- Liste ---------------------------------------------------------------------
+
+// Au-dessus de la photo du haut de page (le tiroir de réservation des cartes
+// est rendu dans un portail, il n'est donc pas limité par ce z-index).
+.eventsSection {
+  position: relative;
+  z-index: 1;
+  margin-top: 1.5rem;
+  scroll-margin-top: 6rem;
+}
+
+.listHeading {
+  margin: 0;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+}
+
+// Sélecteur segmenté À venir / Passés / Inscrits.
+.segmented {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 32rem;
+  margin-bottom: 1rem;
+  padding: 0.25rem;
+  border: 1px solid $line;
+  border-radius: 1rem;
+  background: $surface;
+}
+
+.segment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: $text-muted;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+
+  &:hover {
+    color: #ffffff;
+  }
+
+  &.active {
+    background: $surface-active;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    color: #ffffff;
+  }
+
+  @include focus-ring;
+}
+
+.segmentCount {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: $text-dim;
+  font-size: 0.6875rem;
+  font-weight: 700;
+
+  .active & {
+    background: $accent;
+    color: #ffffff;
+    font-weight: 800;
+  }
+}
+
+.emptyIcon {
+  display: block;
+  margin: 0 auto 0.5rem;
+  color: #64748b;
+}
+
+// Cartes d'événement d'origine (components/ui/EventCart, inchangé) : elles
+// sont dessinées pour un fond clair. Sur cette page sombre, on ne change que
+// les couleurs de texte pour qu'elles restent lisibles.
+.eventsSection {
+  article {
+    // Infos : date, titre, lieu, organisateur.
+    > div:nth-child(2) {
+      > div:first-child span {
+        color: $accent;
+      }
+
+      > div:not(:first-child) {
+        color: $text-muted;
+      }
+
+      h3 {
+        color: #ffffff;
+      }
+
+      a:hover h3 {
+        color: $accent;
+      }
+    }
+
+    // Bouton principal (Participer / Réserver / Gérer) : blanc sur fond nuit.
+    > div:last-child > button:not(:disabled):not([class*="registered"]),
+    > div:last-child > a:not([title="Voir les détails"]) {
+      background: #ffffff;
+      color: $bg;
+
+      &:hover {
+        background: $accent;
+      }
+    }
+  }
+
+  // Squelette de chargement visible sur fond sombre.
+  [aria-busy="true"] div:empty {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0.11) 50%,
+      rgba(255, 255, 255, 0.05) 100%
+    );
+    background-size: 200% 100%;
+  }
+
+  // État vide.
+  :global(#page_404) {
+    border-color: rgba(255, 255, 255, 0.2);
+
+    p {
+      color: $text-muted;
+    }
+
+    span,
+    strong {
+      color: #ffffff;
+    }
+  }
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  margin-top: 2rem;
+}
+
+.pageButton {
   display: grid;
   place-items: center;
   width: 2.5rem;
   height: 2.5rem;
-  border: 1px solid rgba(17, 17, 19, 0.25);
-  border-radius: var(--ge-radius-control);
-  background: var(--ge-paper-raised);
-  color: var(--ge-ink);
+  border: 1px solid $line;
+  border-radius: 999px;
+  background: $surface;
+  color: $text-soft;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+
+  &.active {
+    border-color: $accent;
+    background: $accent;
+    color: $bg;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  @include focus-ring;
+}
+
+// ---- Tiroir des filtres (bottom sheet sur mobile, modal centré sur PC) ---------
+
+.sheetOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  visibility: hidden;
+  pointer-events: none;
+
+  &.open {
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  @media (min-width: 640px) {
+    justify-content: center;
+    align-items: center;
+    padding: 1.5rem;
+  }
+}
+
+.sheetBackdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  cursor: default;
+  transition: opacity 0.2s ease;
+
+  .open & {
+    opacity: 1;
+  }
+
+  @media (min-width: 640px) {
+    background: rgba(4, 7, 14, 0.78);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-width: 32rem;
+  max-height: 90vh;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 2rem;
+  overflow-y: auto;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 2rem 2rem 0 0;
+  background: $sheet;
+  color: #ffffff;
+  transform: translateY(100%);
+  transition: transform 0.25s ease-out;
+
+  .open & {
+    transform: translateY(0);
+  }
+
+  > * + * {
+    margin-top: 1.25rem;
+  }
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.3);
+  }
+
+  @media (min-width: 640px) {
+    max-height: 85vh;
+    padding: 1.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 1.5rem;
+    box-shadow:
+      0 25px 60px -15px rgba(0, 0, 0, 0.75),
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 0 50px rgba(0, 168, 255, 0.12);
+    transform: scale(0.95);
+    opacity: 0;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+
+    .open & {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.sheetHandle {
+  width: 2.5rem;
+  height: 0.25rem;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: $line-strong;
+
+  @media (min-width: 640px) {
+    display: none;
+  }
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  @media (min-width: 640px) {
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+}
+
+.sheetTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+
+  @media (min-width: 640px) {
+    font-size: 1.125rem;
+    letter-spacing: -0.015em;
+  }
+}
+
+.sheetClose {
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: $text-dim;
   cursor: pointer;
 
   &:hover {
-    border-color: var(--ge-ink);
+    color: #ffffff;
   }
 
-  @include ds.focus-ring;
-}
+  @media (min-width: 640px) {
+    background: rgba(255, 255, 255, 0.08);
 
-.notificationDot {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  min-width: 1.15rem;
-  height: 1.15rem;
-  padding: 0 0.3rem;
-  border-radius: 999px;
-  background: var(--ge-cyan);
-  color: var(--ge-ink);
-  font-size: 0.68rem;
-  font-weight: 900;
-  line-height: 1.15rem;
-  text-align: center;
-}
-
-// ---- Bande sombre : titre, recherche, catégories -----------------------------
-
-// La bande passe au-dessus de la liste : le menu « Filtres avancés » qui en
-// déborde ne doit pas être recouvert par la section des événements.
-.heroSection {
-  position: relative;
-  z-index: 30;
-}
-
-.heroContent {
-  @include ds.panel-dark;
-  // panel-dark coupe le contenu qui dépasse (overflow: clip) : on le rouvre
-  // pour que le menu déroulant des filtres puisse sortir de la bande.
-  overflow: visible;
-  // Toute la largeur, sans marge au-dessus, coins arrondis en bas.
-  margin: 0;
-  padding: 3rem 1.25rem 2.25rem;
-  border-radius: 0 0 var(--ge-radius-panel) var(--ge-radius-panel);
-
-  @media (min-width: 768px) {
-    // Le contenu reste aligné sur la liste des événements (1240 px max).
-    padding: 4rem max(1.5rem, calc((100% - 1240px) / 2 + 1rem)) 3rem;
+    &:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
   }
+
+  @include focus-ring;
 }
 
-// Visiteur (barre de navigation publique flottante) : la bande remonte
-// jusqu'en haut de l'écran, derrière la barre de navigation.
-.withPublicNavbar .heroContent {
-  margin-top: -5.75rem;
-  padding-top: calc(3rem + 5.75rem);
-
-  @media (min-width: 769px) {
-    margin-top: -6.25rem;
-    padding-top: calc(4rem + 6.25rem);
-  }
+.sheetLabel {
+  display: block;
+  margin: 0 0 0.5rem;
+  color: $text-muted;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
-.heroTitle {
-  @include ds.display(clamp(2rem, 6.5vw, 4.6rem));
-  max-width: 20ch;
-  margin: 0 0 1rem;
-}
-
-.highlight {
-  color: var(--ge-cyan);
-}
-
-.heroSubtitle {
-  max-width: 34rem;
-  margin: 0 0 2rem;
-  color: var(--ge-night-muted);
-  font-size: clamp(1rem, 2.4vw, 1.15rem);
-  line-height: 1.55;
-}
-
-// Barre de recherche : deux champs + bouton, en un bloc.
-.searchContainer {
-  display: flex;
-  flex-direction: column;
+.whenGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem;
-  margin-bottom: 1.5rem;
-
-  @media (min-width: 768px) {
-    flex-direction: row;
-    align-items: stretch;
-  }
 }
 
-.searchGroup {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
+.choicePill {
+  padding: 0.5rem;
+  border: 1px solid $line;
+  border-radius: 0.75rem;
+  background: $field;
+  color: $text-dim;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.active {
+    border-color: $accent;
+    background: $accent;
+    color: $bg;
+    font-weight: 700;
+  }
+
+  @include focus-ring;
+}
+
+.toggleGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 0.5rem;
-
-  @media (min-width: 768px) {
-    flex-direction: row;
-  }
 }
 
-.searchInput,
-.locationInput {
+.toggle {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  // Hauteur minimale commune : le champ « Ville » est remplacé par le composant
-  // Google <gmp-place-autocomplete> (20 px de haut), qui l'écrasait sur mobile.
-  min-height: 3.3rem;
-  padding: 0 1rem;
-  border: 1px solid transparent;
-  border-radius: var(--ge-radius-control);
-  background: var(--ge-paper-raised);
-  color: rgba(17, 17, 19, 0.5);
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid $line;
+  border-radius: 0.75rem;
+  background: $field;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    border-color: rgba(0, 168, 255, 0.5);
+  }
+
+  @include focus-ring;
+}
+
+.toggleLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.amber {
+  color: $amber;
+}
+
+.checkBox {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 0.375rem;
+
+  [aria-pressed="true"] & {
+    border-color: $accent;
+    background: $accent;
+    color: $bg;
+  }
+}
+
+.locationField,
+.selectField {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid $line;
+  border-radius: 0.75rem;
+  background: $field;
+  color: $text-muted;
 
   &:focus-within {
-    border-color: var(--ge-cyan);
-    box-shadow: 0 0 0 3px rgba(0, 179, 255, 0.3);
+    border-color: $accent;
   }
 
   svg {
     flex-shrink: 0;
   }
 
-  input {
-    width: 100%;
+  input,
+  select {
+    flex: 1;
     min-width: 0;
-    padding: 1rem 0;
+    padding: 0.75rem 0;
     border: 0;
     background: transparent;
-    color: var(--ge-ink);
+    color: #ffffff;
     font: inherit;
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 500;
 
     &::placeholder {
-      color: rgba(17, 17, 19, 0.45);
+      color: $text-muted;
     }
 
     &:focus {
@@ -252,368 +1284,90 @@
   }
 }
 
-// Proportions des champs uniquement en ligne (bureau) : en colonne (mobile),
-// « flex: 1 » ramènerait leur hauteur de base à 0 et écraserait le champ.
-@media (min-width: 768px) {
-  .searchInput {
-    flex: 1.6;
+.selectField {
+  select {
+    appearance: none;
+    cursor: pointer;
+
+    option {
+      background: $sheet;
+      color: #ffffff;
+    }
   }
 
-  .locationInput {
-    flex: 1;
+  svg {
+    position: absolute;
+    right: 0.75rem;
+    pointer-events: none;
   }
 }
 
-.searchButton {
-  @include ds.button(accent, lg);
+// Champ Google (<gmp-place-autocomplete>) habillé en sombre dans le tiroir.
+.locationField :global([data-autocomplete-wrapper]) gmp-place-autocomplete {
+  color-scheme: dark;
+  color: #ffffff;
 }
 
-// Conteneur de la carte Google (non affiché sur cette page).
+.locationField
+  :global([data-autocomplete-wrapper])
+  gmp-place-autocomplete::part(input) {
+  color: #ffffff !important;
+}
+
+// Conteneur de la carte Google (non affiché).
 .mapContainer {
   display: none;
 }
 
-// Catégories : boutons anguleux sur fond sombre.
-.categoryFilters {
+.sheetActions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
+  gap: 0.625rem;
+  padding-top: 0.5rem;
 }
 
-.filterBtn {
-  @include ds.button(outline-light, sm);
-  gap: 0.45rem;
-  padding: 0.55rem 0.85rem;
-
-  &.active {
-    border-color: #ffffff;
-    background: #ffffff;
-    color: var(--ge-ink);
-  }
-}
-
-.filterIcon {
-  display: inline-grid;
-  place-items: center;
-  width: 1.1rem;
-  height: 1.1rem;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-}
-
-.advancedFilters {
-  position: relative;
-
-  &[open] .advancedChevron {
-    transform: rotate(180deg);
-  }
-}
-
-.advancedFilterButton {
-  @include ds.button(outline-light, sm);
-  gap: 0.45rem;
-  padding: 0.55rem 0.85rem;
-  list-style: none;
-
-  &::-webkit-details-marker {
-    display: none;
-  }
-
-  svg {
-    width: 1rem;
-    height: 1rem;
-  }
-
-  &.active {
-    border-color: var(--ge-cyan);
-    color: var(--ge-sky);
-  }
-}
-
-.advancedChevron {
-  transition: transform 0.2s ease;
-}
-
-.advancedFilterMenu {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  left: 0;
-  // Au-dessus des cartes d'événements (sous la barre de navigation, z 100).
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 14rem;
-  padding: 0.6rem;
-  border: 1px solid var(--ge-line);
-  border-radius: var(--ge-radius-card);
-  background: var(--ge-paper-raised);
-  box-shadow: 0 18px 40px rgba(17, 17, 19, 0.2);
-}
-
-.advancedFilterTitle {
-  @include ds.label(var(--ge-ink-muted));
-  margin: 0.25rem 0.5rem 0.4rem;
-  font-size: 0.7rem;
-}
-
-.advancedFilterOption {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.6rem 0.5rem;
+.resetButton,
+.applyButton {
+  padding: 0.75rem;
   border: 0;
-  border-radius: var(--ge-radius-control);
-  background: transparent;
-  color: var(--ge-ink);
+  border-radius: 1rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+
+  @include focus-ring;
+}
+
+.resetButton {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.1);
+  color: $text-dim;
   font-weight: 700;
-  text-align: left;
-  cursor: pointer;
 
   &:hover {
-    background: rgba(17, 17, 19, 0.05);
-  }
-
-  &.active {
-    background: var(--ge-ink);
-    color: #ffffff;
-  }
-
-  @include ds.focus-ring;
-}
-
-// ---- Liste des événements ----------------------------------------------------
-
-.eventsSection {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 3rem 1rem 0;
-  scroll-margin-top: 6rem;
-
-  @media (min-width: 768px) {
-    padding: 4rem 1rem 0;
+    background: rgba(255, 255, 255, 0.15);
   }
 }
 
-.sectionHeader {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  margin-bottom: 2rem;
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--ge-line);
-
-  @media (min-width: 900px) {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-  }
-}
-
-.sectionTitle {
-  @include ds.display(clamp(1.7rem, 4.5vw, 3rem));
-  margin: 0 0 0.5rem;
-}
-
-.sectionSubtitle {
-  @include ds.label(var(--ge-ink-muted));
-  margin: 0;
-}
-
-// Onglets et tri sur une même ligne, à la même hauteur (stretch).
-.headerActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 0.6rem;
-
-  // Petit écran : onglets puis tri, chacun sur toute la largeur.
-  @media (max-width: 899px) {
-    > * {
-      flex: 1 1 100%;
-    }
-  }
-}
-
-// Onglets À venir / Passés / Mes participations.
-.timelineToggle {
-  display: inline-flex;
-  padding: 0.25rem;
-  border: 1px solid var(--ge-line);
-  border-radius: var(--ge-radius-control);
-  background: var(--ge-paper-raised);
-}
-
-.timelineBtn {
-  display: inline-flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  padding: 0.6rem 0.8rem;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--ge-ink-muted);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 900;
-  letter-spacing: 0.06em;
+.applyButton {
+  flex: 2;
+  background: $accent;
+  box-shadow: 0 10px 15px -3px rgba(0, 168, 255, 0.25);
+  color: $bg;
+  font-weight: 800;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
 
   &:hover {
-    color: var(--ge-ink);
-  }
-
-  &.active {
-    background: var(--ge-ink);
-    color: #ffffff;
-  }
-
-  @include ds.focus-ring;
-}
-
-.timelineCount {
-  min-width: 1.4rem;
-  padding: 0.1rem 0.35rem;
-  border-radius: 999px;
-  background: rgba(17, 17, 19, 0.08);
-  font-size: 0.7rem;
-  text-align: center;
-
-  .active & {
-    background: var(--ge-cyan);
-    color: var(--ge-ink);
+    background: $accent-hover;
   }
 }
 
-.tabLabelDesktop {
-  display: inline;
-
-  @media (max-width: 768px) {
-    display: none;
-  }
-}
-
-.tabLabelMobile {
-  display: none;
-
-  @media (max-width: 768px) {
-    display: inline;
-  }
-}
-
-// Tri
-.sortSelectWrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-  // Même hauteur que les onglets (49 px).
-  min-height: 3.05rem;
-}
-
-.sortIcon,
-.sortChevron {
-  position: absolute;
-  color: var(--ge-ink-muted);
-  pointer-events: none;
-}
-
-.sortIcon {
-  left: 0.8rem;
-}
-
-.sortChevron {
-  right: 0.8rem;
-}
-
-.sortSelect {
-  // Toute la hauteur du conteneur : même taille que les onglets.
-  align-self: stretch;
-  height: auto;
-  width: 100%;
-  min-width: 12.5rem;
-  padding: 0 2.4rem 0 2.3rem;
-  border: 1px solid rgba(17, 17, 19, 0.25);
-  border-radius: var(--ge-radius-control);
-  background: var(--ge-paper-raised);
-  color: var(--ge-ink);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  appearance: none;
-  cursor: pointer;
-
-  &:hover {
-    border-color: var(--ge-ink);
+@media (prefers-reduced-motion: reduce) {
+  .liveDot {
+    animation: none;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--ge-cyan);
-    outline-offset: 2px;
+  .featuredImage {
+    transition: none;
   }
-}
-
-// ---- Pagination --------------------------------------------------------------
-
-.paginationContainer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-top: 3rem;
-}
-
-.paginationNumbers {
-  display: flex;
-  gap: 0.35rem;
-}
-
-.paginationArrow,
-.paginationNumber {
-  display: grid;
-  place-items: center;
-  width: 2.6rem;
-  height: 2.6rem;
-  border: 1px solid rgba(17, 17, 19, 0.25);
-  border-radius: var(--ge-radius-control);
-  background: var(--ge-paper-raised);
-  color: var(--ge-ink);
-  font: inherit;
-  font-weight: 900;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    border-color: var(--ge-ink);
-  }
-
-  &:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-  }
-
-  @include ds.focus-ring;
-}
-
-.paginationArrow {
-  font-size: 1.3rem;
-}
-
-.paginationNumber.active {
-  border-color: var(--ge-ink);
-  background: var(--ge-ink);
-  color: #ffffff;
 }

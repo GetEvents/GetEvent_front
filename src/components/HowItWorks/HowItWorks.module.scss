@@ -20,7 +20,7 @@ $sky: var(--ge-sky);
 // Bande sombre pleine largeur ; le contenu reste centré dans .panel.
 .wrapper {
   padding: 1.5rem 1rem;
-  background: var(--ge-night);
+  background: transparent;
   color: $ink;
   overflow: clip;
 }
@@ -29,7 +29,7 @@ $sky: var(--ge-sky);
   max-width: 1240px;
   margin: 0 auto;
   padding: 3rem 1.25rem 2.5rem;
-  background: var(--ge-night);
+  background: transparent;
   color: $ink;
   // « clip » et non « hidden » : un conteneur hidden reste défilable.
   overflow: clip;

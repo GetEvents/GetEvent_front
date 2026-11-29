@@ -1,12 +1,25 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Lock, Smartphone, Zap } from "lucide-react";
+import {
+  ArrowUpRight,
+  Calendar,
+  Compass,
+  Flame,
+  Lock,
+  Music,
+  Smartphone,
+  Sparkles,
+  Ticket,
+  Zap,
+} from "lucide-react";
 import FAQSection from "../FAQ";
 import FeaturesSection from "../Features";
 import ImpactSection from "../Impact";
 import EventTypesSection from "../EventTypes";
 import HowItWorksSection from "../HowItWorks";
+import FeaturedEventsSection from "@/components/welcome/FeaturedEventsSection";
+import HeroVipPass from "@/components/welcome/HeroVipPass";
 import styles from "./layout.module.scss";
 
 // Mots courts : en police d'affiche élargie, ils tiennent sur mobile.
@@ -23,6 +36,26 @@ const TRUST_ITEMS = [
   { icon: Smartphone, label: "Mobile Money" },
   { icon: Lock, label: "Paiement sécurisé" },
   { icon: Zap, label: "Temps réel" },
+];
+
+const QUICK_DISCOVERY = [
+  { icon: Flame, label: "Tendances", href: "/events?filter=popular" },
+  { icon: Music, label: "Concerts & Soirées", href: "/events?category=music" },
+  { icon: Calendar, label: "Ce week-end", href: "/events?when=weekend" },
+  { icon: Ticket, label: "Entrée libre", href: "/events?free=true" },
+];
+
+const TICKER_ITEMS = [
+  "Réunions",
+  "Formations",
+  "Conférences",
+  "Séminaires",
+  "Networking",
+  "Cérémonies",
+  "Expositions",
+  "Concerts",
+  "Spectacles",
+  "Ateliers",
 ];
 
 export default function Home() {
@@ -73,51 +106,97 @@ export default function Home() {
 
   return (
     <div className={styles.welcomeContainer}>
+      {/* Halos lumineux d'ambiance (Mesh Glow) */}
+      <div className={styles.ambientGlow} aria-hidden="true">
+        <div className={styles.glowSphereCyan} />
+        <div className={styles.glowSpherePurple} />
+      </div>
+
       <div className={styles.heroContent}>
-        <div className={styles.heroTextCol}>
-          <p className={styles.kicker}>
-            <span className={styles.dot} aria-hidden="true" />
-            Billetterie &amp; gestion d&apos;événements
-          </p>
+        <div className={styles.heroGrid}>
+          <div className={styles.heroTextCol}>
+            <p className={styles.kicker}>
+              <span className={styles.dot} aria-hidden="true" />
+              Billetterie &amp; gestion d&apos;événements
+            </p>
 
-          <h1 className={styles.heroTitle}>
-            <span className={styles.titleLine}>Créez, gérez</span>
-            <span className={styles.titleLine}>et remplissez vos</span>
-            <span className={styles.typedLine}>
-              {/* Lecteurs d'écran : un libellé stable plutôt que l'animation. */}
-              <span className={styles.srOnly}>événements</span>
-              <span className={styles.typedWord} aria-hidden="true">
-                {typedEvent}
+            <h1 className={styles.heroTitle}>
+              <span className={styles.titleLine}>Créez, gérez</span>
+              <span className={styles.titleLine}>et remplissez vos</span>
+              <span className={styles.typedLine}>
+                {/* Lecteurs d'écran : un libellé stable plutôt que l'animation. */}
+                <span className={styles.srOnly}>événements</span>
+                <span className={styles.typedWord} aria-hidden="true">
+                  {typedEvent}
+                </span>
+                <span className={styles.typingCursor} aria-hidden="true" />
               </span>
-              <span className={styles.typingCursor} aria-hidden="true" />
-            </span>
-          </h1>
+            </h1>
 
-          <p className={styles.description}>
-            Billetterie, paiement Mobile Money, billets QR code et messagerie en
-            temps réel : tout pour des événements sans friction.
-          </p>
+            <p className={styles.description}>
+              Billetterie, paiement Mobile Money, billets QR code et messagerie en
+              temps réel : tout pour des événements sans friction.
+            </p>
 
-          <div className={styles.ctaGroup}>
-            <Link href="/events/new" className={styles.primaryBtn}>
-              Créer mon événement
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </Link>
-            <Link href="/events" className={styles.secondaryBtn}>
-              Rejoindre un événement
-            </Link>
+            <div className={styles.ctaGroup}>
+              <Link href="/events/new" className={styles.primaryBtn}>
+                Créer mon événement
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+              <Link href="/events" className={styles.secondaryBtn}>
+                <Compass size={15} aria-hidden="true" />
+                Rejoindre un événement
+              </Link>
+            </div>
+
+            <ul className={styles.trustBadges}>
+              {TRUST_ITEMS.map(({ icon: Icon, label }) => (
+                <li key={label} className={styles.trustItem}>
+                  <Icon size={14} aria-hidden="true" />
+                  {label}
+                </li>
+              ))}
+            </ul>
+
+            {/* Filtres de découverte rapide intégrés au Hero */}
+            <div className={styles.quickDiscovery}>
+              <span className={styles.quickDiscoveryLabel}>
+                <Sparkles size={14} aria-hidden="true" />
+                Envies rapides :
+              </span>
+              <div className={styles.quickPillsList}>
+                {QUICK_DISCOVERY.map(({ icon: Icon, label, href }) => (
+                  <Link key={label} href={href} className={styles.quickPill}>
+                    <Icon size={13} aria-hidden="true" />
+                    <span>{label}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <ul className={styles.trustBadges}>
-            {TRUST_ITEMS.map(({ icon: Icon, label }) => (
-              <li key={label} className={styles.trustItem}>
-                <Icon size={14} aria-hidden="true" />
-                {label}
-              </li>
-            ))}
-          </ul>
+          <div className={styles.heroVisualCol}>
+            <HeroVipPass />
+          </div>
         </div>
       </div>
+
+      {/* Bandeau d'ambiance défilant (style ticker HowItWorks) */}
+      <div className={styles.ticker} aria-hidden="true">
+        <div className={styles.tickerTrack}>
+          {[...TICKER_ITEMS, ...TICKER_ITEMS].map((word, index) => (
+            <span
+              key={`${word}-${index}`}
+              className={index % 2 ? styles.tickerOutline : styles.tickerSolid}
+            >
+              {word}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Section Événements à la une / Incontournables */}
+      <FeaturedEventsSection />
 
       {/* Sections de contenu */}
       <div className={styles.contentSections}>

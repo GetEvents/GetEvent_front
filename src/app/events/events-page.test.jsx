@@ -18,6 +18,12 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/events",
+}));
+
 vi.mock("next/image", () => ({
   __esModule: true,
   default: (props) => {
@@ -101,23 +107,41 @@ describe("EventsPage", () => {
 
     expect(container.querySelector('input[type="search"]')).toBeTruthy();
     expect(container.querySelector("#pac_input")).toBeTruthy();
-    expect(container.querySelector('button[type="button"]')?.textContent).toBe(
-      "Rechercher",
-    );
+    expect(
+      container.querySelector('button[aria-label="Filtres"]'),
+    ).toBeTruthy();
+    expect(container.textContent).toContain("Vivez vos meilleures");
     expect(container.textContent).toContain("Conference GetEvent");
     expect(container.textContent).toContain("1 evenement(s)");
   });
 
-  it("permet de saisir une recherche et une localisation", async () => {
+  it("n'affiche aucun emoji", async () => {
+    const { container } = await render(<EventsPage />);
+
+    expect(container.textContent).not.toMatch(
+      /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u,
+    );
+  });
+
+  it("ouvre le tiroir des filtres et y saisit un lieu", async () => {
     const { container } = await render(<EventsPage />);
     const searchInput = container.querySelector('input[type="search"]');
-    const locationInput = container.querySelector("#pac_input");
+    const dialog = container.querySelector('[role="dialog"]');
+    const overlay = dialog.parentElement;
+
+    expect(overlay.getAttribute("aria-hidden")).toBe("true");
+    await click(container.querySelector('button[aria-label="Filtres"]'));
+    expect(overlay.getAttribute("aria-hidden")).toBe("false");
 
     await change(searchInput, "conference");
-    await change(locationInput, "Cotonou");
-    await click(container.querySelector('button[type="button"]'));
+    await change(container.querySelector("#pac_input"), "Cotonou");
+    const applyButton = Array.from(dialog.querySelectorAll("button")).find(
+      (button) => button.textContent === "Voir les événements",
+    );
+    await click(applyButton);
 
     expect(searchInput.value).toBe("conference");
-    expect(locationInput.value).toBe("Cotonou");
+    expect(container.querySelector("#pac_input").value).toBe("Cotonou");
+    expect(overlay.getAttribute("aria-hidden")).toBe("true");
   });
 });

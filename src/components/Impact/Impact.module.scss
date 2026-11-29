@@ -3,7 +3,7 @@
 // Section « Pourquoi GetEvent ? » — bande anthracite, tableau d'affichage.
 
 .impactSection {
-  background: var(--ge-night);
+  background: transparent;
   color: var(--ge-night-ink);
   overflow: clip;
 }
@@ -30,6 +30,7 @@
 .title {
   @include ds.display(clamp(2.1rem, 7vw, 5rem));
   margin: 0 0 1.5rem;
+  color: #ffffff;
 }
 
 .titleOutline {
