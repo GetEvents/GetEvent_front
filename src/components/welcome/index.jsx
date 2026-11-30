@@ -134,8 +134,8 @@ export default function Home() {
             </h1>
 
             <p className={styles.description}>
-              Billetterie, paiement Mobile Money, billets QR code et messagerie en
-              temps réel : tout pour des événements sans friction.
+              Billetterie, paiement Mobile Money, billets QR code et messagerie
+              en temps réel : tout pour des événements sans friction.
             </p>
 
             <div className={styles.ctaGroup}>

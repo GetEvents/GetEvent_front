@@ -20,7 +20,8 @@ const eventTypes = [
 const SET_COUNT = 5; // 5 répétitions pour un défilement manuel infini sans fin
 const TOTAL_ITEMS = eventTypes.length; // 10 items
 const MIDDLE_GROUP = Math.floor(SET_COUNT / 2); // Groupe 2
-const INITIAL_GLOBAL_INDEX = MIDDLE_GROUP * TOTAL_ITEMS + Math.floor(TOTAL_ITEMS / 2);
+const INITIAL_GLOBAL_INDEX =
+  MIDDLE_GROUP * TOTAL_ITEMS + Math.floor(TOTAL_ITEMS / 2);
 
 // Construction de la liste cyclique infinie (50 éléments)
 const infiniteList = Array.from({ length: SET_COUNT }, () => eventTypes).flat();

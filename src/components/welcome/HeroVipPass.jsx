@@ -22,7 +22,9 @@ export default function HeroVipPass() {
       <div className={styles.floatingTopChip}>
         <span className={styles.livePulseDot} />
         <Flame size={14} className={styles.fireIcon} />
-        <span className={styles.topChipText}>98% réservé • Dernière minute</span>
+        <span className={styles.topChipText}>
+          98% réservé • Dernière minute
+        </span>
       </div>
 
       {/* Carte Pass VIP 3D holographique */}
@@ -74,7 +76,9 @@ export default function HeroVipPass() {
                 <MapPin size={13} />
                 Lieu
               </span>
-              <span className={styles.detailValue}>Plage Fidjrossè, Cotonou</span>
+              <span className={styles.detailValue}>
+                Plage Fidjrossè, Cotonou
+              </span>
             </div>
           </div>
 
@@ -120,7 +124,9 @@ export default function HeroVipPass() {
         </div>
         <div className={styles.floatCardText}>
           <span className={styles.floatCardTitle}>Mobile Money Instant</span>
-          <span className={styles.floatCardSub}>MTN • Moov • Celtiis • Visa</span>
+          <span className={styles.floatCardSub}>
+            MTN • Moov • Celtiis • Visa
+          </span>
         </div>
         <CheckCircle2 size={16} className={styles.checkIcon} />
       </div>
