@@ -69,6 +69,17 @@ export default function Navbar({ currentUser }) {
     return false;
   }, [pathname]);
 
+  const isDarkPage = useMemo(() => {
+    if (!pathname) return true;
+    if (pathname === "/" || pathname === "/events") return true;
+    const segments = pathname.split("/").filter(Boolean);
+    if (segments.length === 2 && segments[0] === "events") {
+      const reserved = ["new", "test"];
+      return !reserved.includes(segments[1]);
+    }
+    return false;
+  }, [pathname]);
+
   if (isLoggedIn) return null;
 
   const navLinks = [
@@ -233,7 +244,9 @@ export default function Navbar({ currentUser }) {
       {/* Barre de navigation mobile du bas (basée sur le modèle sidebar) */}
       {!isEventDetailPage && (
         <div
-          className={styles.visitorBottomBar}
+          className={`${styles.visitorBottomBar} ${
+            isDarkPage ? styles.darkTheme : styles.lightTheme
+          }`}
           aria-label="Navigation rapide mobile"
         >
           <div className={styles.visitorNavTrack}>

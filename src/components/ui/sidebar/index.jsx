@@ -43,6 +43,17 @@ const Sidebar = ({ visible }) => {
     return false;
   }, [pathname]);
 
+  const isDarkPage = useMemo(() => {
+    if (!pathname) return true;
+    if (pathname === "/" || pathname === "/events") return true;
+    const segments = pathname.split("/").filter(Boolean);
+    if (segments.length === 2 && segments[0] === "events") {
+      const reserved = ["new", "test"];
+      return !reserved.includes(segments[1]);
+    }
+    return false;
+  }, [pathname]);
+
   const menuItems = useMemo(() => {
     const items = [
       {
@@ -106,7 +117,9 @@ const Sidebar = ({ visible }) => {
 
   return (
     <aside
-      className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ""} ${
+      className={`${styles.sidebar} ${
+        isDarkPage ? styles.darkTheme : styles.lightTheme
+      } ${isCollapsed ? styles.collapsed : ""} ${
         isEventDetailPage ? styles.hideOnMobile : ""
       }`}
       id="menu_left"
