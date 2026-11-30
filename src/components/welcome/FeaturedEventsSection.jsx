@@ -2,7 +2,14 @@
 
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronDown, Flame, MapPin, Ticket } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Flame,
+  MapPin,
+  Ticket,
+} from "lucide-react";
 import EventCard, { EventCardSkeleton } from "@/components/ui/EventCart";
 import { useEvents } from "@/hooks/useEvents";
 import { AuthContext } from "@/context/AuthContext";
