@@ -1,6 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser, getEventDetails } from "@/lib/server-data";
 import CreateEvent from "@/components/form/CreateEvent";
+import TicketTypesManager from "@/components/form/TicketTypesManager";
+import { canSellTickets } from "@/lib/payment-countries";
 import styles from "./style.module.scss";
 
 interface EditEventPageProps {
@@ -26,6 +28,11 @@ export default async function EditEventPage({ params }: EditEventPageProps) {
   return (
     <main className={styles.page}>
       <CreateEvent id={event.id} />
+      <TicketTypesManager
+        eventId={event.id}
+        capacity={event.capacity}
+        canSellPaid={canSellTickets(response.user.pays)}
+      />
     </main>
   );
 }

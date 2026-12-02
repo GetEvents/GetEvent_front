@@ -1,7 +1,6 @@
 "use client";
 
-import { getUser } from "@/actions/auth/authActions";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { AuthContext } from "./AuthContext";
 import { User } from "@/actions/types/auth";
 
@@ -10,36 +9,32 @@ interface Props {
   initialUser?: User | null;
 }
 
+const isSameUser = (a: User | null, b: User | null): boolean => {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.id === b.id &&
+    a.email === b.email &&
+    a.nom === b.nom &&
+    a.prenom === b.prenom &&
+    a.role === b.role &&
+    a.photo === b.photo &&
+    a.numero === b.numero &&
+    a.pays === b.pays
+  );
+};
+
 export default function AuthProvider({ children, initialUser = null }: Props) {
   const [user, setUser] = useState<User | null>(initialUser);
+  const [prevInitialUser, setPrevInitialUser] = useState<User | null>(
+    initialUser,
+  );
   const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(!initialUser);
 
-  const refreshUser = useCallback(async () => {
-    setLoading(true);
-
-    try {
-      const response = await getUser();
-      const nextUser = response?.error ? null : response?.user || null;
-      setUser(nextUser);
-      return nextUser;
-    } catch {
-      setUser(null);
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (initialUser) return;
-
-    const restoreSession = window.setTimeout(() => {
-      void refreshUser();
-    }, 0);
-
-    return () => window.clearTimeout(restoreSession);
-  }, [initialUser, refreshUser]);
+  if (!isSameUser(prevInitialUser, initialUser)) {
+    setPrevInitialUser(initialUser);
+    setUser(initialUser);
+  }
 
   const logout = () => {
     setUser(null);
@@ -52,7 +47,7 @@ export default function AuthProvider({ children, initialUser = null }: Props) {
         user,
         token,
         isAuthenticated: !!user,
-        loading,
+        loading: false,
         error: null,
         setUser,
         setToken,

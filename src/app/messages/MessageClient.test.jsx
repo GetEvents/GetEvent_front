@@ -11,6 +11,11 @@ const socketMock = vi.hoisted(() => ({
   sendMessage: vi.fn(),
 }));
 
+vi.mock("next/image", () => ({
+  __esModule: true,
+  default: () => null,
+}));
+
 vi.mock("@/socket", () => ({
   getSocket: vi.fn(),
   joinEvent: vi.fn(),
@@ -18,6 +23,10 @@ vi.mock("@/socket", () => ({
   onMessageReceived: vi.fn(() => () => {}),
   onSocketError: vi.fn(() => () => {}),
   onUserJoined: vi.fn(() => () => {}),
+  onUserTyping: vi.fn(() => () => {}),
+  onUserStoppedTyping: vi.fn(() => () => {}),
+  startTyping: vi.fn(),
+  stopTyping: vi.fn(),
   sendMessage: (payload) => {
     socketMock.lastSend = payload;
     socketMock.sendMessage(payload);
@@ -39,7 +48,7 @@ const renderChat = () =>
   );
 
 const typeAndSend = async (container, text) => {
-  await change(container.querySelector("input"), text);
+  await change(container.querySelector("textarea, input"), text);
   await submit(container.querySelector("form"));
 };
 

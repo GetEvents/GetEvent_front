@@ -9,6 +9,7 @@ import type {
   Event,
   EventActionState,
   EventFilters,
+  TicketOrder,
 } from "@/actions/types/event";
 
 const getToken = async (): Promise<string | null> => {
@@ -51,8 +52,28 @@ const buildEventFormData = (formData: FormData): FormData => {
     if (value) payload.set(field, value);
   }
 
+  // Champs facultatifs : envoyés même vides pour pouvoir les effacer.
+  for (const field of [
+    "nominative",
+    "practicalInfo",
+    "refundPolicy",
+    "program",
+    "ticketTypes",
+    "existingGallery",
+  ]) {
+    const value = formData.get(field);
+    if (typeof value === "string") payload.set(field, value);
+  }
+
   const photo = formData.get("photo");
   if (photo instanceof File && photo.size > 0) payload.set("photo", photo);
+
+  const galleryFiles = formData.getAll("gallery");
+  for (const item of galleryFiles) {
+    if (item instanceof File && item.size > 0) {
+      payload.append("gallery", item);
+    }
+  }
   return payload;
 };
 
@@ -63,6 +84,20 @@ const validateEvent = (
   requireImage: boolean,
 ): string | null => {
   const photo = formData.get("photo");
+  const rawTicketTypes = getString(formData, "ticketTypes");
+  let parsedTicketTypes: Array<{
+    name?: string;
+    price?: number | string;
+    quantity?: number | string;
+  }> = [];
+  if (rawTicketTypes) {
+    try {
+      const parsed = JSON.parse(rawTicketTypes);
+      if (Array.isArray(parsed)) parsedTicketTypes = parsed;
+    } catch {
+      return "Format des types de billets invalide.";
+    }
+  }
   const invalid = findInvalidEventStep(
     {
       title: getString(formData, "title"),
@@ -71,6 +106,8 @@ const validateEvent = (
       hasImage: photo instanceof File && photo.size > 0,
       isFree: getString(formData, "isFree") === "true",
       paymentPrice: getString(formData, "paymentPrice"),
+      hasCustomTicketTypes: parsedTicketTypes.length > 0,
+      ticketTypes: parsedTicketTypes,
       startDate: getString(formData, "startDate"),
       startTime: getString(formData, "startTime"),
       endDate: getString(formData, "endDate"),
@@ -183,6 +220,7 @@ export async function deleteEvent(id: number): Promise<EventActionState> {
 export async function joinEvent(
   id: number,
   quantity: number = 1,
+  order: Pick<TicketOrder, "items" | "attendees"> = {},
 ): Promise<
   EventActionState & {
     paymentUrl?: string;
@@ -195,6 +233,8 @@ export async function joinEvent(
     eventId: id,
     quantity,
     token,
+    items: order.items,
+    attendees: order.attendees,
   });
 
   if (!response.success) {

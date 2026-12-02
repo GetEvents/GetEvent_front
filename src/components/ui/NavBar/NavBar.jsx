@@ -3,16 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import {
-  ArrowUpRight,
-  Compass,
-  Home,
-  Menu,
-  Plus,
-  TicketCheck,
-  User,
-  X,
-} from "lucide-react";
+import { Compass, Home, Menu, Plus, TicketCheck, User, X } from "lucide-react";
 import styles from "./NavBar.module.scss";
 
 const visitorBottomItems = [
@@ -71,7 +62,16 @@ export default function Navbar({ currentUser }) {
 
   const isDarkPage = useMemo(() => {
     if (!pathname) return true;
-    if (pathname === "/" || pathname === "/events") return true;
+    if (
+      pathname === "/" ||
+      pathname === "/events" ||
+      pathname === "/tickets" ||
+      pathname.startsWith("/tickets/callback") ||
+      pathname === "/favorites" ||
+      pathname === "/messages"
+    ) {
+      return true;
+    }
     const segments = pathname.split("/").filter(Boolean);
     if (segments.length === 2 && segments[0] === "events") {
       const reserved = ["new", "test"];
@@ -203,11 +203,6 @@ export default function Navbar({ currentUser }) {
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <span>{link.label}</span>
-                <ArrowUpRight
-                  size={16}
-                  aria-hidden="true"
-                  className={styles.drawerArrow}
-                />
               </Link>
             );
           })}
@@ -220,7 +215,6 @@ export default function Navbar({ currentUser }) {
             onClick={() => setMobileMenuOpen(false)}
           >
             Créer mon événement
-            <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
           <div className={styles.drawerAuthRow}>
             <Link

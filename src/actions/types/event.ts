@@ -12,6 +12,56 @@ export interface EventTicket {
   createdAt: string;
   transactionId?: string | null;
   user?: User;
+  /** Numéro lisible du billet (ex. GE-7K2M-9QX4). */
+  number?: string | null;
+  holderName?: string | null;
+  ticketTypeId?: number | null;
+  ticketType?: { id: number; name: string } | null;
+  transaction?: {
+    orderNumber?: string | null;
+    providerTransactionId?: number | string | null;
+    amount?: number | null;
+    currency?: string | null;
+    provider?: string | null;
+    createdAt?: string | null;
+  } | null;
+  /** Lien signé de l'e-billet PDF. */
+  pdfUrl?: string;
+}
+
+/** Type de billet public (Standard, VIP…) avec places restantes. */
+export interface TicketTypeOption {
+  id: number;
+  name: string;
+  description?: string | null;
+  price: number;
+  maxPerOrder: number;
+  salesEndAt?: string | null;
+  quantity: number;
+  remaining: number;
+}
+
+/** Type de billet côté organisateur (inclut les inactifs et les ventes). */
+export interface ManagedTicketType {
+  id: number;
+  eventId: number;
+  name: string;
+  description?: string | null;
+  price: number;
+  quantity: number;
+  maxPerOrder: number;
+  sortOrder: number;
+  isActive: boolean;
+  salesEndAt?: string | null;
+  sold: number;
+}
+
+/** Choix faits dans la fenêtre d'achat. */
+export interface TicketOrder {
+  items?: Array<{ ticketTypeId: number; quantity: number }>;
+  attendees?: Array<{ name: string }>;
+  /** Total affiché (le serveur recalcule le montant). */
+  total?: number;
 }
 
 export interface EventMessage {
@@ -23,11 +73,22 @@ export interface EventMessage {
   sender?: User;
 }
 
+/** Étape du programme / déroulé horaire d'un événement. */
+export interface EventProgramItem {
+  time?: string;
+  title: string;
+  description?: string;
+}
+
 export interface Event {
   id: number;
   title: string;
   description: string;
   image: string;
+  /** Images supplémentaires de la galerie (jusqu'à 4). */
+  gallery?: string[];
+  /** Programme horaire structuré. */
+  program?: EventProgramItem[] | null;
   startDate?: string | null;
   startTime?: string | null;
   endDate?: string | null;
@@ -46,6 +107,15 @@ export interface Event {
   priceProvider?: PaymentProvider | null;
   paymentRequired: boolean;
   organisateur?: User;
+  /** Billets nominatifs : nom de chaque participant demandé à l'achat. */
+  nominative?: boolean;
+  practicalInfo?: string | null;
+  refundPolicy?: string | null;
+  ticketTypes?: TicketTypeOption[];
+  /** Liste publique : prix le plus bas et présence de types de billets. */
+  minPrice?: number;
+  hasTicketTypes?: boolean;
+  soldCount?: number;
   tickets?: EventTicket[];
   messages?: EventMessage[];
 }

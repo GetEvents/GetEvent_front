@@ -19,9 +19,9 @@ const STRENGTHS = [
     text: "Un chat en temps réel par événement avec les participants.",
   },
   {
-    value: "J-2",
+    value: "J-1",
     title: "Rappels",
-    text: "Notifications et rappel automatique deux jours avant l'événement.",
+    text: "Notifications et rappel automatique la veille de l'événement.",
   },
   {
     value: "PWA",
@@ -40,12 +40,7 @@ export default function ImpactSection() {
     <div className={styles.impactSection}>
       <div className={styles.container}>
         <header className={styles.header}>
-          <p className={styles.kicker}>Pourquoi GetEvent ?</p>
-          <h2 className={styles.title}>
-            Pensé pour
-            <br />
-            <span className={styles.titleOutline}>le terrain.</span>
-          </h2>
+          <h2 className={styles.title}>Pensé pour les événements au Bénin</h2>
           <p className={styles.subtitle}>
             Ce que la plateforme fait concrètement pour vos événements, de la
             réservation jusqu&apos;à l&apos;entrée.

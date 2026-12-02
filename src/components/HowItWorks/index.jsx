@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowUpRight,
   CalendarPlus,
   CreditCard,
   MessageCircle,
@@ -32,13 +31,13 @@ const journeys = [
   {
     id: "organisateur",
     tab: "J'organise",
-    lead: "Lancez votre billetterie. On s'occupe du reste.",
+    lead: "Pour l'organisateur : de la création de l'événement au versement de vos ventes.",
     cta: { href: "/events/new", text: "Créer mon événement" },
     steps: [
       {
         icon: UserPlus,
         title: "Créez votre compte",
-        text: "Par email ou en un clic avec Google.",
+        text: "Avec votre adresse e-mail ou votre compte Google.",
         tags: ["Gratuit", "Google"],
       },
       {
@@ -64,7 +63,7 @@ const journeys = [
   {
     id: "participant",
     tab: "Je participe",
-    lead: "Trouvez. Réservez. Entrez. Sans file d'attente.",
+    lead: "Pour le participant : de la recherche d'un événement au scan du billet à l'entrée.",
     cta: { href: "/events", text: "Voir les événements" },
     steps: [
       {
@@ -88,8 +87,8 @@ const journeys = [
       {
         icon: MessageCircle,
         title: "Vivez l'événement",
-        text: "Discutez avec les participants, rappel automatique deux jours avant.",
-        tags: ["Chat", "Rappel J-2"],
+        text: "Discutez avec les participants et recevez un rappel la veille.",
+        tags: ["Chat", "Rappel la veille"],
       },
     ],
   },
@@ -114,12 +113,8 @@ export default function HowItWorksSection() {
     <div className={styles.wrapper}>
       <div className={styles.panel}>
         <header className={styles.header}>
-          <p className={styles.kicker}>Comment ça marche ?</p>
           <h2 className={styles.title}>
-            De l&apos;idée
-            <br />à l&apos;entrée.
-            <br />
-            <span className={styles.titleOutline}>En 4 étapes.</span>
+            Comment se passe une billetterie sur GetEvent
           </h2>
 
           <div className={styles.headerRow}>
@@ -180,7 +175,7 @@ export default function HowItWorksSection() {
           <ol className={styles.grid}>
             {active.steps.map((step, index) => {
               const Icon = step.icon;
-              const number = String(index + 1).padStart(2, "0");
+              const number = String(index + 1);
               return (
                 <li
                   key={step.title}
@@ -198,13 +193,6 @@ export default function HowItWorksSection() {
                     <p className={styles.stepLabel}>Étape {number}</p>
                     <h3 className={styles.stepTitle}>{step.title}</h3>
                     <p className={styles.stepText}>{step.text}</p>
-                    <ul className={styles.tags} aria-label="Mots-clés">
-                      {step.tags.map((tag) => (
-                        <li key={tag} className={styles.tag}>
-                          {tag}
-                        </li>
-                      ))}
-                    </ul>
                   </div>
                 </li>
               );
@@ -214,7 +202,6 @@ export default function HowItWorksSection() {
           <div className={styles.footer}>
             <Link href={active.cta.href} className={styles.cta}>
               {active.cta.text}
-              <ArrowUpRight size={18} aria-hidden="true" />
             </Link>
             <button
               type="button"

@@ -1,153 +1,1132 @@
-.callbackPage {
+// Page de confirmation post-paiement (/tickets/callback) — Dark Mode Nightlife
+
+$canvas: #0b0d12;
+$surface: #141821;
+$surface-elevated: #1a202d;
+$border: rgba(255, 255, 255, 0.08);
+$border-strong: rgba(255, 255, 255, 0.14);
+$ink: #f8fafc;
+$ink-soft: #cbd5e1;
+$muted: #94a3b8;
+$cyan: #00a8ff;
+$cyan-hover: #24b7ff;
+$amber: #fbbf24;
+$success: #10b981;
+$danger: #ef4444;
+
+.page {
   width: 100%;
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  overflow-x: clip;
+  background: $canvas;
+  color: $ink;
+  padding-bottom: 5rem;
+}
+
+// ---- Hero festif ------------------------------------------------------------
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 3.5rem 1.25rem 8.5rem;
+  background: linear-gradient(180deg, #070a10 0%, #0d121d 65%, $canvas 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+
+  @media (min-width: 768px) {
+    padding: 4.5rem 1.5rem 10.5rem;
+  }
+}
+
+.heroBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.heroGlowCyan {
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  width: 680px;
+  height: 420px;
+  transform: translateX(-55%);
+  border-radius: 999px;
+  background: radial-gradient(
+    closest-side,
+    rgba(0, 168, 255, 0.22),
+    transparent 70%
+  );
+  filter: blur(20px);
+}
+
+.heroGlowAmber {
+  position: absolute;
+  top: -60px;
+  right: 8%;
+  width: 420px;
+  height: 360px;
+  border-radius: 999px;
+  background: radial-gradient(
+    closest-side,
+    rgba(251, 191, 36, 0.14),
+    transparent 70%
+  );
+  filter: blur(24px);
+}
+
+.starburst {
+  position: absolute;
+  left: 50%;
+  top: 4rem;
+  width: 420px;
+  height: 420px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 8%,
+    rgba(0, 168, 255, 0.18) 8% 10%,
+    transparent 10% 20%,
+    rgba(251, 191, 36, 0.16) 20% 22%,
+    transparent 22% 33%,
+    rgba(0, 168, 255, 0.18) 33% 35%,
+    transparent 35% 45%,
+    rgba(16, 185, 129, 0.16) 45% 47%,
+    transparent 47% 58%,
+    rgba(251, 191, 36, 0.16) 58% 60%,
+    transparent 60% 70%,
+    rgba(0, 168, 255, 0.18) 70% 72%,
+    transparent 72% 83%,
+    rgba(255, 255, 255, 0.12) 83% 85%,
+    transparent 85%
+  );
+  -webkit-mask-image: radial-gradient(
+    closest-side,
+    transparent 25%,
+    #000 48%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    closest-side,
+    transparent 25%,
+    #000 48%,
+    transparent 100%
+  );
+  animation: slowSpin 38s linear infinite;
+}
+
+.confettiWrap {
+  position: absolute;
+  animation: confettiFloat 4.2s ease-in-out infinite;
+}
+
+.confettiPiece {
+  display: block;
+  border-radius: 2px;
+}
+
+.barAmber {
+  width: 6px;
+  height: 13px;
+  background: $amber;
+}
+
+.barSuccess {
+  width: 6px;
+  height: 13px;
+  background: $success;
+}
+
+.stripBrand {
+  width: 15px;
+  height: 5px;
+  background: $cyan;
+}
+
+.stripLight {
+  width: 15px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.dotBrand {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: $cyan;
+}
+
+.dotLight {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.dotSky {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #7dd3fc;
+}
+
+.diamondSky {
+  width: 9px;
+  height: 9px;
+  background: #7dd3fc;
+}
+
+.diamondAmber {
+  width: 9px;
+  height: 9px;
+  background: $amber;
+}
+
+.heroInner {
+  max-width: 46rem;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.successBadge {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 4.8rem;
+  height: 4.8rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  box-shadow: 0 14px 40px -8px rgba(16, 185, 129, 0.65);
+  animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.successPing {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.35);
+  animation: pingRing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.heroKicker {
+  margin: 1.4rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #7dd3fc;
+  animation: riseIn 0.5s ease-out 0.08s both;
+}
+
+.heroTitle {
+  margin: 0.5rem 0 0;
+  font-size: clamp(1.9rem, 4.5vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  color: #ffffff;
+  animation: riseIn 0.5s ease-out 0.14s both;
+}
+
+.heroSubtitle {
+  max-width: 38rem;
+  margin: 0.9rem auto 0;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: $ink-soft;
+  animation: riseIn 0.5s ease-out 0.2s both;
+
+  strong {
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  @media (min-width: 768px) {
+    font-size: 1.06rem;
+  }
+}
+
+// ---- Grille principale ------------------------------------------------------
+
+.container {
+  position: relative;
+  z-index: 2;
+  max-width: 72rem;
+  margin: -5.5rem auto 0;
+  padding: 0 1rem;
+
+  @media (min-width: 768px) {
+    margin-top: -7rem;
+    padding: 0 1.5rem;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.75rem;
+  align-items: start;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: minmax(0, 410px) minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+}
+
+// ---- Colonne gauche : Aperçu du billet --------------------------------------
+
+.ticketColumn {
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+  animation: riseIn 0.55s ease-out 0.22s both;
+}
+
+.ticketGlow {
+  position: absolute;
+  inset: -1.5rem 0;
+  z-index: -1;
+  border-radius: 3rem;
+  background: radial-gradient(
+    closest-side,
+    rgba(0, 168, 255, 0.22) 25%,
+    transparent 75%
+  );
+  pointer-events: none;
+}
+
+.qtyBadge {
+  position: absolute;
+  top: -0.75rem;
+  right: -0.5rem;
+  z-index: 5;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.9rem;
+  background: $amber;
+  color: #0b0d12;
+  font-size: 0.75rem;
+  font-weight: 800;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  animation: badgeFloat 3.6s ease-in-out infinite;
+}
+
+.ticketCard {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 1px solid $border-strong;
+  background: $surface;
+  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.55);
+}
+
+.ticketPoster {
+  position: relative;
+  height: 12.25rem;
+  overflow: hidden;
+  background: #0d121d;
+}
+
+.posterImg {
+  object-fit: cover;
+}
+
+.posterOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(11, 13, 18, 0.92) 0%,
+    rgba(11, 13, 18, 0.25) 55%,
+    transparent 100%
+  );
+}
+
+.posterShine {
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.16),
+    transparent
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  animation: shineSweep 5.5s ease-in-out infinite;
+}
+
+.validPill {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.92);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.posterText {
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: 1rem;
+  z-index: 2;
+}
+
+.posterCategory {
+  margin: 0 0 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #7dd3fc;
+}
+
+.posterTitle {
+  margin: 0;
+  font-size: 1.22rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.ticketMetaGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.metaLabel {
+  margin: 0;
+  font-size: 0.72rem;
+  color: $muted;
+}
+
+.metaValue {
+  margin: 0.2rem 0 0;
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: $ink;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+// Séparateur perforé avec encoches latérales
+.perforation {
+  position: relative;
+  margin: 0 1.25rem;
+  border-top: 2px dashed rgba(255, 255, 255, 0.14);
+}
+
+.notchLeft,
+.notchRight {
+  position: absolute;
+  top: -0.8rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: $canvas;
+  border: 1px solid $border-strong;
+}
+
+.notchLeft {
+  left: -2rem;
+}
+
+.notchRight {
+  right: -2rem;
+}
+
+.ticketQrZone {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 1.25rem;
+}
+
+.qrFrame {
+  display: grid;
+  place-items: center;
+  width: 6.5rem;
+  height: 6.5rem;
+  flex-shrink: 0;
+  padding: 0.45rem;
+  border-radius: 0.9rem;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.qrInfo {
+  min-width: 0;
+  flex: 1;
+}
+
+.ticketRef {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: $ink;
+  overflow-wrap: anywhere;
+}
+
+.verifiedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: $success;
+}
+
+.zoomLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: $cyan;
+  text-decoration: none;
+  transition: gap 160ms ease, color 160ms ease;
+
+  &:hover {
+    gap: 0.55rem;
+    color: $cyan-hover;
+  }
+}
+
+.ticketPager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 1.25rem;
+  border-top: 1px solid $border;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.pagerBtn {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  border: 1px solid $border-strong;
+  background: $surface-elevated;
+  color: $ink;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+
+  &:hover {
+    border-color: $cyan;
+    background: rgba(0, 168, 255, 0.14);
+  }
+}
+
+.pagerLabel {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: $ink-soft;
+}
+
+// Skeleton & fallback billet
+.ticketSkeleton {
+  overflow: hidden;
+}
+
+.skelPoster {
+  height: 12.25rem;
+  background: linear-gradient(90deg, #161b26 25%, #202736 50%, #161b26 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+.skelBody {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.skelLine,
+.skelLineShort,
+.skelQrRow {
+  border-radius: 0.65rem;
+  background: linear-gradient(90deg, #161b26 25%, #202736 50%, #161b26 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+.skelLine {
+  height: 1rem;
+  width: 80%;
+}
+
+.skelLineShort {
+  height: 1rem;
+  width: 55%;
+}
+
+.skelQrRow {
+  height: 5.5rem;
+  margin-top: 0.5rem;
+}
+
+.ticketFallback {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+
+  h2 {
+    margin: 1rem 0 0.45rem;
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+
+  p {
+    margin: 0 0 1rem;
+    font-size: 0.9rem;
+    color: $muted;
+    line-height: 1.5;
+  }
+}
+
+.fallbackIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 1rem;
+  background: rgba(0, 168, 255, 0.14);
+  color: $cyan;
+}
+
+// ---- Colonne droite : Actions, Reçu, Et maintenant --------------------------
+
+.detailsColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  @media (min-width: 1024px) {
+    padding-top: 7.5rem;
+  }
+}
+
+.actionsGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.primaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 3.35rem;
+  padding: 0.85rem 1.5rem;
+  border-radius: 999px;
+  background: $cyan;
+  color: #06121d;
+  font-size: 0.96rem;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 12px 30px -8px rgba(0, 168, 255, 0.55);
+  transition: transform 150ms ease, background 150ms ease, box-shadow 150ms ease;
+
+  &:hover {
+    background: $cyan-hover;
+    transform: translateY(-1px);
+    box-shadow: 0 16px 34px -8px rgba(0, 168, 255, 0.65);
+  }
+
+  @media (min-width: 640px) {
+    grid-column: 1 / -1;
+  }
+}
+
+.secondaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 3.1rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  border: 1px solid $border-strong;
+  background: $surface;
+  color: $ink;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+
+  &:hover {
+    border-color: rgba(0, 168, 255, 0.55);
+    background: $surface-elevated;
+    transform: translateY(-1px);
+  }
+}
+
+.fullSpan {
+  @media (min-width: 640px) {
+    grid-column: 1 / -1;
+  }
+}
+
+.iconAmber {
+  color: $amber;
+}
+
+.iconCyan {
+  color: $cyan;
+}
+
+.iconSuccess {
+  color: $success;
+}
+
+// ---- Reçu de paiement -------------------------------------------------------
+
+.receiptCard {
+  padding: 1.4rem;
+  border-radius: 1.5rem;
+  border: 1px solid $border;
+  background: $surface;
+
+  @media (min-width: 640px) {
+    padding: 1.65rem;
+  }
+}
+
+.receiptHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: $ink;
+  }
+}
+
+.paidPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #34d399;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.receiptGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.receiptItem {
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+
+  dt {
+    font-size: 0.74rem;
+    color: $muted;
+  }
+
+  dd {
+    margin: 0.25rem 0 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: $ink;
+    overflow-wrap: anywhere;
+  }
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.emailNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 1rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: $muted;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: $cyan;
+  }
+
+  strong {
+    color: $ink;
+    font-weight: 600;
+  }
+}
+
+// ---- Et maintenant ? --------------------------------------------------------
+
+.nextSection {
+  margin-top: 0.25rem;
+}
+
+.nextKicker {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: $cyan;
+}
+
+.nextTitle {
+  margin: 0.3rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: $ink;
+}
+
+.nextGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.nextCard {
+  padding: 1.2rem;
+  border-radius: 1.35rem;
+  border: 1px solid $border;
+  background: $surface;
+
+  h3 {
+    margin: 0.85rem 0 0;
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: $ink;
+  }
+
+  p {
+    margin: 0.35rem 0 0;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: $muted;
+  }
+}
+
+.nextIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.8rem;
+}
+
+.nextIconAmber {
+  background: rgba(251, 191, 36, 0.14);
+  color: $amber;
+}
+
+.nextIconCyan {
+  background: rgba(0, 168, 255, 0.14);
+  color: $cyan;
+}
+
+.nextIconSuccess {
+  background: rgba(16, 185, 129, 0.14);
+  color: $success;
+}
+
+.inlineLink {
+  color: $cyan;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// ---- États non-success (pending / failed / unknown) -------------------------
+
+.statusPage {
+  width: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
   background:
-    linear-gradient(180deg, rgba(17, 24, 39, 0.04), transparent 42%), #ecedef;
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(0, 168, 255, 0.12),
+      transparent 55%
+    ),
+    $canvas;
+  color: $ink;
 }
 
-.card {
+.statusCard {
   width: min(100%, 34rem);
-  min-height: 22rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 2.5rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #ffffff;
+  padding: 2.5rem 2rem;
+  border-radius: 1.75rem;
+  border: 1px solid $border-strong;
+  background: $surface;
   text-align: center;
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.1);
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.5);
 }
 
 .statusIcon {
   width: 4.5rem;
   height: 4.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 1.4rem;
+  margin: 0 auto 1.25rem;
+  display: grid;
+  place-items: center;
   border-radius: 999px;
   color: #ffffff;
 }
 
-.successIcon {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+.pendingIcon {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  box-shadow: 0 12px 30px rgba(245, 158, 11, 0.4);
 }
 
 .errorIcon {
-  background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
-}
-
-.pendingIcon {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  background: linear-gradient(135deg, #f87171 0%, #dc2626 100%);
+  box-shadow: 0 12px 30px rgba(239, 68, 68, 0.4);
 }
 
 .unknownIcon {
   background: linear-gradient(135deg, #64748b 0%, #475569 100%);
 }
 
-.successTitle,
-.errorTitle,
-.pendingTitle,
-.unknownTitle {
-  margin: 0 0 0.75rem;
-  font-size: 1.55rem;
-  font-weight: 800;
-  line-height: 1.25;
-}
-
-.successTitle {
-  color: #047857;
-}
-
-.errorTitle {
-  color: #dc2626;
-}
-
-.pendingTitle {
-  color: #b45309;
-}
-
-.unknownTitle {
-  color: #475569;
-}
-
-.message {
-  max-width: 27rem;
+.statusKicker {
   margin: 0;
-  color: #64748b;
-  font-size: 1rem;
-  line-height: 1.6;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: $muted;
 }
 
-.reference {
-  margin: 1rem 0 0;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  color: #475569;
-  background: #f8fafc;
-  font-size: 0.9rem;
-  line-height: 1.5;
+.statusTitle {
+  margin: 0.45rem 0 0.75rem;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: $ink;
+}
+
+.statusMessage {
+  max-width: 27rem;
+  margin: 0 auto;
+  font-size: 0.96rem;
+  line-height: 1.6;
+  color: $ink-soft;
+}
+
+.statusReference {
+  margin: 1.2rem auto 0;
+  padding: 0.7rem 1rem;
+  border-radius: 0.9rem;
+  border: 1px solid $border;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.85rem;
+  color: $muted;
 
   span {
-    color: #111827;
-    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 700;
+    color: $ink;
     overflow-wrap: anywhere;
   }
 }
 
-.redirectMessage {
-  margin: 1rem 0 0;
-  color: #047857;
-  font-size: 0.92rem;
-  font-weight: 700;
+.statusActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.8rem;
 }
 
-.backButton {
-  min-height: 44px;
-  margin-top: 1.8rem;
-  padding: 0 1.4rem;
-  border: 0;
-  border-radius: 8px;
-  color: #ffffff;
-  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    transform 160ms ease,
-    box-shadow 160ms ease;
+.primaryCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.9rem;
+  padding: 0.65rem 1.4rem;
+  border-radius: 999px;
+  background: $cyan;
+  color: #06121d;
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background 150ms ease, transform 150ms ease;
 
   &:hover {
+    background: $cyan-hover;
     transform: translateY(-1px);
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
-  }
-
-  &:focus-visible {
-    outline: 2px solid #111827;
-    outline-offset: 3px;
   }
 }
 
-@media (max-width: 480px) {
-  .callbackPage {
-    padding: 1rem;
-  }
+.secondaryCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.9rem;
+  padding: 0.65rem 1.4rem;
+  border-radius: 999px;
+  border: 1px solid $border-strong;
+  background: transparent;
+  color: $ink;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color 150ms ease, background 150ms ease;
 
-  .card {
-    min-height: 20rem;
-    padding: 2rem 1.25rem;
+  &:hover {
+    border-color: rgba(0, 168, 255, 0.5);
+    background: rgba(255, 255, 255, 0.04);
   }
+}
 
-  .successTitle,
-  .errorTitle,
-  .pendingTitle,
-  .unknownTitle {
-    font-size: 1.3rem;
+// ---- Animations -------------------------------------------------------------
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pingRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  75%,
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes confettiFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes badgeFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes shineSweep {
+  0%,
+  72% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(340%) skewX(-18deg);
+  }
+}
+
+@keyframes slowSpin {
+  to {
+    transform: translateX(-50%) rotate(360deg);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starburst,
+  .confettiWrap,
+  .successBadge,
+  .successPing,
+  .heroKicker,
+  .heroTitle,
+  .heroSubtitle,
+  .ticketColumn,
+  .qtyBadge,
+  .posterShine {
+    animation: none !important;
   }
 }

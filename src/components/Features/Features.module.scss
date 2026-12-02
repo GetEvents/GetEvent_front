@@ -79,7 +79,10 @@
   overflow: hidden;
   animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--i, 0) * 70ms);
-  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
 
   &:hover {
     transform: translateY(-4px);
@@ -103,7 +106,11 @@
 }
 
 .dark {
-  background: linear-gradient(145deg, rgba(16, 24, 40, 0.95) 0%, rgba(9, 13, 22, 0.98) 100%);
+  background: linear-gradient(
+    145deg,
+    rgba(16, 24, 40, 0.95) 0%,
+    rgba(9, 13, 22, 0.98) 100%
+  );
   border: 1px solid rgba(0, 179, 255, 0.25);
   color: var(--ge-night-ink);
 
@@ -274,4 +281,53 @@
     animation: none;
     transition: none;
   }
+}
+
+// ---- Liste des fonctionnalités (remplace la grille de cartes) ---------------
+
+.featuresSection .title {
+  font-size: clamp(1.9rem, 5vw, 3.4rem);
+  max-width: 18ch;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ge-night-line, rgba(255, 255, 255, 0.12));
+  list-style: none;
+
+  @media (min-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
+  }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--ge-night-line, rgba(255, 255, 255, 0.12));
+}
+
+.rowTitle {
+  margin: 0 0 0.35rem;
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.rowText {
+  margin: 0;
+  color: var(--ge-night-muted, #94a3b8);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.row .icon {
+  background: rgba(0, 179, 255, 0.15);
+  color: var(--ge-sky);
 }

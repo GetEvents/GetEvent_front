@@ -10,15 +10,23 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  Clock,
   Eye,
   Globe,
+  Images,
   ImageUp,
+  ListOrdered,
   LockOpen,
   MapPin,
+  Plus,
   Sparkles,
   Ticket,
+  Trash2,
   TriangleAlert,
   Users,
+  Info,
+  UserCheck,
+  X,
 } from "lucide-react";
 import { useCreateEvent, useEvent, useUpdateEvent } from "@/hooks/useEvents";
 import { initMapAuto } from "@/utils/autocomplet";
@@ -27,24 +35,23 @@ import { useRouter } from "next/navigation";
 import { useNotification } from "@/components/Notification/NotificationProvider";
 import { useAuth } from "@/hooks/useAuth";
 import { canSellTickets } from "@/lib/payment-countries";
+import { CATEGORY_LABELS, EVENT_CATEGORIES } from "@/lib/categories";
 import {
   findInvalidEventStep,
   validateEventStep,
 } from "@/lib/event-form-validation";
 
-const CATEGORIES = [
-  { value: "tech", label: "Technologie" },
-  { value: "business", label: "Affaires" },
-  { value: "art", label: "Art & Culture" },
-  { value: "sport", label: "Sport" },
-  { value: "social", label: "Social" },
-  { value: "education", label: "Éducation" },
-  { value: "other", label: "Autre" },
-];
+const MAX_GALLERY_PHOTOS = 4;
 
-const CATEGORY_LABELS = Object.fromEntries(
-  CATEGORIES.map(({ value, label }) => [value, label]),
-);
+const DEFAULT_TICKET_TYPES = [
+  {
+    name: "Standard",
+    description: "",
+    price: "",
+    quantity: "",
+    maxPerOrder: 10,
+  },
+];
 
 // Les trois étapes du formulaire (suivi dans l'en-tête + titre de l'étape).
 const STEPS = [
@@ -88,6 +95,14 @@ const CreateEvent = ({ id }) => {
   const [eventImage, setEventImage] = useState(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
   const imagePreviewUrlRef = useRef(null);
+  // Galerie photos supplémentaires (jusqu'à 4 : URLs déjà en base + nouveaux fichiers)
+  const [existingGallery, setExistingGallery] = useState([]);
+  const [galleryFiles, setGalleryFiles] = useState([]);
+  const galleryFilesRef = useRef([]);
+  // Types de billets (création d'un événement payant)
+  const [ticketTypes, setTicketTypes] = useState(DEFAULT_TICKET_TYPES);
+  // Programme / déroulé horaire facultatif
+  const [program, setProgram] = useState([]);
   const [event, setEvent] = useState(null);
   const { notify } = useNotification();
   const [form, setForm] = useState({
@@ -105,6 +120,9 @@ const CreateEvent = ({ id }) => {
     capacity: 0,
     isFree: true,
     paymentPrice: "",
+    nominative: false,
+    practicalInfo: "",
+    refundPolicy: "",
   });
   const formatTime = (timeString) => {
     if (!timeString) return "00:00";
@@ -134,10 +152,89 @@ const CreateEvent = ({ id }) => {
     setImagePreviewUrl(nextPreviewUrl);
   };
 
+  const handleGalleryAdd = (fileList) => {
+    const incoming = Array.from(fileList || []).filter((f) =>
+      f?.type?.startsWith("image/"),
+    );
+    if (!incoming.length) return;
+    const remainingSlots =
+      MAX_GALLERY_PHOTOS - existingGallery.length - galleryFiles.length;
+    if (remainingSlots <= 0) {
+      notify(
+        `Maximum ${MAX_GALLERY_PHOTOS} photos supplémentaires dans la galerie.`,
+        "info",
+      );
+      return;
+    }
+    const added = incoming.slice(0, remainingSlots).map((file) => ({
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+    const next = [...galleryFiles, ...added];
+    galleryFilesRef.current = next;
+    setGalleryFiles(next);
+  };
+
+  const handleRemoveExistingGallery = (url) => {
+    setExistingGallery((prev) => prev.filter((item) => item !== url));
+  };
+
+  const handleRemoveNewGallery = (index) => {
+    setGalleryFiles((prev) => {
+      const target = prev[index];
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+      const next = prev.filter((_, idx) => idx !== index);
+      galleryFilesRef.current = next;
+      return next;
+    });
+  };
+
+  const updateTicketType = (index, field, value) => {
+    setTicketTypes((prev) =>
+      prev.map((item, idx) =>
+        idx === index ? { ...item, [field]: value } : item,
+      ),
+    );
+  };
+
+  const addTicketTypeRow = () => {
+    if (ticketTypes.length >= 10) return;
+    setTicketTypes((prev) => [
+      ...prev,
+      { name: "", description: "", price: "", quantity: "", maxPerOrder: 10 },
+    ]);
+  };
+
+  const removeTicketTypeRow = (index) => {
+    setTicketTypes((prev) =>
+      prev.length > 1 ? prev.filter((_, idx) => idx !== index) : prev,
+    );
+  };
+
+  const addProgramRow = () => {
+    if (program.length >= 20) return;
+    setProgram((prev) => [...prev, { time: "", title: "", description: "" }]);
+  };
+
+  const updateProgramRow = (index, field, value) => {
+    setProgram((prev) =>
+      prev.map((item, idx) =>
+        idx === index ? { ...item, [field]: value } : item,
+      ),
+    );
+  };
+
+  const removeProgramRow = (index) => {
+    setProgram((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
   useEffect(() => {
     return () => {
       if (imagePreviewUrlRef.current) {
         URL.revokeObjectURL(imagePreviewUrlRef.current);
+      }
+      for (const item of galleryFilesRef.current) {
+        if (item?.previewUrl) URL.revokeObjectURL(item.previewUrl);
       }
     };
   }, []);
@@ -181,8 +278,23 @@ const CreateEvent = ({ id }) => {
         capacity: eventData.capacity ?? 0,
         isFree: !eventData.paymentRequired,
         paymentPrice: eventData.paymentPrice ?? "",
+        nominative: Boolean(eventData.nominative),
+        practicalInfo: eventData.practicalInfo ?? "",
+        refundPolicy: eventData.refundPolicy ?? "",
       });
       setImagePreviewUrl(eventData.image ?? null);
+      setExistingGallery(
+        Array.isArray(eventData.gallery) ? eventData.gallery : [],
+      );
+      setProgram(
+        Array.isArray(eventData.program)
+          ? eventData.program.map((step) => ({
+              time: step?.time ?? "",
+              title: step?.title ?? "",
+              description: step?.description ?? "",
+            }))
+          : [],
+      );
     }
   }, [eventQuery.data, id]);
 
@@ -213,9 +325,24 @@ const CreateEvent = ({ id }) => {
   // Validation à chaque étape : l'organisateur ne passe à la suivante que si
   // l'étape en cours est complète (mêmes règles que l'action serveur).
   const isCreation = !id;
+  const activeCustomTypes = isCreation && !ticketSalesBlocked && !form.isFree;
+  const customTypesTotalQty = ticketTypes.reduce(
+    (sum, t) => sum + (parseInt(t.quantity, 10) || 0),
+    0,
+  );
+  const cleanedProgram = program
+    .map((p) => ({
+      time: String(p.time || "").trim(),
+      title: String(p.title || "").trim(),
+      description: String(p.description || "").trim(),
+    }))
+    .filter((p) => p.title.length > 0);
+
   const getFormValues = () => ({
     ...form,
     hasImage: Boolean(eventImage || form.image || imagePreviewUrl),
+    hasCustomTicketTypes: activeCustomTypes,
+    ticketTypes: activeCustomTypes ? ticketTypes : undefined,
   });
 
   const handleNextStep = () => {
@@ -295,18 +422,53 @@ const CreateEvent = ({ id }) => {
     formData.append("capacity", form.capacity);
     formData.append("isFree", form.isFree);
     if (!form.isFree) {
-      formData.append("paymentPrice", form.paymentPrice);
+      if (activeCustomTypes) {
+        const sanitizedTypes = ticketTypes.map((t) => ({
+          name: String(t.name || "").trim(),
+          description: String(t.description || "").trim(),
+          price: Math.round(Number(t.price) || 0),
+          quantity: parseInt(t.quantity, 10) || 1,
+          maxPerOrder: parseInt(t.maxPerOrder, 10) || 5,
+        }));
+        const minPrice = Math.min(...sanitizedTypes.map((t) => t.price));
+        formData.append("paymentPrice", String(minPrice));
+        formData.append("ticketTypes", JSON.stringify(sanitizedTypes));
+      } else {
+        formData.append("paymentPrice", form.paymentPrice);
+      }
+    }
+    formData.append("nominative", form.nominative);
+    formData.append("practicalInfo", form.practicalInfo.trim());
+    formData.append("refundPolicy", form.refundPolicy.trim());
+    formData.append("program", JSON.stringify(cleanedProgram));
+    if (id) {
+      formData.append("existingGallery", JSON.stringify(existingGallery));
     }
     if (event?.id) formData.append("id", event.id);
     if (eventImage) formData.append("photo", eventImage);
+    for (const item of galleryFiles) {
+      if (item?.file) formData.append("gallery", item.file);
+    }
 
     mutation.mutate(formData);
   };
   const hasCapacity = Number(form.capacity) > 0;
   const categoryLabel = CATEGORY_LABELS[form.category] || "";
+  const validCustomPrices = ticketTypes
+    .filter((t) => String(t.price).trim() !== "")
+    .map((t) => Number(t.price))
+    .filter((p) => Number.isFinite(p) && p >= 0);
   const priceLabel = form.isFree
     ? "Gratuit"
-    : `${Number(form.paymentPrice || 0).toLocaleString("fr-FR")} FCFA`;
+    : activeCustomTypes && validCustomPrices.length > 0
+      ? ticketTypes.length > 1
+        ? `Dès ${Math.min(...validCustomPrices).toLocaleString("fr-FR")} FCFA`
+        : `${Math.min(...validCustomPrices).toLocaleString("fr-FR")} FCFA`
+      : "À définir";
+  const allGalleryPreviews = [
+    ...existingGallery,
+    ...galleryFiles.map((item) => item.previewUrl),
+  ];
   const previewDate = form.startDate
     ? new Date(form.startDate).toLocaleDateString("fr-FR", {
         weekday: "short",
@@ -419,7 +581,7 @@ const CreateEvent = ({ id }) => {
                       required
                     >
                       <option value="">Sélectionnez une catégorie</option>
-                      {CATEGORIES.map((category) => (
+                      {EVENT_CATEGORIES.map((category) => (
                         <option key={category.value} value={category.value}>
                           {category.label}
                         </option>
@@ -512,16 +674,98 @@ const CreateEvent = ({ id }) => {
                 )}
 
                 {!id && !ticketSalesBlocked && !form.isFree && (
-                  <Input
-                    label="Prix du billet (FCFA)"
-                    type="number"
-                    name="paymentPrice"
-                    required
-                    min="0"
-                    step="0.01"
-                    value={form.paymentPrice}
-                    handleChange={handleInputChange}
-                  />
+                  <div className={style.ticketTypesCompact}>
+                    <div className={style.ticketTypesHeader}>
+                      <span className={style.fieldLabel}>
+                        Types de billets *
+                      </span>
+                      {ticketTypes.length < 10 && (
+                        <button
+                          type="button"
+                          className={style.addInlineBtn}
+                          onClick={addTicketTypeRow}
+                        >
+                          <Plus size={15} aria-hidden="true" />
+                          Ajouter un type
+                        </button>
+                      )}
+                    </div>
+
+                    <div className={style.ticketRowsList}>
+                      {ticketTypes.map((t, index) => (
+                        <div key={index} className={style.ticketInlineRow}>
+                          <input
+                            type="text"
+                            className={style.ticketInlineInput}
+                            placeholder="Nom (ex : Standard, VIP)"
+                            aria-label="Nom du billet"
+                            value={t.name}
+                            maxLength={60}
+                            required
+                            onChange={(e) =>
+                              updateTicketType(index, "name", e.target.value)
+                            }
+                          />
+
+                          <div className={style.priceInputGroup}>
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              className={style.ticketInlineInput}
+                              placeholder="0 = gratuit"
+                              aria-label="Prix en FCFA"
+                              value={t.price}
+                              required
+                              onChange={(e) =>
+                                updateTicketType(index, "price", e.target.value)
+                              }
+                            />
+                            <span className={style.priceSuffix}>FCFA</span>
+                          </div>
+
+                          <input
+                            type="number"
+                            min="1"
+                            step="1"
+                            className={style.ticketInlineInput}
+                            placeholder="Quantité"
+                            aria-label="Quantité"
+                            value={t.quantity}
+                            required
+                            onChange={(e) =>
+                              updateTicketType(
+                                index,
+                                "quantity",
+                                e.target.value,
+                              )
+                            }
+                          />
+
+                          <button
+                            type="button"
+                            className={style.ticketTrashBtn}
+                            title="Retirer ce type"
+                            aria-label="Retirer ce type"
+                            disabled={ticketTypes.length <= 1}
+                            onClick={() => removeTicketTypeRow(index)}
+                          >
+                            <Trash2 size={16} aria-hidden="true" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    {customTypesTotalQty > 0 && (
+                      <p className={style.ticketRowsSummary}>
+                        Total configuré :{" "}
+                        <strong>
+                          {customTypesTotalQty} place
+                          {customTypesTotalQty > 1 ? "s" : ""}
+                        </strong>
+                      </p>
+                    )}
+                  </div>
                 )}
 
                 <div>
@@ -587,6 +831,77 @@ const CreateEvent = ({ id }) => {
                       }
                     />
                   </label>
+                </div>
+
+                {/* Galerie photos supplémentaires (jusqu'à 4) */}
+                <div className={style.gallerySection}>
+                  <div className={style.labelRow}>
+                    <span className={style.fieldLabel}>
+                      <Images size={14} aria-hidden="true" /> Galerie photos
+                      (facultatif — {allGalleryPreviews.length}/
+                      {MAX_GALLERY_PHOTOS})
+                    </span>
+                    <span className={style.charCount}>
+                      Affichées en mosaïque sur la fiche
+                    </span>
+                  </div>
+
+                  <div className={style.galleryGrid}>
+                    {existingGallery.map((url) => (
+                      <div key={url} className={style.galleryItem}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={url}
+                          alt="Photo de galerie"
+                          className={style.galleryThumb}
+                        />
+                        <button
+                          type="button"
+                          className={style.galleryRemoveBtn}
+                          onClick={() => handleRemoveExistingGallery(url)}
+                          aria-label="Retirer cette photo de la galerie"
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    ))}
+
+                    {galleryFiles.map((item, idx) => (
+                      <div key={item.previewUrl} className={style.galleryItem}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.previewUrl}
+                          alt={`Photo ajoutée ${idx + 1}`}
+                          className={style.galleryThumb}
+                        />
+                        <button
+                          type="button"
+                          className={style.galleryRemoveBtn}
+                          onClick={() => handleRemoveNewGallery(idx)}
+                          aria-label="Retirer cette photo"
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    ))}
+
+                    {allGalleryPreviews.length < MAX_GALLERY_PHOTOS && (
+                      <label className={style.galleryAddTile}>
+                        <Plus size={20} aria-hidden="true" />
+                        <span>Ajouter</span>
+                        <input
+                          type="file"
+                          className={style.hiddenInput}
+                          accept="image/*"
+                          multiple
+                          onChange={(e) => {
+                            handleGalleryAdd(e.target.files);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -718,6 +1033,186 @@ const CreateEvent = ({ id }) => {
                   value={form.capacity}
                   handleChange={handleInputChange}
                 />
+                {activeCustomTypes && customTypesTotalQty > 0 && (
+                  <div className={style.capacityHelper}>
+                    <span>
+                      Somme de vos types de billets :{" "}
+                      <strong>{customTypesTotalQty} places</strong>
+                    </span>
+                    {Number(form.capacity) < customTypesTotalQty && (
+                      <button
+                        type="button"
+                        className={style.alignCapacityBtn}
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            capacity: customTypesTotalQty,
+                          }))
+                        }
+                      >
+                        Aligner sur {customTypesTotalQty}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <h3 className={style.groupTitle}>
+                  <ListOrdered size={16} aria-hidden="true" />
+                  Programme / déroulé (facultatif)
+                </h3>
+                <div className={style.programEditor}>
+                  {program.length === 0 ? (
+                    <p className={style.programEmpty}>
+                      Ajoutez les moments clés (ouverture des portes, artistes,
+                      conférences…) pour afficher un onglet Programme sur la
+                      fiche.
+                    </p>
+                  ) : (
+                    <div className={style.programList}>
+                      {program.map((step, index) => (
+                        <div key={index} className={style.programRow}>
+                          <div className={style.programRowGrid}>
+                            <label className={style.miniField}>
+                              <span>
+                                <Clock size={12} aria-hidden="true" /> Heure
+                              </span>
+                              <input
+                                type="time"
+                                value={step.time}
+                                onChange={(e) =>
+                                  updateProgramRow(
+                                    index,
+                                    "time",
+                                    e.target.value,
+                                  )
+                                }
+                              />
+                            </label>
+                            <label className={style.miniField}>
+                              <span>Titre de l&apos;étape *</span>
+                              <input
+                                type="text"
+                                value={step.title}
+                                onChange={(e) =>
+                                  updateProgramRow(
+                                    index,
+                                    "title",
+                                    e.target.value,
+                                  )
+                                }
+                                placeholder="Ex. Ouverture des portes"
+                                maxLength={120}
+                              />
+                            </label>
+                            <label
+                              className={`${style.miniField} ${style.miniFieldFull}`}
+                            >
+                              <span>Détail (facultatif)</span>
+                              <input
+                                type="text"
+                                value={step.description}
+                                onChange={(e) =>
+                                  updateProgramRow(
+                                    index,
+                                    "description",
+                                    e.target.value,
+                                  )
+                                }
+                                placeholder="Accueil, contrôle QR code et installation"
+                                maxLength={300}
+                              />
+                            </label>
+                          </div>
+                          <button
+                            type="button"
+                            className={style.removeIconBtn}
+                            onClick={() => removeProgramRow(index)}
+                            aria-label={`Supprimer l'étape ${index + 1}`}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {program.length < 20 && (
+                    <button
+                      type="button"
+                      className={style.addRowBtn}
+                      onClick={addProgramRow}
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                      Ajouter une étape au programme
+                    </button>
+                  )}
+                </div>
+
+                <h3 className={style.groupTitle}>
+                  <Info size={16} aria-hidden="true" />
+                  Informations pour les participants
+                </h3>
+                <div className={style.optionRow}>
+                  <div className={style.optionText}>
+                    <h3 className={style.optionTitle}>
+                      <UserCheck size={16} aria-hidden="true" />
+                      Billets nominatifs
+                    </h3>
+                    <p className={style.optionHint}>
+                      {form.nominative
+                        ? "Le nom de chaque participant est demandé à l'achat."
+                        : "Les billets ne portent pas de nom."}
+                    </p>
+                  </div>
+                  <div className={style.switch}>
+                    <input
+                      type="checkbox"
+                      id="nominative"
+                      name="nominative"
+                      checked={form.nominative}
+                      onChange={handleInputChange}
+                      className={style.switchInput}
+                    />
+                    <label htmlFor="nominative" className={style.switchLabel}>
+                      <span className={style.switchText}>
+                        {form.nominative ? "Oui" : "Non"}
+                      </span>
+                      <span className={style.switchTrack} aria-hidden="true" />
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="practicalInfo" className={style.fieldLabel}>
+                    Infos pratiques (facultatif)
+                  </label>
+                  <textarea
+                    id="practicalInfo"
+                    name="practicalInfo"
+                    className={style.descriptionInput}
+                    placeholder="Ouverture des portes, accès, parking, restauration, pièce d'identité…"
+                    value={form.practicalInfo}
+                    onChange={handleInputChange}
+                    maxLength={4000}
+                    rows="3"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="refundPolicy" className={style.fieldLabel}>
+                    Conditions et remboursement (facultatif)
+                  </label>
+                  <textarea
+                    id="refundPolicy"
+                    name="refundPolicy"
+                    className={style.descriptionInput}
+                    placeholder="Ex. : billets non remboursables sauf annulation de l'événement."
+                    value={form.refundPolicy}
+                    onChange={handleInputChange}
+                    maxLength={2000}
+                    rows="3"
+                  />
+                </div>
               </div>
             )}
 
@@ -744,6 +1239,19 @@ const CreateEvent = ({ id }) => {
                         alt="Image de couverture"
                         className={style.recapImage}
                       />
+                    )}
+                    {allGalleryPreviews.length > 0 && (
+                      <div className={style.recapGalleryRow}>
+                        {allGalleryPreviews.map((url, idx) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            key={idx}
+                            src={url}
+                            alt={`Galerie ${idx + 1}`}
+                            className={style.recapGalleryThumb}
+                          />
+                        ))}
+                      </div>
                     )}
                     <dl className={style.recapList}>
                       <div>
@@ -820,11 +1328,94 @@ const CreateEvent = ({ id }) => {
                       {!id && (
                         <div className={style.recapListFull}>
                           <dt>Billetterie</dt>
-                          <dd className={style.recapPrice}>{priceLabel}</dd>
+                          {activeCustomTypes ? (
+                            <dd className={style.recapTypesWrap}>
+                              <ul className={style.recapTypesList}>
+                                {ticketTypes.map((t, i) => (
+                                  <li key={i}>
+                                    <strong>{t.name}</strong>
+                                    <span>
+                                      {Number(t.price) > 0
+                                        ? `${Number(t.price).toLocaleString("fr-FR")} FCFA`
+                                        : "Gratuit"}{" "}
+                                      · {t.quantity} places
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </dd>
+                          ) : (
+                            <dd className={style.recapPrice}>{priceLabel}</dd>
+                          )}
                         </div>
                       )}
+                      <div className={style.recapListFull}>
+                        <dt>Billets nominatifs</dt>
+                        <dd>
+                          {form.nominative
+                            ? "Oui (nom demandé pour chaque participant)"
+                            : "Non"}
+                        </dd>
+                      </div>
                     </dl>
                   </section>
+
+                  {(cleanedProgram.length > 0 ||
+                    form.practicalInfo.trim() ||
+                    form.refundPolicy.trim()) && (
+                    <section
+                      className={`${style.recapPanel} ${style.recapPanelWide}`}
+                    >
+                      <h3 className={style.recapPanelTitle}>
+                        <span>03</span> Programme &amp; informations
+                      </h3>
+                      <dl className={style.recapList}>
+                        {cleanedProgram.length > 0 && (
+                          <div className={style.recapListFull}>
+                            <dt>
+                              Programme ({cleanedProgram.length} étape
+                              {cleanedProgram.length > 1 ? "s" : ""})
+                            </dt>
+                            <dd className={style.recapTypesWrap}>
+                              <ol className={style.recapProgramList}>
+                                {cleanedProgram.map((step, i) => (
+                                  <li key={i}>
+                                    {step.time && (
+                                      <span className={style.recapProgramTime}>
+                                        {step.time}
+                                      </span>
+                                    )}
+                                    <div>
+                                      <strong>{step.title}</strong>
+                                      {step.description && (
+                                        <p>{step.description}</p>
+                                      )}
+                                    </div>
+                                  </li>
+                                ))}
+                              </ol>
+                            </dd>
+                          </div>
+                        )}
+                        {form.practicalInfo.trim() && (
+                          <div className={style.recapListFull}>
+                            <dt>Infos pratiques</dt>
+                            <dd className={style.recapDescription}>
+                              {form.practicalInfo.trim()}
+                            </dd>
+                          </div>
+                        )}
+                        {form.refundPolicy.trim() && (
+                          <div className={style.recapListFull}>
+                            <dt>Conditions &amp; remboursement</dt>
+                            <dd className={style.recapDescription}>
+                              {form.refundPolicy.trim()}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    </section>
+                  )}
                 </div>
               </div>
             )}

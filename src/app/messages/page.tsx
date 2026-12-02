@@ -1,79 +1,137 @@
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getTokenFromCookie } from "@/actions/auth/authActions";
+import { getEventByUser } from "@/actions/event";
+import { getAllParticipantByUser } from "@/actions/participant";
 import { getCurrentUser, getEventDetails } from "@/lib/server-data";
-import ConversationHeader from "./ConversationHeader";
-import MessageClient from "./MessageClient";
-import styles from "./style.module.scss";
+import MessagesWorkspace, { type ConversationItem } from "./MessagesWorkspace";
 
 type MessagePageProps = {
   searchParams: Promise<{
     eventId?: string | string[];
+    c?: string | string[];
   }>;
 };
 
+const MAX_CONVERSATIONS = 20;
+
 export default async function MessagePage({ searchParams }: MessagePageProps) {
-  const eventIdParam = (await searchParams).eventId;
-  const eventIdValue = Array.isArray(eventIdParam)
-    ? eventIdParam[0]
-    : eventIdParam;
-  const eventId = Number(eventIdValue);
+  const params = await searchParams;
+  const rawId = params.eventId ?? params.c;
+  const eventIdValue = Array.isArray(rawId) ? rawId[0] : rawId;
+  const parsedEventId = Number(eventIdValue);
+  const requestedEventId =
+    Number.isInteger(parsedEventId) && parsedEventId > 0 ? parsedEventId : null;
 
-  if (!Number.isInteger(eventId) || eventId <= 0) {
-    return (
-      <main className={styles.page}>
-        <div className={styles.emptyState}>
-          <h1>Messagerie</h1>
-          <p>Sélectionnez un événement pour ouvrir sa conversation.</p>
-          <Link href="/events">Voir les événements</Link>
-        </div>
-      </main>
-    );
-  }
-
-  const [userResponse, token, event] = await Promise.all([
+  const [userResponse, token] = await Promise.all([
     getCurrentUser(),
     getTokenFromCookie(),
-    getEventDetails(eventId),
   ]);
 
   if (!userResponse?.user || !token) {
-    redirect(`/auth/login?from=/messages?eventId=${eventId}`);
+    const redirectTarget = requestedEventId
+      ? `/messages?eventId=${requestedEventId}`
+      : "/messages";
+    redirect(`/auth/login?from=${encodeURIComponent(redirectTarget)}`);
   }
 
-  if (!event) notFound();
-
-  // Accès à la discussion, calculé ici (le serveur Socket.IO le revérifie) :
-  // la page rejoint la conversation tout de suite, sans appel de plus.
   const user = userResponse.user;
-  const canChat =
-    user.role === "ADMIN" ||
-    String(user.id) === String(event.organisateurId) ||
-    (event.tickets || []).some(
-      (ticket) =>
-        String(ticket.userId) === String(user.id) &&
-        ticket.status !== "CANCELLED",
+  const isOrganizerOrAdmin =
+    user.role === "ORGANISATEUR" || user.role === "ADMIN";
+
+  // Charge en parallèle les participations et les événements organisés.
+  const [participationsRes, createdEvents] = await Promise.all([
+    getAllParticipantByUser().catch(() => null),
+    isOrganizerOrAdmin ? getEventByUser().catch(() => []) : Promise.resolve([]),
+  ]);
+
+  const candidateIds = new Set<number>();
+  if (requestedEventId) {
+    candidateIds.add(requestedEventId);
+  }
+
+  const tickets = Array.isArray(participationsRes?.participant)
+    ? participationsRes.participant
+    : [];
+  for (const ticket of tickets) {
+    if (ticket.status?.toUpperCase() === "CANCELLED") continue;
+    const id = Number(ticket.event?.id ?? ticket.eventId);
+    if (Number.isInteger(id) && id > 0) {
+      candidateIds.add(id);
+    }
+  }
+
+  for (const created of createdEvents) {
+    const id = Number(created.id);
+    if (Number.isInteger(id) && id > 0) {
+      candidateIds.add(id);
+    }
+  }
+
+  const eventIds = Array.from(candidateIds).slice(0, MAX_CONVERSATIONS);
+
+  const detailedEvents = await Promise.all(
+    eventIds.map((id) => getEventDetails(id).catch(() => null)),
+  );
+
+  const conversations: ConversationItem[] = [];
+  for (const event of detailedEvents) {
+    if (!event) continue;
+
+    const activeTickets = (event.tickets || []).filter(
+      (t) => t.status?.toUpperCase() !== "CANCELLED",
     );
+    const hasTicket = activeTickets.some(
+      (t) => String(t.userId) === String(user.id),
+    );
+    const canChat =
+      user.role === "ADMIN" ||
+      String(user.id) === String(event.organisateurId) ||
+      hasTicket;
+
+    // On inclut l'événement si l'utilisateur peut y discuter ou s'il l'a demandé explicitement.
+    if (!canChat && event.id !== requestedEventId) continue;
+
+    const organizerName =
+      [event.organisateur?.prenom, event.organisateur?.nom]
+        .filter(Boolean)
+        .join(" ") || "Organisateur";
+
+    const uniqueMembers = new Set<string>();
+    if (event.organisateurId) uniqueMembers.add(String(event.organisateurId));
+    for (const t of activeTickets) {
+      if (t.userId) uniqueMembers.add(String(t.userId));
+    }
+
+    conversations.push({
+      id: event.id,
+      title: event.title,
+      image: event.image,
+      category: event.category,
+      organizerId: event.organisateurId,
+      organizerName,
+      memberCount: Math.max(
+        uniqueMembers.size,
+        event.soldCount ?? activeTickets.length,
+      ),
+      canChat,
+      messages: [...(event.messages || [])].sort(
+        (a, b) =>
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+      ),
+    });
+  }
 
   return (
-    <main className={styles.page}>
-      <ConversationHeader eventId={event.id} title={event.title} />
-
-      <MessageClient
-        key={event.id}
-        eventId={event.id}
-        token={token}
-        currentUserId={user.id}
-        currentUser={{
-          id: user.id,
-          prenom: user.prenom,
-          nom: user.nom,
-          photo: user.photo,
-        }}
-        organizerId={event.organisateurId}
-        canChat={canChat}
-        initialMessages={event.messages || []}
-      />
-    </main>
+    <MessagesWorkspace
+      conversations={conversations}
+      initialEventId={requestedEventId}
+      token={token}
+      currentUser={{
+        id: user.id,
+        prenom: user.prenom,
+        nom: user.nom,
+        photo: user.photo,
+      }}
+    />
   );
 }

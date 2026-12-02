@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
 import styles from "./Footer.module.scss";
 
 interface FooterProps {
@@ -22,7 +21,6 @@ export default function Footer({ currentUser }: FooterProps) {
           <p className={styles.brandTitle}>GetEvent</p>
           <Link href="/events/new" className={styles.publishButton}>
             Publier mon événement
-            <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
         </div>
 
@@ -49,6 +47,9 @@ export default function Footer({ currentUser }: FooterProps) {
               </li>
               <li>
                 <Link href="/#faq">FAQ</Link>
+              </li>
+              <li>
+                <Link href="/tickets/verify">Vérifier un billet</Link>
               </li>
             </ul>
           </div>

@@ -1,18 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  Calendar,
-  Compass,
-  Flame,
-  Lock,
-  Music,
-  Smartphone,
-  Sparkles,
-  Ticket,
-  Zap,
-} from "lucide-react";
+import { Calendar, Flame, Music, Ticket } from "lucide-react";
 import FAQSection from "../FAQ";
 import FeaturesSection from "../Features";
 import ImpactSection from "../Impact";
@@ -30,12 +19,6 @@ const EVENT_TYPES = [
   "matchs",
   "soirées",
   "ateliers",
-];
-
-const TRUST_ITEMS = [
-  { icon: Smartphone, label: "Mobile Money" },
-  { icon: Lock, label: "Paiement sécurisé" },
-  { icon: Zap, label: "Temps réel" },
 ];
 
 const QUICK_DISCOVERY = [
@@ -106,20 +89,9 @@ export default function Home() {
 
   return (
     <div className={styles.welcomeContainer}>
-      {/* Halos lumineux d'ambiance (Mesh Glow) */}
-      <div className={styles.ambientGlow} aria-hidden="true">
-        <div className={styles.glowSphereCyan} />
-        <div className={styles.glowSpherePurple} />
-      </div>
-
       <div className={styles.heroContent}>
         <div className={styles.heroGrid}>
           <div className={styles.heroTextCol}>
-            <p className={styles.kicker}>
-              <span className={styles.dot} aria-hidden="true" />
-              Billetterie &amp; gestion d&apos;événements
-            </p>
-
             <h1 className={styles.heroTitle}>
               <span className={styles.titleLine}>Créez, gérez</span>
               <span className={styles.titleLine}>et remplissez vos</span>
@@ -134,35 +106,29 @@ export default function Home() {
             </h1>
 
             <p className={styles.description}>
-              Billetterie, paiement Mobile Money, billets QR code et messagerie
-              en temps réel : tout pour des événements sans friction.
+              Vendez vos billets en ligne, encaissez par Mobile Money (MTN,
+              Moov, Celtiis) ou carte bancaire, et scannez les QR codes à
+              l&apos;entrée depuis votre téléphone.
             </p>
 
             <div className={styles.ctaGroup}>
               <Link href="/events/new" className={styles.primaryBtn}>
                 Créer mon événement
-                <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
               <Link href="/events" className={styles.secondaryBtn}>
-                <Compass size={15} aria-hidden="true" />
-                Rejoindre un événement
+                Voir les événements
               </Link>
             </div>
 
-            <ul className={styles.trustBadges}>
-              {TRUST_ITEMS.map(({ icon: Icon, label }) => (
-                <li key={label} className={styles.trustItem}>
-                  <Icon size={14} aria-hidden="true" />
-                  {label}
-                </li>
-              ))}
-            </ul>
+            <p className={styles.trustLine}>
+              Chaque place reçoit son propre QR code, disponible dans votre
+              espace et envoyé par e-mail.
+            </p>
 
             {/* Filtres de découverte rapide intégrés au Hero */}
             <div className={styles.quickDiscovery}>
               <span className={styles.quickDiscoveryLabel}>
-                <Sparkles size={14} aria-hidden="true" />
-                Envies rapides :
+                Accès directs :
               </span>
               <div className={styles.quickPillsList}>
                 {QUICK_DISCOVERY.map(({ icon: Icon, label, href }) => (

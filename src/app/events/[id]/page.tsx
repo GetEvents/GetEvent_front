@@ -3,35 +3,69 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  ArrowLeft,
+  BadgeCheck,
   CalendarDays,
-  Check,
+  CalendarPlus,
   CheckCircle2,
-  Info,
+  ChevronRight,
+  Clock,
+  Flame,
   MapPin,
   MessageCircle,
-  Video,
-  Tag,
+  Star,
   Users,
+  Video,
 } from "lucide-react";
 import { getCurrentUser, getEventDetails } from "@/lib/server-data";
 import { getTokenFromCookie } from "@/actions/auth/authActions";
+import { getAllEvent } from "@/actions/event";
 import MessageClient from "@/app/messages/MessageClient";
 import EventMap from "@/utils/map";
 import { getEventLocationLabel, isOnlineEvent } from "@/lib/event-location";
 import EventActions from "./EventActions";
+import EventHeroLightbox from "./EventHeroLightbox";
+import EventShareButton from "./EventShareButton";
+import EventDetailTabs from "./EventDetailTabs";
 import TicketQRCode from "./TicketQRCode";
 import JoinOnlineCard, { type OnlineEventStatus } from "./JoinOnlineCard";
+import EventReviews from "./EventReviews";
+import FavoriteButton from "@/components/ui/FavoriteButton";
+import { getEventReviews } from "@/actions/billetterie";
+import { getCalendarUrl } from "@/lib/calendar";
+import { getCategoryLabel } from "@/lib/categories";
 import styles from "./style.module.scss";
 
-const formatDate = (value?: string | null) => {
+const formatLongDate = (value?: string | null) => {
+  if (!value) return "Date à confirmer";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date à confirmer";
+  return new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+};
+
+const formatShortDate = (value?: string | null) => {
   if (!value) return "À confirmer";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "À confirmer";
   return new Intl.DateTimeFormat("fr-FR", {
-    day: "2-digit",
-    month: "2-digit",
+    day: "numeric",
+    month: "short",
     year: "numeric",
+  }).format(date);
+};
+
+const formatTime = (value?: string | null) => {
+  if (!value) return "";
+  if (/^\d{2}:\d{2}/.test(value)) return value.slice(0, 5);
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
   }).format(date);
 };
 
@@ -89,11 +123,14 @@ export default async function EventDetailPage({
   params,
 }: EventDetailPageProps) {
   const { id } = await params;
-  const [event, userResponse, tokenAuth] = await Promise.all([
-    getEventDetails(id),
-    getCurrentUser(),
-    getTokenFromCookie(),
-  ]);
+  const [event, userResponse, tokenAuth, reviewsData, allEventsRes] =
+    await Promise.all([
+      getEventDetails(id),
+      getCurrentUser(),
+      getTokenFromCookie(),
+      getEventReviews(Number(id)),
+      getAllEvent(),
+    ]);
 
   if (!event) notFound();
 
@@ -112,13 +149,17 @@ export default async function EventDetailPage({
   const canAccessMessages = Boolean(
     currentUser && tokenAuth && (isRegistered || isOwner),
   );
-  const remainingPlaces = Math.max(0, event.capacity - activeTickets.length);
+  const capacity = Math.max(1, Number(event.capacity) || 1);
+  const remainingPlaces = Math.max(0, capacity - activeTickets.length);
+  const filledPercent = Math.min(
+    100,
+    Math.round((activeTickets.length / capacity) * 100),
+  );
+  const remainingPercent = Math.max(0, 100 - filledPercent);
+
   const eventEnd = getEventEnd(event.endDate, event.endTime);
-  // The request-time comparison intentionally decides whether server actions are available.
   // eslint-disable-next-line react-hooks/purity
   const isExpired = eventEnd ? eventEnd.getTime() < Date.now() : false;
-  // Événement en ligne : à venir, en direct ou terminé (heure de la requête).
-  // getEventEnd combine une date et une heure : sert aussi pour le début.
   const eventStart = getEventEnd(event.startDate, event.startTime);
   // eslint-disable-next-line react-hooks/purity
   const hasStarted = eventStart ? eventStart.getTime() <= Date.now() : false;
@@ -137,75 +178,207 @@ export default async function EventDetailPage({
         timeZone: "Africa/Porto-Novo",
       }).format(eventStart)
     : undefined;
+
   const organizer = event.organisateur;
   const organizerName = organizer
     ? `${organizer.prenom} ${organizer.nom}`
     : "Organisateur";
   const safeImage = (value: string) => value.replaceAll('"', "%22");
+  const online = isOnlineEvent(event);
+  const locationLabel = getEventLocationLabel(event);
+  const startTimeLabel = formatTime(event.startTime);
+  const endTimeLabel = formatTime(event.endTime);
+  const timeDisplay = startTimeLabel
+    ? endTimeLabel
+      ? `${startTimeLabel} – ${endTimeLabel}`
+      : startTimeLabel
+    : "Horaire à confirmer";
+
+  const isFree = !event.paymentRequired;
+  const reviewCount = reviewsData?.summary?.count ?? 0;
+  const reviewAvg = reviewsData?.summary?.average ?? null;
+
+  // Événements similaires (même catégorie en priorité, jusqu'à 4 cartes)
+  const otherEvents = (allEventsRes?.events || []).filter(
+    (e) => Number(e.id) !== Number(event.id),
+  );
+  const similarEvents = [
+    ...otherEvents.filter(
+      (e) => event.category && e.category === event.category,
+    ),
+    ...otherEvents.filter(
+      (e) => !event.category || e.category !== event.category,
+    ),
+  ].slice(0, 4);
+
+  // Données structurées JSON-LD (schema.org/Event) pour le SEO
+  const ticketTypes = event.ticketTypes || [];
+  const offers =
+    ticketTypes.length > 0
+      ? ticketTypes.map((t) => ({
+          "@type": "Offer",
+          name: t.name,
+          price: Number(t.price) || 0,
+          priceCurrency: event.currency || "XOF",
+          availability:
+            t.remaining > 0
+              ? "https://schema.org/InStock"
+              : "https://schema.org/SoldOut",
+        }))
+      : [
+          {
+            "@type": "Offer",
+            price: isFree ? 0 : Number(event.paymentPrice) || 0,
+            priceCurrency: event.currency || "XOF",
+            availability:
+              remainingPlaces > 0
+                ? "https://schema.org/InStock"
+                : "https://schema.org/SoldOut",
+          },
+        ];
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    name: event.title,
+    description: event.description || undefined,
+    startDate: eventStart ? eventStart.toISOString() : event.startDate,
+    endDate: eventEnd ? eventEnd.toISOString() : event.endDate || undefined,
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: online
+      ? "https://schema.org/OnlineEventAttendanceMode"
+      : "https://schema.org/OfflineEventAttendanceMode",
+    location: online
+      ? { "@type": "VirtualLocation", name: "Événement en ligne" }
+      : { "@type": "Place", name: locationLabel },
+    image: event.image ? [event.image] : undefined,
+    organizer: { "@type": "Organization", name: organizerName },
+    offers,
+  };
 
   return (
-    <main className={styles.container}>
+    <main className={styles.page}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
+      {/* En-tête visuel immersif */}
       <section className={styles.hero}>
-        {event.image ? (
+        <div className={styles.heroAmbient} aria-hidden="true">
           <Image
-            src={event.image}
-            alt={event.title}
+            src={event.image || "/events-hero-fallback.jpg"}
+            alt=""
             fill
-            priority
             sizes="100vw"
-            style={{ objectFit: "cover" }}
+            className={styles.heroAmbientImg}
           />
-        ) : (
-          <div className={styles.heroFallback} />
-        )}
-        <div className={styles.heroOverlay} />
-        <div className={styles.heroContent}>
-          <div className={styles.heroInner}>
-            <div className={styles.heroTopRow}>
-              <Link href="/events" className={styles.heroBackBtn}>
-                <ArrowLeft size={16} aria-hidden="true" />
-                <span>Retour aux événements</span>
-              </Link>
-              <span className={styles.categoryBadge}>
-                <Tag size={14} aria-hidden="true" />
-                {event.category || "Événement"}
-              </span>
-            </div>
-            <h1>{event.title}</h1>
-            <div className={styles.heroBadges}>
-              <span className={styles.badge}>
-                <CalendarDays size={18} aria-hidden="true" />
-                <span>
-                  {formatDate(event.startDate)} - {formatDate(event.endDate)}
-                </span>
-              </span>
-              <span className={styles.badge}>
-                {isOnlineEvent(event) ? (
-                  <Video size={18} aria-hidden="true" />
-                ) : (
-                  <MapPin size={18} aria-hidden="true" />
-                )}
-                <span>{getEventLocationLabel(event)}</span>
-              </span>
-              <span className={styles.badge}>
-                <Users size={18} aria-hidden="true" />
-                <span>
-                  {activeTickets.length} participant
-                  {activeTickets.length > 1 ? "s" : ""}
-                </span>
-              </span>
-            </div>
+          <div className={styles.heroAmbientOverlay} />
+        </div>
+
+        <div className={styles.heroInner}>
+          <nav aria-label="Fil d'Ariane" className={styles.breadcrumb}>
+            <Link href="/">Accueil</Link>
+            <ChevronRight size={13} aria-hidden="true" />
+            <Link href="/events">Événements</Link>
+            <ChevronRight size={13} aria-hidden="true" />
+            <span className={styles.breadcrumbCurrent}>{event.title}</span>
+          </nav>
+
+          <div className={styles.heroGalleryWrap}>
+            <EventHeroLightbox
+              image={event.image}
+              gallery={event.gallery}
+              title={event.title}
+            />
           </div>
         </div>
       </section>
 
-      <div className={styles.content}>
+      {/* Corps principal */}
+      <div className={styles.container}>
         <div className={styles.grid}>
-          <div className={styles.mainContent}>
+          {/* Colonne gauche : Infos, Onglets, Organisateur, Avis, Messagerie */}
+          <div className={styles.mainCol}>
+            {/* Badges */}
+            <div className={styles.pillsRow}>
+              <Link
+                href={
+                  event.category
+                    ? `/events?category=${encodeURIComponent(event.category)}`
+                    : "/events"
+                }
+                className={styles.categoryPill}
+              >
+                {getCategoryLabel(event.category)}
+              </Link>
+
+              {filledPercent >= 80 && !isExpired && remainingPlaces > 0 && (
+                <span className={styles.hotPill}>
+                  <Flame size={13} aria-hidden="true" />
+                  {filledPercent}% des places réservées
+                </span>
+              )}
+
+              {isFree && <span className={styles.freePill}>Entrée libre</span>}
+
+              {online && (
+                <span className={styles.onlinePill}>
+                  <Video size={13} aria-hidden="true" />
+                  En ligne
+                </span>
+              )}
+            </div>
+
+            <h1 className={styles.title}>{event.title}</h1>
+
+            {/* Note réelle + Favori + Partage */}
+            <div className={styles.metaBar}>
+              {reviewCount > 0 && reviewAvg !== null ? (
+                <a href="#avis" className={styles.ratingLink}>
+                  <span className={styles.starsRow} aria-hidden="true">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star
+                        key={n}
+                        size={15}
+                        className={
+                          n <= Math.round(reviewAvg)
+                            ? styles.starFilled
+                            : styles.starEmpty
+                        }
+                      />
+                    ))}
+                  </span>
+                  <strong>{reviewAvg.toFixed(1).replace(".", ",")}</strong>
+                  <span className={styles.metaMuted}>· {reviewCount} avis</span>
+                </a>
+              ) : (
+                <span className={styles.participantsStat}>
+                  <Users size={15} aria-hidden="true" />
+                  <span>
+                    {activeTickets.length} participant
+                    {activeTickets.length > 1 ? "s" : ""}
+                  </span>
+                </span>
+              )}
+
+              <span className={styles.metaDivider} aria-hidden="true" />
+
+              <div className={styles.metaActions}>
+                <FavoriteButton
+                  eventId={event.id}
+                  eventTitle={event.title}
+                  variant="dark"
+                />
+                <EventShareButton eventId={event.id} eventTitle={event.title} />
+              </div>
+            </div>
+
+            {/* Bandeau déjà inscrit */}
             {isRegistered && (
               <div className={styles.registeredBanner}>
                 <div className={styles.registeredBannerIcon}>
-                  <CheckCircle2 size={24} aria-hidden="true" />
+                  <CheckCircle2 size={22} aria-hidden="true" />
                 </div>
                 <div className={styles.registeredBannerText}>
                   <p className={styles.registeredBannerTitle}>
@@ -213,58 +386,189 @@ export default async function EventDetailPage({
                   </p>
                   <p className={styles.registeredBannerSubtitle}>
                     {userTicketsCount > 1
-                      ? `Vous avez ${userTicketsCount} places réservées. Retrouvez vos billets et QR codes d'accès.`
+                      ? `Vous avez ${userTicketsCount} places réservées. Retrouvez vos QR codes dans « Mes billets ».`
                       : "Votre place est réservée. Présentez votre QR code d'accès à l'entrée."}
                   </p>
                 </div>
                 <Link href="/tickets" className={styles.registeredBannerBtn}>
                   <span>Mes billets ({userTicketsCount})</span>
-                  <span aria-hidden="true">→</span>
                 </Link>
               </div>
             )}
 
-            <section className={styles.card}>
-              <header className={styles.cardHeader}>
-                <h2>
-                  <Info aria-hidden="true" />À propos de l&apos;événement
-                </h2>
-              </header>
-              <div className={styles.cardBody}>
-                <p className={styles.eventDescription}>
-                  {event.description ||
-                    "Aucune description renseignée pour cet événement."}
+            {/* 3 cartes infos rapides : Date, Heure, Lieu */}
+            <div className={styles.quickCards}>
+              <div className={styles.quickCard}>
+                <span className={styles.quickIcon}>
+                  <CalendarDays size={19} aria-hidden="true" />
+                </span>
+                <div className={styles.quickText}>
+                  <p className={styles.quickLabel}>Date</p>
+                  <p className={styles.quickValue}>
+                    {formatLongDate(event.startDate)}
+                  </p>
+                  {!isExpired && (
+                    <a
+                      href={getCalendarUrl(event.id)}
+                      className={styles.quickLink}
+                    >
+                      Ajouter au calendrier
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              <div className={styles.quickCard}>
+                <span className={styles.quickIcon}>
+                  <Clock size={19} aria-hidden="true" />
+                </span>
+                <div className={styles.quickText}>
+                  <p className={styles.quickLabel}>Heure</p>
+                  <p className={styles.quickValue}>{timeDisplay}</p>
+                  {event.endDate && event.endDate !== event.startDate && (
+                    <span className={styles.quickSub}>
+                      Fin le {formatShortDate(event.endDate)}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className={styles.quickCard}>
+                <span className={styles.quickIcon}>
+                  {online ? (
+                    <Video size={19} aria-hidden="true" />
+                  ) : (
+                    <MapPin size={19} aria-hidden="true" />
+                  )}
+                </span>
+                <div className={styles.quickText}>
+                  <p className={styles.quickLabel}>
+                    {online ? "Format" : "Lieu"}
+                  </p>
+                  <p className={styles.quickValue}>{locationLabel}</p>
+                  {!online && event.location && (
+                    <a
+                      href={`https://maps.google.com/?q=${encodeURIComponent(event.location)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.quickLink}
+                    >
+                      Voir sur la carte
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Onglets : Description, Programme, Infos pratiques, Localisation, Conditions */}
+            <EventDetailTabs
+              description={event.description}
+              program={event.program}
+              practicalInfo={event.practicalInfo}
+              refundPolicy={event.refundPolicy}
+              isOnline={online}
+              nominative={Boolean(event.nominative)}
+              mapSlot={
+                !online ? (
+                  <EventMap title={event.title} location={event.location} />
+                ) : null
+              }
+            />
+
+            {/* Carte Organisateur */}
+            <section
+              className={styles.organizerCard}
+              aria-label="Organisateur de l'événement"
+            >
+              <div
+                className={styles.organizerAvatar}
+                style={
+                  organizer?.photo
+                    ? {
+                        backgroundImage: `url("${safeImage(organizer.photo)}")`,
+                        backgroundPosition: "center",
+                        backgroundSize: "cover",
+                      }
+                    : undefined
+                }
+              >
+                {!organizer?.photo && (
+                  <span className={styles.avatarLetter}>
+                    {organizerName.charAt(0)}
+                  </span>
+                )}
+              </div>
+
+              <div className={styles.organizerMeta}>
+                <p className={styles.organizerLabel}>Organisé par</p>
+                <p className={styles.organizerName}>
+                  <span>{organizerName}</span>
+                  <BadgeCheck
+                    size={16}
+                    className={styles.verifiedIcon}
+                    aria-hidden="true"
+                  />
                 </p>
+                {organizer?.email && (
+                  <p className={styles.organizerEmail}>{organizer.email}</p>
+                )}
+              </div>
+
+              <div className={styles.organizerCtas}>
+                {canAccessMessages ? (
+                  <a href="#event-messages" className={styles.contactBtn}>
+                    <MessageCircle size={16} aria-hidden="true" />
+                    <span>Contacter</span>
+                  </a>
+                ) : (
+                  <Link href="/messages" className={styles.contactBtn}>
+                    <MessageCircle size={16} aria-hidden="true" />
+                    <span>Messages</span>
+                  </Link>
+                )}
               </div>
             </section>
 
-            {/* Pas de carte pour un événement en ligne. */}
-            {!isOnlineEvent(event) && (
-              <section className={styles.card}>
-                <header className={styles.cardHeader}>
-                  <h2>
-                    <MapPin aria-hidden="true" />
-                    Localisation & Accès
-                  </h2>
-                </header>
-                <div className={styles.cardBody}>
-                  <EventMap title={event.title} location={event.location} />
-                </div>
-              </section>
-            )}
+            {/* Avis des participants */}
+            <section
+              id="avis"
+              className={styles.sectionBlock}
+              aria-labelledby="rev-title"
+            >
+              <div className={styles.sectionHeader}>
+                <h2 id="rev-title">
+                  <Star size={19} aria-hidden="true" />
+                  Avis des participants
+                </h2>
+                {reviewCount > 0 && (
+                  <span className={styles.sectionBadge}>
+                    {reviewCount} avis vérifié{reviewCount > 1 ? "s" : ""}
+                  </span>
+                )}
+              </div>
+              <div className={styles.sectionCard}>
+                <EventReviews
+                  eventId={event.id}
+                  reviews={reviewsData.reviews}
+                  summary={reviewsData.summary}
+                  isExpired={isExpired}
+                />
+              </div>
+            </section>
 
+            {/* Liste participants (Organisateur uniquement) */}
             {isOwner && (
-              <section className={styles.card}>
-                <header className={`${styles.cardHeader} ${styles.withBadge}`}>
+              <section className={styles.sectionBlock}>
+                <div className={styles.sectionHeader}>
                   <h2>
-                    <Users />
+                    <Users size={19} aria-hidden="true" />
                     Participants ({tickets.length})
                   </h2>
-                  <span className={styles.capacityBadge}>
-                    {remainingPlaces} / {event.capacity} places
+                  <span className={styles.sectionBadge}>
+                    {remainingPlaces} / {capacity} places libres
                   </span>
-                </header>
-                <div className={styles.cardBody}>
+                </div>
+                <div className={styles.sectionCard}>
                   {tickets.length ? (
                     <div className={styles.participantsList}>
                       {tickets.map((ticket) => {
@@ -311,23 +615,24 @@ export default async function EventDetailPage({
                     </div>
                   ) : (
                     <div className={styles.emptyState}>
-                      <Users />
+                      <Users size={24} aria-hidden="true" />
                       <p>Aucun participant inscrit pour cet événement.</p>
                     </div>
                   )}
                 </div>
               </section>
             )}
-            {canAccessMessages && currentUser && tokenAuth && (
-              <section className={styles.card}>
-                <header className={styles.cardHeader}>
-                  <h2>
-                    <MessageCircle />
-                    Messagerie
-                  </h2>
-                </header>
 
-                <div className={styles.cardBody}>
+            {/* Messagerie temps réel (inscrits & organisateur) */}
+            {canAccessMessages && currentUser && tokenAuth && (
+              <section id="event-messages" className={styles.sectionBlock}>
+                <div className={styles.sectionHeader}>
+                  <h2>
+                    <MessageCircle size={19} aria-hidden="true" />
+                    Messagerie de l&apos;événement
+                  </h2>
+                </div>
+                <div className={styles.sectionCard}>
                   <MessageClient
                     key={event.id}
                     eventId={event.id}
@@ -340,7 +645,6 @@ export default async function EventDetailPage({
                       photo: currentUser.photo,
                     }}
                     organizerId={event.organisateurId}
-                    // Section affichée seulement si canAccessMessages.
                     canChat
                     initialMessages={event.messages || []}
                   />
@@ -349,157 +653,167 @@ export default async function EventDetailPage({
             )}
           </div>
 
-          <aside className={styles.sidebar}>
-            <section className={styles.sidebarCard}>
-              <header className={styles.sidebarHeader}>
-                <h3>Billetterie</h3>
-              </header>
-              <div className={styles.sidebarBody}>
-                {!isRegistered && (
-                  <div
-                    className={`${styles.priceSection} ${
-                      event.paymentRequired ? "" : styles.free
-                    }`}
-                  >
-                    <p className={styles.priceLabel}>
-                      Accès à l&apos;événement
-                    </p>
-                    <h2 className={styles.priceAmount}>
-                      {event.paymentRequired
-                        ? `${new Intl.NumberFormat("fr-FR").format(event.paymentPrice || 0)} FCFA`
-                        : "Gratuit"}
-                    </h2>
-                    <p className={styles.priceNote}>
-                      {event.paymentRequired
-                        ? "Prix par participant"
-                        : "Inscription libre et gratuite"}
-                    </p>
-                  </div>
-                )}
-
-                {isRegistered && currentTicket?.qrCode && (
-                  <div className={styles.ticketBoxWrapper}>
-                    <TicketQRCode
-                      value={currentTicket.qrCode}
-                      status={currentTicket.status}
-                    />
-                    {userTicketsCount > 1 && (
-                      <div className={styles.multiTicketsNotice}>
-                        <p>
-                          Vous disposez de{" "}
-                          <strong>{userTicketsCount} billets</strong> au total.
-                        </p>
-                        <Link
-                          href="/tickets"
-                          className={styles.multiTicketsLink}
-                        >
-                          Voir tous mes billets & QR codes →
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Le backend ne renvoie le lien qu'aux inscrits et à l'organisateur. */}
-                {isOnlineEvent(event) && event.onlineUrl && (
-                  <JoinOnlineCard
-                    url={event.onlineUrl}
-                    status={onlineStatus}
-                    startLabel={onlineStartLabel}
-                  />
-                )}
-
-                <div className={styles.features}>
-                  <span className={styles.feature}>
-                    <Check /> Confirmation immédiate
-                  </span>
-                  <span className={styles.feature}>
-                    <Check /> Accès à l&apos;événement
-                  </span>
-                  <span className={styles.feature}>
-                    <Check /> Billet personnel avec QR code
-                  </span>
-                </div>
-
-                <EventActions
-                  eventId={event.id}
-                  eventTitle={event.title}
-                  isOwner={isOwner}
-                  isRegistered={isRegistered}
-                  ticketId={currentTicket?.id}
-                  paymentRequired={event.paymentRequired}
-                  isExpired={isExpired}
-                  isFull={remainingPlaces === 0}
-                  event={event}
-                  userTicketsCount={userTicketsCount}
-                  isAuthenticated={Boolean(currentUser)}
-                />
-
-                <div className={styles.organizerInfo}>
-                  <p className={styles.labelOrg}>Organisé par</p>
-                  <div className={styles.organizerDetailsAvatar}>
-                    <div
-                      className={styles.organizerAvatar}
-                      style={
-                        organizer?.photo
-                          ? {
-                              backgroundImage: `url("${safeImage(organizer.photo)}")`,
-                              backgroundPosition: "center",
-                              backgroundSize: "cover",
-                            }
-                          : undefined
-                      }
-                    >
-                      {!organizer?.photo && (
-                        <span className={styles.avatarLetter}>
-                          {organizerName.charAt(0)}
-                        </span>
-                      )}
-                    </div>
-                    <div className={styles.organizerDetails}>
-                      <div className={styles.organizerNameRow}>
-                        <p className={styles.organizerName}>{organizerName}</p>
-                        <span
-                          className={styles.verifiedOrganizerBadge}
-                          title="Organisateur vérifié"
-                        >
-                          <Check size={11} aria-hidden="true" />
-                        </span>
-                      </div>
-                      {organizer?.email && (
-                        <p className={styles.organizerEmail}>
-                          {organizer.email}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className={styles.infoCards}>
-                  <div className={styles.infoCard}>
-                    <p className={styles.label}>Places disponibles</p>
-                    <p className={styles.value}>
-                      {remainingPlaces}
-                      <span>/{event.capacity}</span>
-                    </p>
-                  </div>
-                  <div className={styles.infoCard}>
-                    <p className={styles.label}>
-                      {isOnlineEvent(event) ? "Format" : "Adresse"}
-                    </p>
-                    <p className={styles.address}>
-                      {getEventLocationLabel(event)}
-                    </p>
-                  </div>
-                </div>
-
-                <Link href="/events" className={styles.backLink}>
-                  Retour aux événements
-                </Link>
+          {/* Colonne droite : Billetterie interactive sticky */}
+          <aside className={styles.sidebar} aria-labelledby="book-title">
+            <div className={styles.bookingCard}>
+              <div className={styles.bookingHeader}>
+                <h2 id="book-title">
+                  {isOwner
+                    ? "Gérer l'événement"
+                    : isRegistered
+                      ? "Votre réservation"
+                      : isFree
+                        ? "Réserver ma place"
+                        : "Choisir mes billets"}
+                </h2>
+                <span className={styles.remainingTag}>
+                  {remainingPlaces > 0
+                    ? `${remainingPercent}% restant`
+                    : "Complet"}
+                </span>
               </div>
-            </section>
+
+              {/* Jauge de remplissage */}
+              <div
+                className={styles.progressTrack}
+                role="progressbar"
+                aria-valuenow={filledPercent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`${filledPercent}% des places réservées`}
+              >
+                <div
+                  className={styles.progressFill}
+                  style={{ width: `${Math.max(4, filledPercent)}%` }}
+                />
+              </div>
+
+              <p className={styles.capacityCaption}>
+                {remainingPlaces} place{remainingPlaces > 1 ? "s" : ""}{" "}
+                disponible{remainingPlaces > 1 ? "s" : ""} sur {capacity}
+              </p>
+
+              {/* QR code direct si déjà inscrit */}
+              {isRegistered && currentTicket?.qrCode && (
+                <div className={styles.ticketBoxWrapper}>
+                  <TicketQRCode
+                    value={currentTicket.qrCode}
+                    status={currentTicket.status}
+                  />
+                  {!isExpired && (
+                    <a
+                      href={getCalendarUrl(event.id)}
+                      className={styles.calendarLink}
+                    >
+                      <CalendarPlus size={16} aria-hidden="true" />
+                      Ajouter au calendrier
+                    </a>
+                  )}
+                  {userTicketsCount > 1 && (
+                    <div className={styles.multiTicketsNotice}>
+                      <p>
+                        Vous disposez de{" "}
+                        <strong>{userTicketsCount} billets</strong> au total.
+                      </p>
+                      <Link href="/tickets" className={styles.multiTicketsLink}>
+                        Voir tous mes billets et QR codes
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Accès lien en ligne pour inscrits & organisateur */}
+              {online && event.onlineUrl && (
+                <JoinOnlineCard
+                  url={event.onlineUrl}
+                  status={onlineStatus}
+                  startLabel={onlineStartLabel}
+                />
+              )}
+
+              {/* Sélecteur en direct / Actions organisateur ou inscrit */}
+              <EventActions
+                eventId={event.id}
+                eventTitle={event.title}
+                isOwner={isOwner}
+                isRegistered={isRegistered}
+                ticketId={currentTicket?.id}
+                paymentRequired={event.paymentRequired}
+                isExpired={isExpired}
+                isFull={remainingPlaces === 0}
+                remainingPlaces={remainingPlaces}
+                event={event}
+                userTicketsCount={userTicketsCount}
+                isAuthenticated={Boolean(currentUser)}
+              />
+            </div>
           </aside>
         </div>
+
+        {/* Vous aimerez aussi */}
+        {similarEvents.length > 0 && (
+          <section
+            className={styles.similarSection}
+            aria-labelledby="sim-title"
+          >
+            <div className={styles.similarHeader}>
+              <h2 id="sim-title">Vous aimerez aussi</h2>
+              <Link
+                href={
+                  event.category
+                    ? `/events?category=${encodeURIComponent(event.category)}`
+                    : "/events"
+                }
+                className={styles.seeMoreLink}
+              >
+                <span>Voir plus</span>
+              </Link>
+            </div>
+
+            <div className={styles.similarGrid}>
+              {similarEvents.map((sim) => {
+                const simFree = !sim.paymentRequired;
+                return (
+                  <Link
+                    key={sim.id}
+                    href={`/events/${sim.id}`}
+                    className={styles.similarCard}
+                  >
+                    <div className={styles.similarMedia}>
+                      <Image
+                        src={sim.image || "/events-hero-fallback.jpg"}
+                        alt={sim.title}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                        className={styles.similarImg}
+                      />
+                      <span className={styles.similarPriceBadge}>
+                        {simFree
+                          ? "Gratuit"
+                          : `${Math.round(Number(sim.paymentPrice) || 0).toLocaleString("fr-FR")} FCFA`}
+                      </span>
+                    </div>
+                    <div className={styles.similarBody}>
+                      <p className={styles.similarCat}>
+                        {getCategoryLabel(sim.category)}
+                      </p>
+                      <h3 className={styles.similarTitle}>{sim.title}</h3>
+                      <p className={styles.similarMeta}>
+                        <CalendarDays size={13} aria-hidden="true" />
+                        <span>{formatShortDate(sim.startDate)}</span>
+                      </p>
+                      <p className={styles.similarMeta}>
+                        <MapPin size={13} aria-hidden="true" />
+                        <span>{getEventLocationLabel(sim)}</span>
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </div>
     </main>
   );

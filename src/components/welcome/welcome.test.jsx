@@ -61,8 +61,9 @@ describe("WelcomePage", () => {
   it("affiche les appels a l'action principaux de la page d'accueil", async () => {
     const { container, unmount } = await render(<WelcomePage />);
 
-    expect(getByText(container, /Billetterie & gestion/)).toBeTruthy();
-    expect(getByText(container, /paiement Mobile Money/)).toBeTruthy();
+    expect(getByText(container, /Vendez vos billets en ligne/)).toBeTruthy();
+    expect(getByText(container, /Créer mon événement/)).toBeTruthy();
+    expect(getByText(container, /Voir les événements/)).toBeTruthy();
     expect(container.querySelector('a[href="/events/new"]')).toBeTruthy();
     expect(container.querySelector('a[href="/events"]')).toBeTruthy();
 
