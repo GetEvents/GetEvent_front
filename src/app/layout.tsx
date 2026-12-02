@@ -33,7 +33,7 @@ const display = Archivo({
 export const metadata = {
   title: "GetEvent - Plateforme de gestion d'événements",
   description:
-    "Créez, gérez et participez à des événements facilement avec GetEvent",
+    "Billetterie en ligne au Bénin : réservez vos places, payez par Mobile Money et recevez votre billet QR code.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

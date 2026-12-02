@@ -368,3 +368,14 @@ $sky: var(--ge-sky);
     transition: none;
   }
 }
+
+// Titre en phrase complète : taille réduite pour rester lisible.
+.header .title {
+  font-size: clamp(1.9rem, 5vw, 3.4rem);
+  max-width: 20ch;
+}
+
+// Pas de trame de points décorative sur les visuels d'étapes.
+.poster::after {
+  display: none;
+}

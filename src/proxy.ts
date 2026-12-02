@@ -9,7 +9,11 @@ const PROTECTED_ROUTES = [
   "/messages",
   "/settings",
   "/dashboard",
+  "/favorites",
 ];
+
+// Pages publiques situées sous une route protégée.
+const PUBLIC_EXCEPTIONS = ["/tickets/verify"];
 
 const GUEST_ONLY_ROUTES = ["/", "/auth/login", "/auth/register"];
 const REFRESH_SKEW_SECONDS = 60;
@@ -182,6 +186,13 @@ function redirectToLogin(request: NextRequest): NextResponse {
 const EDIT_EVENT_ROUTE = /^\/events\/[^/]+\/edit\/?$/;
 
 function isProtectedRoute(pathname: string): boolean {
+  if (
+    PUBLIC_EXCEPTIONS.some(
+      (route) => pathname === route || pathname.startsWith(`${route}/`),
+    )
+  ) {
+    return false;
+  }
   return (
     EDIT_EVENT_ROUTE.test(pathname) ||
     PROTECTED_ROUTES.some(

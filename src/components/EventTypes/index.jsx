@@ -34,7 +34,6 @@ export default function EventTypesSection() {
   const isResettingRef = useRef(false);
 
   const [activeRealIndex, setActiveRealIndex] = useState(INITIAL_GLOBAL_INDEX);
-  const activeCategoryIndex = activeRealIndex % TOTAL_ITEMS;
 
   // Détection de l'élément le plus proche du centre du viseur
   const updateActive = useCallback(() => {
@@ -161,15 +160,11 @@ export default function EventTypesSection() {
     <div className={styles.eventTypesSection}>
       <header className={styles.header}>
         <div>
-          <p className={styles.kicker}>Types d&apos;événements</p>
           <h2 className={styles.title}>
-            Tous les formats.
-            <br />
-            <span className={styles.titleOutline}>Une billetterie.</span>
+            Les événements que vous pouvez organiser
           </h2>
         </div>
         <div className={styles.aside}>
-          <span className={styles.count}>{TOTAL_ITEMS} catégories</span>
           <p className={styles.subtitle}>
             De la réunion d&apos;équipe au concert, GetEvent gère
             l&apos;inscription, le paiement et le contrôle à l&apos;entrée.
@@ -217,16 +212,6 @@ export default function EventTypesSection() {
             );
           })}
         </ul>
-
-        {/* Compteur cyclique 01 / 10 à 10 / 10 */}
-        <p className={styles.counter} aria-hidden="true">
-          <span className={styles.counterCurrent}>
-            {String(activeCategoryIndex + 1).padStart(2, "0")}
-          </span>
-          <span className={styles.counterTotal}>
-            / {String(TOTAL_ITEMS).padStart(2, "0")}
-          </span>
-        </p>
       </div>
     </div>
   );

@@ -2,14 +2,7 @@
 
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Check,
-  ChevronDown,
-  Flame,
-  MapPin,
-  Ticket,
-} from "lucide-react";
+import { Check, ChevronDown, MapPin, Ticket } from "lucide-react";
 import EventCard, { EventCardSkeleton } from "@/components/ui/EventCart";
 import { useEvents } from "@/hooks/useEvents";
 import { AuthContext } from "@/context/AuthContext";
@@ -113,16 +106,9 @@ export default function FeaturedEventsSection() {
       id="featured-events"
       aria-label={`Événements populaires ${selectedCityObj.display}`}
     >
-      {/* Halo d'ambiance néon */}
-      <div className={styles.ambientGlow} aria-hidden="true" />
-
       <div className={styles.container}>
         <div className={styles.header}>
           <div className={styles.headerLeft}>
-            <div className={styles.kicker}>
-              <Flame size={15} aria-hidden="true" />
-              <span>Les Incontournables</span>
-            </div>
             <h2 className={styles.title}>
               <span>Événements populaires </span>
               <span className={styles.cityDropdownWrapper} ref={cityMenuRef}>
@@ -178,14 +164,13 @@ export default function FeaturedEventsSection() {
               </span>
             </h2>
             <p className={styles.subtitle}>
-              Concerts, festivals, soirées et conférences : réservez vos places
-              en quelques clics avec Mobile Money.
+              Les événements à venir qui ont le plus de réservations, payables
+              par Mobile Money ou carte bancaire.
             </p>
           </div>
 
           <Link href="/events" className={styles.viewAllBtn}>
             <span>Voir toute la programmation</span>
-            <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </div>
 
@@ -231,7 +216,6 @@ export default function FeaturedEventsSection() {
                 Découvrir tous les événements{" "}
                 {totalUpcomingCount > 0 ? `(${totalUpcomingCount})` : ""}
               </span>
-              <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>
         )}

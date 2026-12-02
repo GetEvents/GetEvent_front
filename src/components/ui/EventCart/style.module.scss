@@ -16,7 +16,7 @@
   gap: 1rem;
   margin-bottom: 1.5rem;
   padding: 0.9rem 1rem;
-  border-left: 4px solid;
+  border: 1px solid;
   border-radius: var(--ge-radius-control);
   background: var(--ge-paper-raised);
   font-weight: 700;
@@ -297,25 +297,71 @@
   }
 }
 
-// ---- État vide ---------------------------------------------------------------
+// ---- État vide simple & sobre ------------------------------------------------
 
+.emptyState,
 .erreur {
-  padding: 3rem 1.5rem;
-  border: 1px dashed rgba(17, 17, 19, 0.25);
-  border-radius: var(--ge-radius-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
+  padding: 3rem 1.5rem;
+  margin: 1.5rem 0 2rem;
+  border-radius: 1.25rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 
   p {
-    max-width: 34rem;
-    margin: 0 auto;
-    color: var(--ge-ink-muted);
-    font-size: 1.05rem;
-    line-height: 1.6;
+    max-width: 32rem;
+    margin: 0 0 1.5rem;
+    color: #94a3b8;
+    font-size: 1rem;
+    line-height: 1.65;
+
+    span {
+      color: #ffffff;
+      font-weight: 700;
+    }
+  }
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 1.25rem;
+  border-radius: 50%;
+  background: rgba(0, 168, 255, 0.1);
+  color: #00a8ff;
+}
+
+.emptyBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.35rem;
+  border-radius: 9999px;
+  background: #00a8ff;
+  color: #070b13;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.2s ease;
+
+  svg {
+    stroke-width: 2.4px;
   }
 
-  span {
-    color: var(--ge-ink);
-    font-weight: 800;
+  &:hover {
+    background: #2ec0ff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(0, 179, 255, 0.35);
+  }
+
+  &:active {
+    transform: translateY(0);
   }
 }
 
@@ -409,4 +455,12 @@
   .skeletonBtn {
     animation: none;
   }
+}
+
+// Bouton favori en bas à droite de l'image.
+.favoriteSlot {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  z-index: 3;
 }

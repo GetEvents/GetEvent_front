@@ -13,48 +13,6 @@
   background: linear-gradient(180deg, #06080d 0%, #0c1119 100%);
 }
 
-// ---- Halos lumineux d'ambiance (Mesh Glow) -----------------------------------
-
-.ambientGlow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 1;
-}
-
-.glowSphereCyan {
-  position: absolute;
-  top: 8%;
-  right: 12%;
-  width: 480px;
-  height: 480px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(0, 179, 255, 0.22) 0%,
-    rgba(0, 179, 255, 0) 70%
-  );
-  filter: blur(60px);
-  animation: floatSlow 10s ease-in-out infinite;
-}
-
-.glowSpherePurple {
-  position: absolute;
-  top: 32%;
-  left: 6%;
-  width: 460px;
-  height: 460px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(124, 58, 237, 0.16) 0%,
-    rgba(124, 58, 237, 0) 70%
-  );
-  filter: blur(65px);
-  animation: floatSlow 14s ease-in-out infinite reverse;
-}
-
 @keyframes floatSlow {
   0%,
   100% {
@@ -266,18 +224,12 @@
   }
 }
 
-.trustBadges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+.trustLine {
+  max-width: 34rem;
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.trustItem {
-  @include ds.chip(dark);
-  padding: 0.45rem 0.75rem;
+  color: var(--ge-night-muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
 }
 
 // ---- Découverte rapide dans le Hero -----------------------------------------

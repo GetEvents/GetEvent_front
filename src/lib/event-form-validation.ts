@@ -3,6 +3,14 @@
 // contrôle avant l'envoi au backend). Mêmes règles que le backend.
 import { isValidOnlineUrl } from "./event-location";
 
+export type EventTicketTypeDraft = {
+  name?: string;
+  description?: string;
+  price?: string | number;
+  quantity?: string | number;
+  maxPerOrder?: string | number;
+};
+
 export type EventFormValues = {
   title?: string;
   category?: string;
@@ -10,6 +18,8 @@ export type EventFormValues = {
   hasImage?: boolean;
   isFree?: boolean;
   paymentPrice?: string | number;
+  hasCustomTicketTypes?: boolean;
+  ticketTypes?: EventTicketTypeDraft[];
   startDate?: string;
   startTime?: string;
   endDate?: string;
@@ -52,9 +62,31 @@ function validateGeneral(values: EventFormValues, { isCreation }: Options) {
   if (missingError) return missingError;
 
   if (!values.isFree) {
-    const price = Number(values.paymentPrice);
-    if (!Number.isFinite(price) || price <= 0) {
-      return "Indiquez un prix supérieur à zéro pour un événement payant.";
+    if (values.hasCustomTicketTypes) {
+      const types = Array.isArray(values.ticketTypes) ? values.ticketTypes : [];
+      if (types.length === 0) {
+        return "Ajoutez au moins un type de billet (ex. Standard, VIP).";
+      }
+      for (let i = 0; i < types.length; i += 1) {
+        const t = types[i];
+        const name = String(t?.name || "").trim();
+        if (name.length < 2) {
+          return `Renseignez un nom d'au moins 2 caractères pour le billet #${i + 1}.`;
+        }
+        const price = Number(t?.price);
+        if (!Number.isFinite(price) || price < 0) {
+          return `Indiquez un prix valide pour le billet « ${name} ».`;
+        }
+        const qty = Number(t?.quantity);
+        if (!Number.isInteger(qty) || qty < 1) {
+          return `Indiquez une quantité entière (minimum 1) pour le billet « ${name} ».`;
+        }
+      }
+    } else {
+      const price = Number(values.paymentPrice);
+      if (!Number.isFinite(price) || price <= 0) {
+        return "Indiquez un prix supérieur à zéro pour un événement payant.";
+      }
     }
   }
   return null;
@@ -95,6 +127,19 @@ function validateLogistics(values: EventFormValues, options: Options) {
   const capacity = Number(values.capacity);
   if (!Number.isInteger(capacity) || capacity < 1) {
     return "La capacité doit être un nombre entier supérieur à zéro.";
+  }
+  if (
+    !values.isFree &&
+    values.hasCustomTicketTypes &&
+    Array.isArray(values.ticketTypes)
+  ) {
+    const totalTypesQty = values.ticketTypes.reduce(
+      (sum, t) => sum + (parseInt(String(t?.quantity ?? 0), 10) || 0),
+      0,
+    );
+    if (totalTypesQty > capacity) {
+      return `La somme des types de billets (${totalTypesQty}) dépasse la capacité totale (${capacity}).`;
+    }
   }
   return null;
 }

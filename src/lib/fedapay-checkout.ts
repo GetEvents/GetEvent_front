@@ -22,6 +22,8 @@ const ENVIRONMENT =
   readEnv(() => process.env.NEXT_PUBLIC_FEDAPAY_ENVIRONMENT) === "live"
     ? "live"
     : "sandbox";
+const USE_HOSTED =
+  readEnv(() => process.env.NEXT_PUBLIC_FEDAPAY_USE_HOSTED) === "true";
 
 type CompleteHandler = (
   // eslint-disable-next-line no-unused-vars
@@ -129,7 +131,7 @@ export async function openFedaPayCheckout(
 
   // Sans URL de retour signée, le backend refuserait le retour du widget :
   // on passe par la page FedaPay (qui connaît l'URL signée).
-  if (!publicKey || !paymentTransactionId || !paymentReturnUrl) {
+  if (USE_HOSTED || !publicKey || !paymentTransactionId || !paymentReturnUrl) {
     return redirect();
   }
 

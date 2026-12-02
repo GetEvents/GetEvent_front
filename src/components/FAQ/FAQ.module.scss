@@ -40,8 +40,7 @@
 }
 
 .title {
-  // Plafond à 3.6rem : « QUESTIONS ? » tient dans la colonne de gauche.
-  @include ds.display(clamp(2.2rem, 7vw, 3.6rem));
+  @include ds.display(clamp(1.9rem, 5vw, 3rem));
   margin: 0 0 1.5rem;
   color: #ffffff;
 }
@@ -110,7 +109,7 @@
 
 .question {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 1rem;
   width: 100%;

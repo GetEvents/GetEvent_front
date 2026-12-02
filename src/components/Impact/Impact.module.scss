@@ -117,3 +117,9 @@
     transition: none;
   }
 }
+
+// Titre en phrase complète : taille réduite pour rester lisible.
+.header .title {
+  font-size: clamp(1.9rem, 5vw, 3.4rem);
+  max-width: 18ch;
+}

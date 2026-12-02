@@ -16,6 +16,7 @@ import {
   Flame,
   GraduationCap,
   MapPin,
+  MessageCircle,
   Music,
   Plus,
   Search,
@@ -203,6 +204,8 @@ const resolveCategoryId = (val: string): string => {
   }
   return "all";
 };
+
+const HERO_BACKDROP_IMAGE = "/events-hero-fallback.jpg";
 
 function EventsContent() {
   const { user, isAuthenticated } = useAuth();
@@ -518,9 +521,6 @@ function EventsContent() {
       .slice(0, FEATURED_COUNT);
   }, [upcomingEvents]);
 
-  // Fond du haut de page : l'affiche du prochain événement.
-  const heroImage = featuredEvents.find((event) => event.image)?.image;
-
   const pastEvents = useMemo(
     () => eventList.filter((event) => isEventExpired(event, currentTime)),
     [eventList, currentTime],
@@ -785,18 +785,19 @@ function EventsContent() {
         {/* ---- Haut de page immersif ---------------------------------- */}
         {/* Photo de fond : derrière tout le haut de la page. */}
         <div className={style.heroBackdrop} aria-hidden="true">
-          {heroImage && (
-            <Image
-              src={heroImage}
-              alt=""
-              fill
-              priority
-              sizes="100vw"
-              className={style.heroImage}
-            />
-          )}
+          <Image
+            src={HERO_BACKDROP_IMAGE}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className={style.heroImage}
+          />
+          <div className={style.heroBeamLeft} />
+          <div className={style.heroBeamRight} />
+          <div className={style.heroStagePulse} />
+          <div className={style.heroBokeh} />
           <div className={style.heroShade} />
-          <div className={style.heroGlow} />
         </div>
         <div className={style.hero}>
           <div className={style.container}>
@@ -862,14 +863,26 @@ function EventsContent() {
               </div>
 
               <div className={style.headerActions}>
-                {isAuthenticated && user?.role === "ORGANISATEUR" && (
+                {isAuthenticated &&
+                  (user?.role === "ORGANISATEUR" || user?.role === "ADMIN") && (
+                    <Link
+                      href="/events/new"
+                      className={style.createEventBtn}
+                      aria-label="Créer un événement"
+                      title="Créer un événement"
+                    >
+                      <Plus size={15} strokeWidth={2.6} aria-hidden="true" />
+                      <span className={style.createEventLabel}>Créer</span>
+                    </Link>
+                  )}
+                {isAuthenticated && (
                   <Link
-                    href="/events/new"
+                    href="/messages"
                     className={style.roundButton}
-                    aria-label="Créer un événement"
-                    title="Créer un événement"
+                    aria-label="Mes messages"
+                    title="Mes messages"
                   >
-                    <Plus size={16} aria-hidden="true" />
+                    <MessageCircle size={16} aria-hidden="true" />
                   </Link>
                 )}
                 {isAuthenticated && (
@@ -902,9 +915,6 @@ function EventsContent() {
             </header>
 
             <section className={style.heroIntro}>
-              <p className={style.heroKicker}>
-                Concerts • Clubbing • Sports • Culture
-              </p>
               <h1 className={style.heroTitle}>
                 Vivez vos meilleures{" "}
                 <span className={style.heroGradient}>

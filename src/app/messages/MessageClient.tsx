@@ -2,12 +2,21 @@
 
 import {
   type FormEvent,
+  type KeyboardEvent,
+  Fragment,
   useCallback,
   useEffect,
   useRef,
   useState,
 } from "react";
-import { RotateCcw, Send } from "lucide-react";
+import Image from "next/image";
+import {
+  BadgeCheck,
+  CheckCheck,
+  Lock,
+  RotateCcw,
+  SendHorizontal,
+} from "lucide-react";
 import type { EventMessage } from "@/actions/types/event";
 import type { User } from "@/actions/types/auth";
 import {
@@ -17,7 +26,11 @@ import {
   onMessageReceived,
   onSocketError,
   onUserJoined,
+  onUserStoppedTyping,
+  onUserTyping,
   sendMessage,
+  startTyping,
+  stopTyping,
   type SendMessageAck,
   type SocketMessage,
 } from "@/socket";
@@ -39,6 +52,19 @@ type ChatMessage = {
   status?: "pending" | "failed";
 };
 
+type TypingUser = {
+  userId: string;
+  userName: string;
+};
+
+type MessageActivity = {
+  id: number | string;
+  text: string;
+  senderId: number;
+  createdAt: string;
+  sender?: Partial<ChatSender>;
+};
+
 type MessageClientProps = {
   eventId: number;
   token: string;
@@ -47,26 +73,84 @@ type MessageClientProps = {
   organizerId: number;
   /** Accès vérifié côté serveur (organisateur, admin ou billet valide). */
   canChat: boolean;
-  initialMessages: EventMessage[];
+  initialMessages: Array<
+    Pick<EventMessage, "text" | "createdAt" | "senderId"> & {
+      id: number | string;
+      sender?: Partial<ChatSender>;
+    }
+  >;
+  /** Callback optionnel pour synchroniser la liste des conversations. */
+  // eslint-disable-next-line no-unused-vars
+  onMessageActivity?: (eventId: number, message: MessageActivity) => void;
 };
 
 const mapInitialMessages = (
-  initialMessages: EventMessage[],
+  initialMessages: MessageClientProps["initialMessages"],
   currentUserId: number,
 ): ChatMessage[] =>
-  initialMessages.map((message) => ({
-    id: message.id,
-    text: message.text,
-    senderId: message.senderId,
-    sender: message.sender,
-    self: String(message.senderId) === String(currentUserId),
-    createdAt: message.createdAt,
-  }));
+  [...initialMessages]
+    .sort(
+      (a, b) =>
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+    )
+    .map((message) => ({
+      id: message.id,
+      text: message.text,
+      senderId: message.senderId,
+      sender: message.sender,
+      self: String(message.senderId) === String(currentUserId),
+      createdAt: message.createdAt,
+    }));
 
 const newClientId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : `tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+const getDayKey = (isoDate: string): string => {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+};
+
+const formatDayLabel = (isoDate: string): string => {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const diffDays = Math.round(
+    (today.getTime() - target.getTime()) / (1000 * 60 * 60 * 24),
+  );
+
+  if (diffDays === 0) return "Aujourd'hui";
+  if (diffDays === 1) return "Hier";
+  return date.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+};
+
+const formatTime = (date: string) => {
+  const parsedDate = new Date(date);
+  if (Number.isNaN(parsedDate.getTime())) return "";
+
+  return parsedDate.toLocaleTimeString("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+const getSenderDisplayName = (sender?: Partial<ChatSender>): string =>
+  [sender?.prenom, sender?.nom].filter(Boolean).join(" ") || "Participant";
+
+const getSenderInitials = (sender?: Partial<ChatSender>): string => {
+  const first = sender?.prenom?.trim().charAt(0) || "";
+  const last = sender?.nom?.trim().charAt(0) || "";
+  return (first + last).toUpperCase() || "P";
+};
 
 export default function MessageClient({
   eventId,
@@ -76,17 +160,22 @@ export default function MessageClient({
   organizerId,
   canChat,
   initialMessages,
+  onMessageActivity,
 }: MessageClientProps) {
   const [message, setMessage] = useState("");
   const [socketError, setSocketError] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>(() =>
     mapInitialMessages(initialMessages, currentUserId),
   );
+  const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
   const chatRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const announcedJoinedUsersRef = useRef<Set<string>>(new Set());
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isTypingRef = useRef(false);
 
-  // Connexion (réutilisée si déjà ouverte, par exemple pour les
-  // notifications) puis entrée dans la discussion, sans attendre.
+  // Connexion (réutilisée si déjà ouverte, ex. pour les notifications).
   useEffect(() => {
     getSocket(token);
   }, [token]);
@@ -97,6 +186,13 @@ export default function MessageClient({
     joinEvent(eventId);
 
     return () => {
+      if (isTypingRef.current && typeof stopTyping === "function") {
+        stopTyping(eventId);
+        isTypingRef.current = false;
+      }
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
       leaveEvent(eventId);
     };
   }, [canChat, eventId]);
@@ -105,21 +201,25 @@ export default function MessageClient({
   // clientId) ou s'ajoute, sans doublon.
   const upsertServerMessage = useCallback(
     (received: SocketMessage) => {
-      setMessages((currentMessages) => {
-        const confirmed: ChatMessage = {
-          id: received.id,
-          text: received.text,
-          senderId: received.senderId,
-          self: String(received.senderId) === String(currentUserId),
-          sender: {
-            id: received.senderId,
-            prenom: received.senderName?.trim().split(/\s+/)[0] || "",
-            nom: received.senderName?.trim().split(/\s+/).slice(1).join(" "),
-            photo: received.senderPhoto,
-          },
-          createdAt: received.createdAt,
-        };
+      const senderPrenom = received.senderName?.trim().split(/\s+/)[0] || "";
+      const senderNom =
+        received.senderName?.trim().split(/\s+/).slice(1).join(" ") || "";
 
+      const confirmed: ChatMessage = {
+        id: received.id,
+        text: received.text,
+        senderId: received.senderId,
+        self: String(received.senderId) === String(currentUserId),
+        sender: {
+          id: received.senderId,
+          prenom: senderPrenom,
+          nom: senderNom,
+          photo: received.senderPhoto,
+        },
+        createdAt: received.createdAt,
+      };
+
+      setMessages((currentMessages) => {
         if (
           received.clientId &&
           currentMessages.some((item) => item.clientId === received.clientId)
@@ -132,8 +232,7 @@ export default function MessageClient({
             )
             .map((item) =>
               item.clientId === received.clientId
-                ? // clientId conservé : même clé React, pas de clignotement.
-                  { ...confirmed, clientId: received.clientId }
+                ? { ...confirmed, clientId: received.clientId }
                 : item,
             );
         }
@@ -148,8 +247,21 @@ export default function MessageClient({
 
         return [...currentMessages, confirmed];
       });
+
+      onMessageActivity?.(eventId, {
+        id: received.id,
+        text: received.text,
+        senderId: received.senderId,
+        createdAt: received.createdAt,
+        sender: {
+          id: received.senderId,
+          prenom: senderPrenom,
+          nom: senderNom,
+          photo: received.senderPhoto ?? null,
+        },
+      });
     },
-    [currentUserId],
+    [currentUserId, eventId, onMessageActivity],
   );
 
   useEffect(() => {
@@ -157,6 +269,9 @@ export default function MessageClient({
 
     const unsubscribeMessage = onMessageReceived((receivedMessage) => {
       if (String(receivedMessage.eventId) !== String(eventId)) return;
+      setTypingUsers((prev) =>
+        prev.filter((u) => u.userId !== String(receivedMessage.senderId)),
+      );
       upsertServerMessage(receivedMessage);
     });
 
@@ -193,9 +308,35 @@ export default function MessageClient({
       });
     });
 
+    const unsubscribeTyping =
+      typeof onUserTyping === "function"
+        ? onUserTyping((data) => {
+            const uid = String(data.userId);
+            if (uid === String(currentUserId)) return;
+            setTypingUsers((prev) =>
+              prev.some((u) => u.userId === uid)
+                ? prev
+                : [
+                    ...prev,
+                    { userId: uid, userName: data.userName || "Quelqu'un" },
+                  ],
+            );
+          })
+        : () => {};
+
+    const unsubscribeStoppedTyping =
+      typeof onUserStoppedTyping === "function"
+        ? onUserStoppedTyping((data) => {
+            const uid = String(data.userId);
+            setTypingUsers((prev) => prev.filter((u) => u.userId !== uid));
+          })
+        : () => {};
+
     return () => {
       unsubscribeMessage();
       unsubscribeUserJoined();
+      unsubscribeTyping();
+      unsubscribeStoppedTyping();
     };
   }, [canChat, currentUserId, eventId, upsertServerMessage]);
 
@@ -205,14 +346,50 @@ export default function MessageClient({
     });
   }, []);
 
-  // Défile en bas à chaque nouveau message, et quand le dernier change
-  // d'état (« Non envoyé · Réessayer » ajoute une ligne sous la bulle).
-  const lastMessageState = `${messages.length}:${messages.at(-1)?.status ?? ""}`;
+  // Défile en bas à chaque nouveau message ou indicateur de saisie.
+  const lastMessageState = `${messages.length}:${messages.at(-1)?.status ?? ""}:${typingUsers.length}`;
   useEffect(() => {
     const chat = chatRef.current;
     if (!chat) return;
     chat.scrollTo({ top: chat.scrollHeight, behavior: "smooth" });
   }, [lastMessageState, socketError]);
+
+  const stopTypingNow = useCallback(() => {
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = null;
+    }
+    if (isTypingRef.current && typeof stopTyping === "function") {
+      stopTyping(eventId);
+      isTypingRef.current = false;
+    }
+  }, [eventId]);
+
+  const handleInputChange = (value: string) => {
+    setMessage(value);
+
+    // Ajustement automatique de la hauteur du textarea (1 à 5 lignes)
+    const el = textareaRef.current;
+    if (el) {
+      el.style.height = "auto";
+      el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+    }
+
+    if (!canChat) return;
+
+    if (value.trim()) {
+      if (!isTypingRef.current && typeof startTyping === "function") {
+        startTyping(eventId);
+        isTypingRef.current = true;
+      }
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = setTimeout(() => {
+        stopTypingNow();
+      }, 2500);
+    } else {
+      stopTypingNow();
+    }
+  };
 
   // Envoi d'un message déjà affiché (nouveau ou renvoi après échec).
   const deliver = useCallback(
@@ -248,7 +425,8 @@ export default function MessageClient({
       const content = message.trim();
       if (!content || !canChat) return;
 
-      // Affichage immédiat, confirmé ensuite par le serveur.
+      stopTypingNow();
+
       const clientId = newClientId();
       setMessages((currentMessages) => [
         ...currentMessages,
@@ -265,10 +443,25 @@ export default function MessageClient({
       ]);
       setMessage("");
       setSocketError("");
+      if (textareaRef.current) {
+        textareaRef.current.style.height = "auto";
+      }
       deliver(clientId, content);
     },
-    [canChat, currentUser, currentUserId, deliver, message],
+    [canChat, currentUser, currentUserId, deliver, message, stopTypingNow],
   );
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      typeof window !== "undefined" &&
+      window.matchMedia("(hover: hover)").matches
+    ) {
+      event.preventDefault();
+      formRef.current?.requestSubmit();
+    }
+  };
 
   const handleRetry = (failedMessage: ChatMessage) => {
     if (!failedMessage.clientId) return;
@@ -283,76 +476,192 @@ export default function MessageClient({
     deliver(failedMessage.clientId, failedMessage.text);
   };
 
-  const formatTime = (date: string) => {
-    const parsedDate = new Date(date);
-    if (Number.isNaN(parsedDate.getTime())) return "";
-
-    return parsedDate.toLocaleTimeString("fr-FR", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const typingSummary =
+    typingUsers.length === 1
+      ? `${typingUsers[0].userName} est en train d'écrire…`
+      : typingUsers.length > 1
+        ? `${typingUsers.length} personnes écrivent…`
+        : "";
 
   return (
     <section className={styles.container} aria-label="Conversation">
       <div ref={chatRef} className={styles.chatBox} aria-live="polite">
+        <p className={styles.chatNotice}>
+          <Lock size={12} aria-hidden="true" />
+          <span>
+            Chat réservé aux détenteurs de billets et à l&apos;organisateur.
+            Restez bienveillants.
+          </span>
+        </p>
+
         {canChat && messages.length === 0 && (
-          <p className={styles.noMessages}>Aucun message pour le moment.</p>
+          <div className={styles.noMessages}>
+            <p>Aucun message pour le moment.</p>
+            <span>Lancez la discussion avec les participants !</span>
+          </div>
         )}
 
         {canChat &&
-          messages.map((chatMessage) => (
-            <article
-              key={chatMessage.clientId || chatMessage.id}
-              className={`${styles.message} ${
-                chatMessage.isSystem
-                  ? styles.systemMessage
-                  : chatMessage.self
-                    ? styles.myMessage
-                    : styles.otherMessage
-              } ${chatMessage.status === "pending" ? styles.pending : ""} ${
-                chatMessage.status === "failed" ? styles.failed : ""
-              }`}
-            >
-              {!chatMessage.self && !chatMessage.isSystem && (
-                <div className={styles.senderInfo}>
-                  <span className={styles.senderName}>
-                    {[chatMessage.sender?.prenom, chatMessage.sender?.nom]
-                      .filter(Boolean)
-                      .join(" ") || "Participant"}
-                  </span>
-                  {String(chatMessage.sender?.id || chatMessage.senderId) ===
-                    String(organizerId) && (
-                    <span className={styles.creatorBadge}>Organisateur</span>
-                  )}
-                </div>
-              )}
+          messages.map((chatMessage, index) => {
+            const prevMessage = index > 0 ? messages[index - 1] : null;
+            const currentDayKey = getDayKey(chatMessage.createdAt);
+            const prevDayKey = prevMessage
+              ? getDayKey(prevMessage.createdAt)
+              : "";
+            const showDateSep =
+              Boolean(currentDayKey) && currentDayKey !== prevDayKey;
 
-              <p className={styles.text}>{chatMessage.text}</p>
+            const currentSenderKey = String(
+              chatMessage.sender?.id ?? chatMessage.senderId ?? "",
+            );
+            const prevSenderKey = prevMessage
+              ? String(prevMessage.sender?.id ?? prevMessage.senderId ?? "")
+              : "";
+            const isGrouped =
+              !showDateSep &&
+              !chatMessage.isSystem &&
+              !prevMessage?.isSystem &&
+              Boolean(currentSenderKey) &&
+              currentSenderKey === prevSenderKey;
 
-              {!chatMessage.isSystem && chatMessage.status === "failed" ? (
-                <button
-                  type="button"
-                  className={styles.retryButton}
-                  onClick={() => handleRetry(chatMessage)}
-                >
-                  <RotateCcw size={13} aria-hidden="true" />
-                  Non envoyé · Réessayer
-                </button>
-              ) : (
-                !chatMessage.isSystem && (
-                  <time
-                    className={styles.date}
-                    dateTime={chatMessage.createdAt}
+            const isOrganizer =
+              !chatMessage.isSystem &&
+              String(chatMessage.sender?.id || chatMessage.senderId) ===
+                String(organizerId);
+
+            return (
+              <Fragment key={chatMessage.clientId || chatMessage.id}>
+                {showDateSep && (
+                  <div className={styles.daySeparator} role="separator">
+                    <span className={styles.dayLine} />
+                    <span className={styles.dayLabel}>
+                      {formatDayLabel(chatMessage.createdAt)}
+                    </span>
+                    <span className={styles.dayLine} />
+                  </div>
+                )}
+
+                {chatMessage.isSystem ? (
+                  <article className={styles.systemMessage}>
+                    <p className={styles.text}>{chatMessage.text}</p>
+                  </article>
+                ) : chatMessage.self ? (
+                  <article
+                    className={`${styles.messageRow} ${styles.rowSelf} ${
+                      isGrouped ? styles.grouped : ""
+                    } ${chatMessage.status === "pending" ? styles.pending : ""} ${
+                      chatMessage.status === "failed" ? styles.failed : ""
+                    }`}
                   >
-                    {chatMessage.status === "pending"
-                      ? "Envoi…"
-                      : formatTime(chatMessage.createdAt)}
-                  </time>
-                )
-              )}
-            </article>
-          ))}
+                    <div className={styles.bubbleWrap}>
+                      <div className={`${styles.bubble} ${styles.myBubble}`}>
+                        <p className={styles.text}>{chatMessage.text}</p>
+                      </div>
+                      {chatMessage.status === "failed" ? (
+                        <button
+                          type="button"
+                          className={styles.retryButton}
+                          onClick={() => handleRetry(chatMessage)}
+                        >
+                          <RotateCcw size={13} aria-hidden="true" />
+                          Non envoyé · Réessayer
+                        </button>
+                      ) : (
+                        <div className={styles.metaRowSelf}>
+                          <time
+                            className={styles.date}
+                            dateTime={chatMessage.createdAt}
+                          >
+                            {chatMessage.status === "pending"
+                              ? "Envoi…"
+                              : formatTime(chatMessage.createdAt)}
+                          </time>
+                          {chatMessage.status !== "pending" && (
+                            <CheckCheck
+                              size={13}
+                              className={styles.sentCheck}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                ) : (
+                  <article
+                    className={`${styles.messageRow} ${styles.rowOther} ${
+                      isGrouped ? styles.grouped : ""
+                    }`}
+                  >
+                    <div className={styles.avatarSlot}>
+                      {!isGrouped &&
+                        (chatMessage.sender?.photo ? (
+                          <Image
+                            src={chatMessage.sender.photo}
+                            alt=""
+                            width={32}
+                            height={32}
+                            className={styles.avatarImg}
+                          />
+                        ) : (
+                          <span
+                            className={`${styles.avatarFallback} ${
+                              isOrganizer ? styles.avatarOrganizer : ""
+                            }`}
+                          >
+                            {getSenderInitials(chatMessage.sender)}
+                          </span>
+                        ))}
+                    </div>
+
+                    <div className={styles.bubbleWrap}>
+                      {!isGrouped && (
+                        <div className={styles.senderInfo}>
+                          <span className={styles.senderName}>
+                            {getSenderDisplayName(chatMessage.sender)}
+                          </span>
+                          {isOrganizer && (
+                            <span className={styles.creatorBadge}>
+                              <BadgeCheck size={12} aria-hidden="true" />
+                              Organisateur
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      <div
+                        className={`${styles.bubble} ${
+                          isOrganizer
+                            ? styles.organizerBubble
+                            : styles.otherBubble
+                        }`}
+                      >
+                        <p className={styles.text}>{chatMessage.text}</p>
+                      </div>
+
+                      <time
+                        className={styles.date}
+                        dateTime={chatMessage.createdAt}
+                      >
+                        {formatTime(chatMessage.createdAt)}
+                      </time>
+                    </div>
+                  </article>
+                )}
+              </Fragment>
+            );
+          })}
+
+        {typingUsers.length > 0 && (
+          <div className={styles.typingRow} aria-label={typingSummary}>
+            <div className={styles.typingBubble}>
+              <span className={styles.typingDot} />
+              <span className={styles.typingDot} />
+              <span className={styles.typingDot} />
+            </div>
+            <span className={styles.typingLabel}>{typingSummary}</span>
+          </div>
+        )}
       </div>
 
       <div className={styles.inputBox}>
@@ -362,31 +671,42 @@ export default function MessageClient({
           </p>
         )}
         {canChat ? (
-          <form onSubmit={handleSendMessage}>
-            <input
+          <form
+            ref={formRef}
+            onSubmit={handleSendMessage}
+            className={styles.composerForm}
+          >
+            <textarea
+              ref={textareaRef}
+              rows={1}
               value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              placeholder="Écrivez votre message..."
+              onChange={(event) => handleInputChange(event.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Écrire un message…"
               aria-label="Votre message"
               autoComplete="off"
               maxLength={2000}
+              className={styles.composerTextarea}
             />
-            <span className={styles.characterCount} aria-live="polite">
-              {message.length}/2000
-            </span>
+            {message.length > 1600 && (
+              <span className={styles.characterCount} aria-live="polite">
+                {message.length}/2000
+              </span>
+            )}
             <button
               type="submit"
               disabled={!message.trim()}
               aria-label="Envoyer le message"
               title="Envoyer"
+              className={styles.sendButton}
             >
-              <span className={styles.buttonText}>Envoyer</span>
-              <Send className={styles.buttonIcon} aria-hidden="true" />
+              <SendHorizontal size={18} aria-hidden="true" />
             </button>
           </form>
         ) : (
           <p className={styles.accessMessage}>
-            Vous devez participer à cet événement pour envoyer des messages.
+            Vous devez détenir un billet pour cet événement afin de participer à
+            la discussion.
           </p>
         )}
       </div>

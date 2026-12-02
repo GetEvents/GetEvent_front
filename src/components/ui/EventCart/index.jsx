@@ -10,10 +10,11 @@ import {
   Clock,
   Eye,
   MapPin,
-  Video,
   Pencil,
+  Plus,
   Trash2,
   User,
+  Video,
 } from "lucide-react";
 import { useDeleteEvent, useJoinEvent } from "@/hooks/useEvents";
 import { useTicketsByUser } from "@/hooks/useParticipants";
@@ -21,6 +22,7 @@ import { useNotification } from "@/components/Notification/NotificationProvider"
 import { usePaymentCheckout } from "@/hooks/usePaymentCheckout";
 import DelectModal from "../../DelectModal";
 import TicketPurchaseModal from "../TicketPurchaseModal";
+import FavoriteButton from "../FavoriteButton";
 import styles from "./style.module.scss";
 import { getEventLocationLabel } from "@/lib/event-location";
 
@@ -134,13 +136,17 @@ export default function EventCard({
   // intégré). Après paiement, le navigateur part vers le retour backend.
   const { startPayment, paymentModal } = usePaymentCheckout();
 
-  const handleConfirmPurchase = (quantity) => {
+  const handleConfirmPurchase = (quantity, order = {}) => {
     if (!purchaseModalEvent) return;
 
     const event = purchaseModalEvent;
     setJoiningEventId(event.id);
     joinEventMutation.mutate(
-      { eventId: event.id, quantity },
+      {
+        eventId: event.id,
+        quantity,
+        order: { items: order.items, attendees: order.attendees },
+      },
       {
         onSuccess: (result) => {
           setJoiningEventId(null);
@@ -159,7 +165,10 @@ export default function EventCard({
             startPayment(result, {
               title: event.title,
               quantity,
-              unitPrice: event.paymentPrice,
+              unitPrice:
+                typeof order.total === "number" && quantity > 0
+                  ? order.total / quantity
+                  : event.paymentPrice,
               currency: event.currency,
             });
             return;
@@ -236,9 +245,10 @@ export default function EventCard({
     ) {
       return "Gratuit";
     }
-    return `${Number(event.paymentPrice).toLocaleString("fr-FR")} ${
-      event.currency || "XOF"
-    }`;
+    // Plusieurs types de billets : le prix affiché est le moins cher.
+    return `${event.hasTicketTypes ? "Dès " : ""}${Number(
+      event.paymentPrice,
+    ).toLocaleString("fr-FR")} ${event.currency || "XOF"}`;
   };
 
   const openDeleteModal = (event) => {
@@ -334,6 +344,13 @@ export default function EventCard({
                       fetchPriority={index === 0 ? "high" : "auto"}
                     />
                   )}
+
+                  <span className={styles.favoriteSlot}>
+                    <FavoriteButton
+                      eventId={event.id}
+                      eventTitle={event.title}
+                    />
+                  </span>
 
                   {/* Badge Catégorie flottant */}
                   <span className={styles.badgeCategory}>
@@ -456,7 +473,7 @@ export default function EventCard({
                       aria-label="Vous êtes déjà inscrit. Cliquez pour réserver des places supplémentaires."
                     >
                       <Check size={15} aria-hidden="true" />
-                      <span>Inscrit • + Places</span>
+                      <span>Inscrit, ajouter des places</span>
                     </button>
                   ) : (
                     <button
@@ -506,7 +523,13 @@ export default function EventCard({
           })}
         </div>
       ) : (
-        <section id="page_404" className={styles.erreur}>
+        <section
+          className={`${styles.emptyState} ${styles.erreur}`}
+          aria-label="Aucun événement"
+        >
+          <div className={styles.emptyIcon}>
+            <CalendarDays size={28} strokeWidth={1.8} aria-hidden="true" />
+          </div>
           <p>
             {emptyMessage || (
               <>
@@ -517,6 +540,10 @@ export default function EventCard({
               </>
             )}
           </p>
+          <Link href="/events/new" className={styles.emptyBtn}>
+            <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
+            <span>Créer un événement</span>
+          </Link>
         </section>
       )}
 

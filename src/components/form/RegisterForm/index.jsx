@@ -514,7 +514,7 @@ const Register = ({ id }) => {
                       onClick={nextStep}
                       className={style.nextButton || style.submitButton}
                     >
-                      Suivant →
+                      Suivant
                     </button>
                   </div>
                 ) : (

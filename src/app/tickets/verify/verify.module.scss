@@ -1,0 +1,168 @@
+@use "../../../styles/design" as ds;
+
+// Vérification d'un billet : formulaire et résultat.
+
+// Page publique : l'en-tête laisse la place à la barre de navigation fixe
+// des visiteurs (même retrait que les pages légales).
+.page > header {
+  padding-top: 7rem;
+}
+
+.form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 40rem;
+}
+
+.label {
+  @include ds.label(var(--ge-ink));
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.input {
+  flex: 1 1 14rem;
+  min-height: 3rem;
+  padding: 0 1rem;
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-control);
+  background: var(--ge-paper-raised);
+  color: var(--ge-ink);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--ge-ink);
+  }
+}
+
+.submit {
+  @include ds.button(primary, md);
+  gap: 0.4rem;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.result {
+  display: grid;
+  gap: 0.875rem;
+  max-width: 40rem;
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-panel);
+  background: var(--ge-paper-raised);
+}
+
+.resultError {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-color: rgba(239, 68, 68, 0.35);
+  color: var(--app-color-danger-dark, #dc2626);
+
+  p {
+    margin: 0;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.resultHeader {
+  display: flex;
+  gap: 0.75rem;
+
+  > svg {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    color: var(--ge-blue);
+  }
+}
+
+.resultKind {
+  @include ds.label(var(--ge-ink-muted));
+  margin: 0;
+  font-family: var(--font-geist-mono), monospace;
+}
+
+.resultTitle {
+  margin: 0.2rem 0;
+  font-size: 1.25rem;
+}
+
+.resultMeta {
+  margin: 0;
+  color: var(--ge-ink-muted);
+  font-size: 0.9rem;
+}
+
+.warning {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: var(--ge-radius-control);
+  background: rgba(245, 158, 11, 0.08);
+  font-size: 0.9rem;
+}
+
+.tickets {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticket {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-card);
+  font-size: 0.9rem;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--app-radius-pill);
+  font-weight: 800;
+  font-size: 0.78rem;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.valid {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--app-color-success-dark, #059669);
+}
+
+.used {
+  background: rgba(100, 116, 139, 0.14);
+  color: var(--app-color-text-secondary, #475569);
+}
+
+.cancelled {
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--app-color-danger-dark, #dc2626);
+}

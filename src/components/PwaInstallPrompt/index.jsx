@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import styles from "./PwaInstallPrompt.module.scss";
 import Image from "next/image";
 
@@ -34,6 +35,7 @@ function wasRecentlyDismissed() {
 }
 
 export default function PwaInstallPrompt() {
+  const pathname = usePathname();
   const [installPrompt, setInstallPrompt] = useState(null);
   const [visible, setVisible] = useState(false);
   const [isIos, setIsIos] = useState(false);
@@ -88,7 +90,7 @@ export default function PwaInstallPrompt() {
     setVisible(false);
   };
 
-  if (!visible) return null;
+  if (!visible || pathname?.startsWith("/messages")) return null;
 
   return (
     <section

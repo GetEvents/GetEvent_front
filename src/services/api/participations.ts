@@ -14,10 +14,19 @@ export const participations = {
    * S'inscrire à un événement
    * @param {number} eventId
    */
-  create: async ({ eventId, quantity = 1, token }: EventTokenParam) => {
+  create: async ({
+    eventId,
+    quantity = 1,
+    token,
+    items,
+    attendees,
+  }: EventTokenParam) => {
     const body = {
       eventId: eventId,
       quantity: quantity,
+      // Types de billets choisis et noms des participants (facultatifs).
+      ...(items?.length ? { items } : {}),
+      ...(attendees?.length ? { attendees } : {}),
     };
 
     return apiRequest("POST", "/participations/", {

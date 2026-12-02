@@ -18,7 +18,7 @@ import {
   joinEvent,
   leaveEvent,
 } from "@/actions/event";
-import type { Event, EventFilters } from "@/actions/types/event";
+import type { Event, EventFilters, TicketOrder } from "@/actions/types/event";
 import { participantKeys } from "@/hooks/useParticipants";
 
 export const eventKeys = {
@@ -77,9 +77,20 @@ export const eventMutations = {
     }),
   join: () =>
     mutationOptions({
-      mutationFn: (param: number | { eventId: number; quantity?: number }) => {
+      mutationFn: (
+        param:
+          | number
+          | {
+              eventId: number;
+              quantity?: number;
+              order?: Pick<TicketOrder, "items" | "attendees">;
+            },
+      ) => {
         if (typeof param === "number") return joinEvent(param, 1);
-        return joinEvent(param.eventId, param.quantity ?? 1);
+        // Choix de billets transmis seulement s'il y en a (types, noms).
+        return param.order
+          ? joinEvent(param.eventId, param.quantity ?? 1, param.order)
+          : joinEvent(param.eventId, param.quantity ?? 1);
       },
     }),
   leave: () =>

@@ -24,6 +24,16 @@ export type ParticipationTicket = {
   qrCode: string;
   status?: TicketStatus;
   validatedAt?: string | null;
+  number?: string | null;
+  holderName?: string | null;
+  typeName?: string | null;
+  orderNumber?: string | null;
+  providerTransactionId?: number | string | null;
+  transactionAmount?: number | null;
+  transactionCurrency?: string | null;
+  transactionProvider?: string | null;
+  transactionDate?: string | null;
+  pdfUrl?: string | null;
 };
 
 export type ParticipationTicketRecord = Partial<EventTicket> & {

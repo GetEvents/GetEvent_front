@@ -167,7 +167,7 @@
   display: flex;
   gap: 0.55rem;
   padding: 0.75rem 0.9rem;
-  border-left: 3px solid var(--app-color-success, #10b981);
+  border: 1px solid rgba(16, 185, 129, 0.3);
   border-radius: var(--ge-radius-control);
   background: rgba(16, 185, 129, 0.08);
   color: #065f46;
@@ -384,4 +384,104 @@
   .modal {
     animation: none;
   }
+}
+
+// --- Types de billets (Standard, VIP…) -----------------------------------
+.typeList {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+
+.typeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-card);
+  background: var(--ge-paper-raised);
+
+  &.typeRowActive {
+    border-color: var(--ge-ink);
+  }
+
+  &.typeRowSoldOut {
+    opacity: 0.55;
+  }
+}
+
+.typeInfo {
+  min-width: 0;
+}
+
+.typeName {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.typeDescription {
+  margin-top: 0.15rem;
+  color: var(--ge-ink-muted);
+  font-size: 0.8rem;
+}
+
+.typePrice {
+  margin-top: 0.25rem;
+  color: var(--ge-blue);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.typeStock {
+  @include ds.label(var(--app-color-warning, #f59e0b));
+  margin-top: 0.2rem;
+}
+
+.typeCounter {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+
+  .counterBtn {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+.typeCount {
+  min-width: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+// --- Billets nominatifs -----------------------------------------------------
+.attendeesSection {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.attendeeInput {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-control);
+  background: var(--ge-paper-raised);
+  color: var(--ge-ink);
+  font: inherit;
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--ge-ink);
+  }
+}
+
+.loadingTypes {
+  margin-top: 0.75rem;
+  color: var(--ge-ink-muted);
+  font-size: 0.875rem;
 }

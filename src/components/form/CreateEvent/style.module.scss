@@ -918,3 +918,478 @@
 .recapLink {
   overflow-wrap: anywhere;
 }
+
+// ---- Types de billets compacts sur une ligne ---------------------------------
+
+.ticketTypesCompact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.ticketTypesHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.addInlineBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ge-blue, #0284c7);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(0, 168, 255, 0.1);
+  }
+}
+
+.ticketRowsList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ticketInlineRow {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 3.2fr) minmax(0, 2.4fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+
+    > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.ticketInlineInput {
+  width: 100%;
+  height: 2.55rem;
+  min-width: 0;
+  padding: 0 0.75rem;
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-control);
+  background: var(--ge-paper-raised);
+  color: var(--ge-ink);
+  font-size: 0.88rem;
+  outline: none;
+
+  &:focus {
+    border-color: var(--ge-ink);
+  }
+}
+
+.priceInputGroup {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-control);
+  background: var(--ge-paper-raised);
+  overflow: hidden;
+
+  &:focus-within {
+    border-color: var(--ge-ink);
+  }
+
+  .ticketInlineInput {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding-right: 0.4rem;
+  }
+}
+
+.priceSuffix {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.55rem;
+  border-left: 1px solid var(--ge-line);
+  background: var(--ge-paper);
+  color: var(--ge-ink-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ticketTrashBtn {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.55rem;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: var(--ge-radius-control);
+  background: rgba(239, 68, 68, 0.08);
+  color: #dc2626;
+  cursor: pointer;
+  transition: background 140ms ease;
+
+  &:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.18);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+.ticketRowsSummary {
+  margin: 0.1rem 0 0;
+  font-size: 0.78rem;
+  color: var(--ge-ink-muted);
+
+  strong {
+    color: var(--ge-ink);
+  }
+}
+
+.miniField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ge-ink-muted);
+  }
+
+  input {
+    width: 100%;
+    height: 2.6rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--ge-line);
+    border-radius: var(--ge-radius-control);
+    background: var(--ge-paper-raised);
+    color: var(--ge-ink);
+    font-size: 0.88rem;
+    outline: none;
+
+    &:focus {
+      border-color: var(--ge-ink);
+    }
+  }
+}
+
+.miniFieldFull {
+  grid-column: 1 / -1;
+}
+
+.addRowBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  align-self: flex-start;
+  min-height: 2.5rem;
+  padding: 0.45rem 1rem;
+  border: 1px dashed var(--ge-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ge-ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
+
+  &:hover {
+    border-color: var(--ge-ink);
+    background: var(--ge-paper);
+  }
+}
+
+.removeRowBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(239, 68, 68, 0.18);
+  }
+}
+
+// ---- Galerie photos supplémentaire -------------------------------------------
+
+.gallerySection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.galleryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+
+  @media (max-width: 520px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.galleryItem {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--ge-radius-control);
+  overflow: hidden;
+  border: 1px solid var(--ge-line);
+  background: var(--ge-paper);
+}
+
+.galleryThumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.galleryRemoveBtn {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(11, 13, 18, 0.8);
+  color: #ffffff;
+  cursor: pointer;
+
+  &:hover {
+    background: #dc2626;
+  }
+}
+
+.galleryAddTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  aspect-ratio: 4 / 3;
+  border: 1.5px dashed var(--ge-line);
+  border-radius: var(--ge-radius-control);
+  background: var(--ge-paper);
+  color: var(--ge-ink-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    color 150ms ease;
+
+  &:hover {
+    border-color: var(--ge-ink);
+    color: var(--ge-ink);
+  }
+}
+
+// ---- Capacité & Programme horaire --------------------------------------------
+
+.capacityHelper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--ge-radius-control);
+  background: rgba(0, 168, 255, 0.1);
+  border: 1px solid rgba(0, 168, 255, 0.28);
+  font-size: 0.82rem;
+  color: var(--ge-ink);
+}
+
+.alignCapacityBtn {
+  padding: 0.3rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ge-night);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.programEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.programEmpty {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px dashed var(--ge-line);
+  border-radius: var(--ge-radius-control);
+  color: var(--ge-ink-muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.programList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.programRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.9rem;
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-card);
+  background: var(--ge-paper);
+}
+
+.programRowGrid {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 0.65rem;
+
+  @media (max-width: 520px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.removeIconBtn {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  margin-top: 1.25rem;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 0.6rem;
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(239, 68, 68, 0.18);
+  }
+}
+
+// ---- Récapitulatif enrichi (Étape 3) -----------------------------------------
+
+.recapGalleryRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.recapGalleryThumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 0.5rem;
+  object-fit: cover;
+  display: block;
+}
+
+.recapPanelWide {
+  @media (min-width: 820px) {
+    grid-column: 1 / -1;
+  }
+}
+
+.recapTypesWrap {
+  display: block !important;
+  width: 100%;
+}
+
+.recapTypesList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.55rem;
+    background: var(--ge-paper-raised);
+    border: 1px solid var(--ge-line);
+    font-size: 0.84rem;
+  }
+
+  span {
+    color: var(--ge-ink-muted);
+    font-weight: 600;
+  }
+}
+
+.recapProgramList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.6rem;
+    background: var(--ge-paper-raised);
+    border: 1px solid var(--ge-line);
+  }
+
+  strong {
+    display: block;
+    font-size: 0.88rem;
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+    color: var(--ge-ink-muted);
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+}
+
+.recapProgramTime {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--ge-night);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}

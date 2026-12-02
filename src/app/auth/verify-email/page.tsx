@@ -62,7 +62,13 @@ function EmailVerifyContent() {
           type="button"
           disabled={false}
           label={error ? "Retour à l'inscription" : "Voir les événements"}
-          onClick={() => router.push(error ? "/auth/register" : "/events")}
+          onClick={() => {
+            if (error) {
+              router.push("/auth/register");
+            } else {
+              window.location.href = "/events";
+            }
+          }}
           className={styles.loginButton}
         />
       </section>

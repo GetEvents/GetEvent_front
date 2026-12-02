@@ -12,45 +12,57 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowUpRight,
+  BadgeCheck,
   CalendarDays,
+  CalendarPlus,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock3,
+  FileDown,
   Layers,
   MapPin,
-  Video,
   QrCode,
+  ScanLine,
+  User as UserIcon,
+  Video,
   X,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import type { ParticipationTicket } from "@/actions/types/participation";
 import styles from "./style.module.scss";
 import { getEventLocationLabel } from "@/lib/event-location";
+import { getCalendarUrl } from "@/lib/calendar";
 
 interface TicketProps {
   ticket?: ParticipationTicket;
   tickets?: ParticipationTicket[];
   /** Événement terminé : carte atténuée, mention « Terminé ». */
   isPast?: boolean;
+  /** Incrémenter pour ouvrir la modale QR depuis l'extérieur (ex. bandeau prochain événement). */
+  openRequestKey?: number;
 }
 
 const emptySubscribe = () => () => {};
 
+/** Numéro du billet (GE-XXXX-XXXX), sinon l'ancien identifiant #0042. */
+const ticketReference = (t: ParticipationTicket) =>
+  t.number || `#${String(t.id).padStart(4, "0")}`;
+
 export function TicketSkeleton() {
   return (
     <div className={`${styles.ticket} ${styles.skeleton}`} aria-hidden="true">
-      <div className={styles.skeleton_image} />
-      <div className={styles.skeleton_body}>
+      <div className={styles.skeleton_card}>
+        <div className={styles.skeleton_image} />
         <div className={styles.skeleton_main}>
           <span className={styles.skeleton_category} />
           <span className={styles.skeleton_title} />
           <span className={styles.skeleton_line} />
           <span className={styles.skeleton_line_short} />
-          <span className={styles.skeleton_button} />
         </div>
-        <div className={styles.skeleton_stub} />
+        <div className={styles.skeleton_stub}>
+          <span className={styles.skeleton_qr} />
+          <span className={styles.skeleton_ref} />
+        </div>
       </div>
     </div>
   );
@@ -79,9 +91,48 @@ const formatTime = (value?: string | null) => {
   }).format(date);
 };
 
-export default function Ticket({ ticket, tickets, isPast }: TicketProps) {
+const getDayMonth = (value?: string | null) => {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return {
+    day: new Intl.DateTimeFormat("fr-FR", { day: "2-digit" }).format(date),
+    month: new Intl.DateTimeFormat("fr-FR", { month: "short" })
+      .format(date)
+      .replace(".", "")
+      .toUpperCase(),
+  };
+};
+
+const getDaysUntil = (value?: string | null, nowMs?: number): number | null => {
+  if (!value || !nowMs) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const now = new Date(nowMs);
+  const startToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  ).getTime();
+  const startEvent = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  ).getTime();
+  return Math.round((startEvent - startToday) / 86_400_000);
+};
+
+export default function Ticket({
+  ticket,
+  tickets,
+  isPast,
+  openRequestKey,
+}: TicketProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [prevOpenKey, setPrevOpenKey] = useState(openRequestKey);
+  const [nowMs] = useState(() => Date.now());
+
   const isMounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -94,8 +145,19 @@ export default function Ticket({ ticket, tickets, isPast }: TicketProps) {
     return [];
   }, [ticket, tickets]);
 
+  if (openRequestKey && openRequestKey !== prevOpenKey) {
+    setPrevOpenKey(openRequestKey);
+    const firstPendingIndex = ticketList.findIndex(
+      (t) => t.status?.toUpperCase() !== "USED",
+    );
+    setCurrentIndex(firstPendingIndex >= 0 ? firstPendingIndex : 0);
+    setIsModalOpen(true);
+  }
+
   const totalTickets = ticketList.length;
   const currentTicket = ticketList[currentIndex] || ticketList[0];
+  const primaryTicket =
+    ticketList.find((t) => t.status?.toUpperCase() !== "USED") || ticketList[0];
   const event = currentTicket?.event;
 
   const validatedCount = useMemo(
@@ -152,13 +214,30 @@ export default function Ticket({ ticket, tickets, isPast }: TicketProps) {
   }
 
   const handleOpenModal = () => {
-    // Si certains billets ne sont pas encore validés, ouvrir directement sur le premier à scanner
     const firstPendingIndex = ticketList.findIndex(
       (t) => t.status?.toUpperCase() !== "USED",
     );
     setCurrentIndex(firstPendingIndex >= 0 ? firstPendingIndex : 0);
     setIsModalOpen(true);
   };
+
+  const dayMonth = getDayMonth(event.startDate);
+  const daysUntil = getDaysUntil(event.startDate, nowMs);
+  const countdownText =
+    !isPast &&
+    !allValidated &&
+    daysUntil !== null &&
+    daysUntil >= 0 &&
+    daysUntil <= 14
+      ? daysUntil === 0
+        ? "Aujourd'hui"
+        : daysUntil === 1
+          ? "Demain"
+          : `Dans ${daysUntil} jours`
+      : null;
+
+  const ticketTypeLabel =
+    primaryTicket?.typeName || event.category || "Standard";
 
   const modalContent = (
     <div
@@ -189,7 +268,6 @@ export default function Ticket({ ticket, tickets, isPast }: TicketProps) {
         </p>
         <h2 id={`ticket-title-${event.id}`}>{event.title}</h2>
 
-        {/* Badge d'état unique, épuré et raffiné */}
         <div className={styles.status_row}>
           {isCurrentValidated ? (
             <span className={styles.status_pill_used}>
@@ -205,7 +283,7 @@ export default function Ticket({ ticket, tickets, isPast }: TicketProps) {
               )}
               <span className={styles.pill_divider}>·</span>
               <span className={styles.pill_ref}>
-                #{String(currentTicket.id).padStart(4, "0")}
+                {ticketReference(currentTicket)}
               </span>
             </span>
           ) : (
@@ -221,13 +299,12 @@ export default function Ticket({ ticket, tickets, isPast }: TicketProps) {
               )}
               <span className={styles.pill_divider}>·</span>
               <span className={styles.pill_ref}>
-                #{String(currentTicket.id).padStart(4, "0")}
+                {ticketReference(currentTicket)}
               </span>
             </span>
           )}
         </div>
 
-        {/* Carousel de cartes */}
         <div
           className={styles.carousel_wrapper}
           onTouchStart={handleTouchStart}
@@ -264,7 +341,7 @@ export default function Ticket({ ticket, tickets, isPast }: TicketProps) {
             )}
             {totalTickets === 1 && (
               <p className={styles.single_ref}>
-                #{String(currentTicket.id).padStart(4, "0")}
+                {ticketReference(currentTicket)}
               </p>
             )}
           </div>
@@ -281,7 +358,6 @@ export default function Ticket({ ticket, tickets, isPast }: TicketProps) {
           )}
         </div>
 
-        {/* Indicateurs de pagination */}
         {totalTickets > 1 && (
           <div
             className={styles.pagination_dots}
@@ -307,7 +383,6 @@ export default function Ticket({ ticket, tickets, isPast }: TicketProps) {
           </div>
         )}
 
-        {/* Bouton d'action rapide pour passer à la carte suivante */}
         {totalTickets > 1 && (
           <button
             type="button"
@@ -342,6 +417,49 @@ export default function Ticket({ ticket, tickets, isPast }: TicketProps) {
               : "Entrée enregistrée pour ce billet"
             : "Présentez ce QR code à l’entrée de l’événement."}
         </p>
+
+        {(currentTicket.typeName ||
+          currentTicket.holderName ||
+          currentTicket.orderNumber) && (
+          <dl className={styles.ticket_meta}>
+            {currentTicket.typeName && (
+              <div>
+                <dt>Billet</dt>
+                <dd>{currentTicket.typeName}</dd>
+              </div>
+            )}
+            {currentTicket.holderName && (
+              <div>
+                <dt>Titulaire</dt>
+                <dd>{currentTicket.holderName}</dd>
+              </div>
+            )}
+            {currentTicket.orderNumber && (
+              <div>
+                <dt>Commande</dt>
+                <dd>{currentTicket.orderNumber}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+
+        <div className={styles.ticket_actions}>
+          {currentTicket.pdfUrl && (
+            <a
+              href={currentTicket.pdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.ticket_action}
+            >
+              <FileDown aria-hidden="true" />
+              Billet PDF
+            </a>
+          )}
+          <a href={getCalendarUrl(event.id)} className={styles.ticket_action}>
+            <CalendarPlus aria-hidden="true" />
+            Ajouter au calendrier
+          </a>
+        </div>
       </section>
     </div>
   );
@@ -355,119 +473,159 @@ export default function Ticket({ ticket, tickets, isPast }: TicketProps) {
           type="button"
           className={styles.ticket_open}
           onClick={handleOpenModal}
-          aria-label={`Afficher les QR codes pour ${event.title}`}
+          aria-label={`Afficher le billet ${ticketReference(primaryTicket)}, ${event.title}`}
         >
+          {/* 1. Affiche + pastille date + compte à rebours */}
           <span className={styles.ticket_image}>
             {event.image ? (
               <Image
                 src={event.image}
                 alt=""
                 fill
-                sizes="(max-width: 700px) 100vw, 420px"
+                sizes="(max-width: 640px) 100vw, 240px"
               />
             ) : (
-              // Pas d'affiche : visuel de repli aux couleurs du site.
               <span className={styles.image_fallback} aria-hidden="true">
                 {event.category || "GetEvent"}
               </span>
             )}
             <span className={styles.image_overlay} />
-            <span className={styles.ticket_label}>GETEVENT · PASS</span>
-            {isPast && !allValidated ? (
-              <span className={styles.past_badge}>
-                <span>Terminé</span>
+
+            {dayMonth && (
+              <span className={styles.date_badge} aria-hidden="true">
+                <span className={styles.date_day}>{dayMonth.day}</span>
+                <span className={styles.date_month}>{dayMonth.month}</span>
               </span>
-            ) : allValidated ? (
-              <span className={styles.validated_badge}>
-                <CheckCircle2 aria-hidden="true" />
-                <span>Déjà validé</span>
-              </span>
-            ) : validatedCount > 0 ? (
-              <span className={styles.partially_validated_badge}>
-                <CheckCircle2 aria-hidden="true" />
-                <span>
-                  {validatedCount}/{totalTickets} validés
-                </span>
-              </span>
-            ) : totalTickets > 1 ? (
-              <span className={styles.quantity_badge}>
-                <Layers aria-hidden="true" />
-                <span>{totalTickets} billets</span>
-              </span>
-            ) : null}
-            <span className={styles.qr_hint}>
-              <QrCode aria-hidden="true" />
-              {allValidated
-                ? "Voir le pass"
-                : totalTickets > 1
-                  ? "Scanner les billets"
-                  : "Voir le QR code"}
-            </span>
+            )}
+
+            {countdownText && (
+              <span className={styles.countdown_badge}>{countdownText}</span>
+            )}
           </span>
 
-          <span className={styles.ticket_body}>
-            <span className={styles.ticket_main}>
-              <span className={styles.category}>
-                {event.category || "Événement"}
-              </span>
-              <strong>{event.title}</strong>
-              <span className={styles.ticket_meta}>
-                <span>
-                  <CalendarDays aria-hidden="true" />
-                  {formatDate(event.startDate)}
-                </span>
-                <span>
-                  <Clock3 aria-hidden="true" />
-                  {formatTime(event.startTime)}
-                </span>
-                <span>
-                  {event.isOnline ? (
-                    <Video aria-hidden="true" />
-                  ) : (
-                    <MapPin aria-hidden="true" />
-                  )}
-                  {getEventLocationLabel(event)}
-                </span>
-              </span>
-            </span>
-            <span className={styles.ticket_stub} aria-hidden="true">
-              <QrCode />
+          {/* 2. Informations principales */}
+          <span className={styles.ticket_main}>
+            <span className={styles.ticket_badges}>
               {allValidated ? (
-                <div className={styles.stub_validated}>
-                  <CheckCircle2 aria-hidden="true" />
-                  <span className={styles.stub_val_text}>VALIDÉ</span>
-                </div>
+                <span className={`${styles.pill} ${styles.pill_used}`}>
+                  <ScanLine aria-hidden="true" />
+                  <span>Utilisé</span>
+                </span>
+              ) : isPast ? (
+                <span className={`${styles.pill} ${styles.pill_past}`}>
+                  <span>Terminé</span>
+                </span>
               ) : validatedCount > 0 ? (
-                <div className={styles.stub_multi}>
-                  <span className={styles.stub_qty}>
-                    {validatedCount}/{totalTickets}
+                <span className={`${styles.pill} ${styles.pill_partial}`}>
+                  <CheckCircle2 aria-hidden="true" />
+                  <span>
+                    {validatedCount}/{totalTickets} validés
                   </span>
-                  <span className={styles.stub_label}>
-                    validé{validatedCount > 1 ? "s" : ""}
-                  </span>
-                </div>
-              ) : totalTickets > 1 ? (
-                <div className={styles.stub_multi}>
-                  <span className={styles.stub_qty}>×{totalTickets}</span>
-                  <span className={styles.stub_label}>places</span>
-                </div>
+                </span>
               ) : (
-                <span>#{String(ticketList[0].id).padStart(4, "0")}</span>
+                <span className={`${styles.pill} ${styles.pill_valid}`}>
+                  <BadgeCheck aria-hidden="true" />
+                  <span>Valide</span>
+                </span>
+              )}
+
+              <span className={`${styles.pill} ${styles.pill_type}`}>
+                {ticketTypeLabel}
+              </span>
+
+              {totalTickets > 1 && (
+                <span className={`${styles.pill} ${styles.pill_qty}`}>
+                  <Layers aria-hidden="true" />
+                  <span>{totalTickets} places</span>
+                </span>
+              )}
+            </span>
+
+            <strong className={styles.event_title}>{event.title}</strong>
+
+            <span className={styles.ticket_meta}>
+              <span>
+                <CalendarDays aria-hidden="true" />
+                <span>
+                  {formatDate(event.startDate)} · {formatTime(event.startTime)}
+                </span>
+              </span>
+              <span>
+                {event.isOnline ? (
+                  <Video aria-hidden="true" />
+                ) : (
+                  <MapPin aria-hidden="true" />
+                )}
+                <span>{getEventLocationLabel(event)}</span>
+              </span>
+              {primaryTicket?.holderName && (
+                <span>
+                  <UserIcon aria-hidden="true" />
+                  <span>{primaryTicket.holderName}</span>
+                </span>
               )}
             </span>
           </span>
+
+          {/* 3. Ligne perforée + encoches découpées */}
+          <span className={styles.perforation} aria-hidden="true">
+            <span className={styles.notch_start} />
+            <span className={styles.notch_end} />
+          </span>
+
+          {/* 4. Talon QR code miniature + référence */}
+          <span className={styles.ticket_stub}>
+            <span
+              className={`${styles.mini_qr_box} ${
+                isPast || allValidated ? styles.mini_qr_dim : ""
+              }`}
+            >
+              {primaryTicket?.qrCode ? (
+                <QRCodeSVG
+                  value={primaryTicket.qrCode}
+                  size={74}
+                  level="M"
+                  marginSize={1}
+                  aria-hidden="true"
+                />
+              ) : (
+                <QrCode size={36} className={styles.mini_qr_fallback} />
+              )}
+              {allValidated && (
+                <span className={styles.scanned_stamp}>Scanné</span>
+              )}
+            </span>
+
+            <span className={styles.stub_info}>
+              <span className={styles.stub_ref}>
+                {ticketReference(primaryTicket)}
+              </span>
+              {totalTickets > 1 && (
+                <span className={styles.stub_count}>
+                  {totalTickets} billets inclus
+                </span>
+              )}
+              <span className={styles.stub_cta}>
+                <span>{isPast ? "Détails" : "Afficher"}</span>
+              </span>
+            </span>
+          </span>
         </button>
+
         <div className={styles.ticket_links}>
           <Link href={`/events/${event.id}`} className={styles.event_link}>
             Voir l&apos;événement
-            <ArrowUpRight aria-hidden="true" />
           </Link>
+          <a href={getCalendarUrl(event.id)} className={styles.event_link}>
+            <CalendarPlus aria-hidden="true" />
+            Calendrier
+          </a>
           {event.isOnline && event.onlineUrl && !isPast && (
             <a
               href={event.onlineUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={styles.event_link}
+              className={`${styles.event_link} ${styles.event_link_online}`}
             >
               Rejoindre en ligne
               <Video aria-hidden="true" />

@@ -4,14 +4,16 @@ import React, { Suspense } from "react";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { setTokenInCookie } from "@/actions/auth/authActions";
+import { getUser, setTokenInCookie } from "@/actions/auth/authActions";
 import ButtonComponent from "@/components/ui/button/button";
 import Loading from "@/components/ui/Loading";
+import { useAuth } from "@/hooks/useAuth";
 import styles from "./style.module.scss";
 
 function CallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { setUser } = useAuth();
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
@@ -50,11 +52,15 @@ function CallbackContent() {
           return;
         }
 
-        // Sauvegarder le token
+        // Sauvegarder le token puis hydrater le profil utilisateur avant redirection
         await setTokenInCookie(token, refreshToken);
+        const profileResponse = await getUser();
+        if (profileResponse?.user) {
+          setUser(profileResponse.user);
+        }
 
-        // Rediriger vers les événements
-        router.push("/events");
+        // Rechargement propre pour vider le cache routeur et synchroniser le layout serveur
+        window.location.replace("/events");
       } catch {
         setError("Une erreur est survenue lors du traitement du callback");
         setIsLoading(false);
@@ -62,7 +68,7 @@ function CallbackContent() {
     };
 
     handleCallback();
-  }, [searchParams, router]);
+  }, [searchParams, setUser]);
 
   if (isLoading) {
     return <Loading />;

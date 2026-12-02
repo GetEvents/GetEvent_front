@@ -139,11 +139,13 @@ export async function register(
 
     if (response.success) {
       await setAuthCookies(response.data.token, response.data.refreshToken);
+      const profile = await auth.getProfile(response.data.token);
 
       return {
         error: false,
         message: response.data.message,
         redirect: "/events",
+        user: profile.success ? profile.data.data : undefined,
       };
     }
 
@@ -188,10 +190,12 @@ export async function login(
     }
 
     await setAuthCookies(res.data.token, res.data.refreshToken);
+    const profile = await auth.getProfile(res.data.token);
     return {
       error: false,
       message: res.data.message,
       redirect: "/events",
+      user: profile.success ? profile.data.data : undefined,
     };
   } catch (error) {
     const err = error as Error;
@@ -635,12 +639,20 @@ export async function refreshAccessToken(): Promise<string | null> {
       const response = await auth.refresh(refreshToken);
 
       if (!response.success) {
-        cookieStore.delete("token");
-        cookieStore.delete("refreshToken");
+        try {
+          cookieStore.delete("token");
+          cookieStore.delete("refreshToken");
+        } catch {
+          // Appel depuis un Server Component : la suppression de cookie est ignorée.
+        }
         return null;
       }
 
-      await setAuthCookies(response.data.token, response.data.refreshToken);
+      try {
+        await setAuthCookies(response.data.token, response.data.refreshToken);
+      } catch {
+        // Appel depuis un Server Component : on retourne quand même le token frais.
+      }
       return response.data.token;
     } finally {
       activeRefreshPromise = null;

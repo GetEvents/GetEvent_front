@@ -16,8 +16,10 @@ import {
   CreditCard,
   ShieldCheck,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import styles from "./style.module.scss";
 import { getEventLocationLabel } from "@/lib/event-location";
+import { getTicketTypes } from "@/actions/billetterie";
 
 const emptySubscribe = () => () => {};
 
@@ -38,6 +40,28 @@ export default function TicketPurchaseModal({
     () => false,
   );
   const [quantity, setQuantity] = useState(1);
+  // Quantités par type de billet ({ [ticketTypeId]: quantité }).
+  const [typeQuantities, setTypeQuantities] = useState({});
+  // Noms des participants (billets nominatifs), un par billet.
+  const [attendeeNames, setAttendeeNames] = useState([]);
+
+  // Types de billets : fournis par la fiche, sinon chargés à l'ouverture
+  // (cartes de la liste des événements).
+  const providedTypes = Array.isArray(event?.ticketTypes)
+    ? event.ticketTypes
+    : null;
+  const typesQuery = useQuery({
+    queryKey: ["ticket-types", event?.id],
+    queryFn: () => getTicketTypes(event.id),
+    enabled:
+      Boolean(isOpen && event?.id) &&
+      !providedTypes &&
+      event?.hasTicketTypes !== false,
+    staleTime: 30 * 1000,
+  });
+  const ticketTypes = providedTypes || typesQuery.data || [];
+  const hasTypes = ticketTypes.length > 0;
+  const loadingTypes = !providedTypes && typesQuery.isPending && isOpen;
 
   useEffect(() => {
     if (isOpen) {
@@ -74,9 +98,66 @@ export default function TicketPurchaseModal({
     Math.min(MAX_TICKETS_PER_USER - alreadyRegisteredCount, remainingPlaces),
   );
   const canBuy = maxPlaces > 0;
+  // Mode « types de billets » : total = somme des lignes choisies.
+  const typeLines = hasTypes
+    ? ticketTypes
+        .map((type) => ({ type, quantity: typeQuantities[type.id] || 0 }))
+        .filter((line) => line.quantity > 0)
+    : [];
+  const typesQuantity = typeLines.reduce((sum, line) => sum + line.quantity, 0);
+  const typesTotal = typeLines.reduce(
+    (sum, line) => sum + Number(line.type.price || 0) * line.quantity,
+    0,
+  );
+
   // La quantité choisie ne dépasse jamais ce qu'il reste possible d'acheter.
-  const selectedQuantity = Math.max(1, Math.min(quantity, maxPlaces || 1));
-  const totalPrice = unitPrice * selectedQuantity;
+  const selectedQuantity = hasTypes
+    ? typesQuantity
+    : Math.max(1, Math.min(quantity, maxPlaces || 1));
+  const totalPrice = hasTypes ? typesTotal : unitPrice * selectedQuantity;
+  const orderIsFree = hasTypes ? typesTotal === 0 : isFree;
+
+  const changeTypeQuantity = (type, delta) => {
+    const current = typeQuantities[type.id] || 0;
+    const next = current + delta;
+    if (next < 0) return;
+    if (delta > 0) {
+      if (selectedQuantity >= maxPlaces) return;
+      if (next > Math.min(type.maxPerOrder || 10, type.remaining ?? Infinity))
+        return;
+    }
+    setTypeQuantities({ ...typeQuantities, [type.id]: next });
+  };
+
+  // Billets nominatifs : un nom par billet choisi.
+  const needsNames = Boolean(event.nominative) && selectedQuantity > 0;
+  const names = Array.from(
+    { length: needsNames ? selectedQuantity : 0 },
+    (_, index) => attendeeNames[index] || "",
+  );
+  const namesComplete = names.every((name) => name.trim().length >= 2);
+  const setName = (index, value) => {
+    const next = [...names];
+    next[index] = value;
+    setAttendeeNames(next);
+  };
+
+  const canConfirm =
+    canBuy && selectedQuantity > 0 && (!needsNames || namesComplete);
+
+  const confirm = () =>
+    onConfirm(selectedQuantity, {
+      items: hasTypes
+        ? typeLines.map((line) => ({
+            ticketTypeId: line.type.id,
+            quantity: line.quantity,
+          }))
+        : undefined,
+      attendees: needsNames
+        ? names.map((name) => ({ name: name.trim() }))
+        : undefined,
+      total: totalPrice,
+    });
 
   const handleIncrement = () => {
     if (selectedQuantity < maxPlaces) setQuantity(selectedQuantity + 1);
@@ -202,82 +283,223 @@ export default function TicketPurchaseModal({
           </div>
         )}
 
-        {/* Sélecteur de quantité */}
-        <div className={styles.quantitySection}>
-          <div className={styles.quantityHeader}>
-            <label className={styles.label}>Nombre de participants</label>
-            <span className={styles.hint}>
-              Chaque personne reçoit un QR Code unique
-            </span>
+        {/* Types de billets (Standard, VIP…) */}
+        {(hasTypes || loadingTypes) && (
+          <div className={styles.quantitySection}>
+            <div className={styles.quantityHeader}>
+              <label className={styles.label}>Choisissez vos billets</label>
+              <span className={styles.hint}>
+                Chaque personne reçoit un QR Code unique
+              </span>
+            </div>
+            {loadingTypes ? (
+              <p className={styles.loadingTypes}>Chargement des billets…</p>
+            ) : (
+              <div className={styles.typeList}>
+                {ticketTypes.map((type) => {
+                  const count = typeQuantities[type.id] || 0;
+                  const soldOut = (type.remaining ?? 1) <= 0;
+                  const lowStock =
+                    !soldOut &&
+                    typeof type.remaining === "number" &&
+                    type.remaining <= 10;
+                  return (
+                    <div
+                      key={type.id}
+                      className={`${styles.typeRow} ${
+                        count > 0 ? styles.typeRowActive : ""
+                      } ${soldOut ? styles.typeRowSoldOut : ""}`}
+                    >
+                      <div className={styles.typeInfo}>
+                        <p className={styles.typeName}>{type.name}</p>
+                        {type.description && (
+                          <p className={styles.typeDescription}>
+                            {type.description}
+                          </p>
+                        )}
+                        <p className={styles.typePrice}>
+                          {Number(type.price) > 0
+                            ? `${Number(type.price).toLocaleString("fr-FR")} ${currency}`
+                            : "Gratuit"}
+                        </p>
+                        {soldOut ? (
+                          <p className={styles.typeStock}>Épuisé</p>
+                        ) : lowStock ? (
+                          <p className={styles.typeStock}>
+                            Plus que {type.remaining} place
+                            {type.remaining > 1 ? "s" : ""}
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className={styles.typeCounter}>
+                        <button
+                          type="button"
+                          className={styles.counterBtn}
+                          onClick={() => changeTypeQuantity(type, -1)}
+                          disabled={count <= 0 || isLoading}
+                          aria-label={`Retirer un billet ${type.name}`}
+                        >
+                          <Minus size={16} />
+                        </button>
+                        <span className={styles.typeCount} aria-live="polite">
+                          {count}
+                        </span>
+                        <button
+                          type="button"
+                          className={styles.counterBtn}
+                          onClick={() => changeTypeQuantity(type, 1)}
+                          disabled={
+                            soldOut ||
+                            isLoading ||
+                            selectedQuantity >= maxPlaces ||
+                            count >=
+                              Math.min(
+                                type.maxPerOrder || 10,
+                                type.remaining ?? Infinity,
+                              )
+                          }
+                          aria-label={`Ajouter un billet ${type.name}`}
+                        >
+                          <Plus size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
+        )}
 
-          <div className={styles.counterRow}>
-            <button
-              type="button"
-              className={styles.counterBtn}
-              onClick={handleDecrement}
-              disabled={selectedQuantity <= 1 || isLoading}
-              aria-label="Diminuer le nombre de places"
-            >
-              <Minus size={18} />
-            </button>
-
-            <div className={styles.counterDisplay}>
-              <span className={styles.counterValue}>{selectedQuantity}</span>
-              <span className={styles.counterUnit}>
-                {selectedQuantity > 1 ? "personnes" : "personne"}
+        {/* Sélecteur de quantité (prix unique) */}
+        {!hasTypes && !loadingTypes && (
+          <div className={styles.quantitySection}>
+            <div className={styles.quantityHeader}>
+              <label className={styles.label}>Nombre de participants</label>
+              <span className={styles.hint}>
+                Chaque personne reçoit un QR Code unique
               </span>
             </div>
 
-            <button
-              type="button"
-              className={styles.counterBtn}
-              onClick={handleIncrement}
-              disabled={selectedQuantity >= maxPlaces || isLoading}
-              aria-label="Augmenter le nombre de places"
-            >
-              <Plus size={18} />
-            </button>
-          </div>
-
-          {/* Raccourcis rapides */}
-          <div className={styles.quickSelectRow}>
-            {[1, 2, 3, 4, 5].map((num) => (
+            <div className={styles.counterRow}>
               <button
                 type="button"
-                key={num}
-                className={`${styles.quickBtn} ${
-                  selectedQuantity === num ? styles.active : ""
-                }`}
-                onClick={() => handleQuickSelect(num)}
-                disabled={isLoading || num > maxPlaces}
+                className={styles.counterBtn}
+                onClick={handleDecrement}
+                disabled={selectedQuantity <= 1 || isLoading}
+                aria-label="Diminuer le nombre de places"
               >
-                {num} {num === 1 ? "place" : "places"}
+                <Minus size={18} />
               </button>
+
+              <div className={styles.counterDisplay}>
+                <span className={styles.counterValue}>{selectedQuantity}</span>
+                <span className={styles.counterUnit}>
+                  {selectedQuantity > 1 ? "personnes" : "personne"}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className={styles.counterBtn}
+                onClick={handleIncrement}
+                disabled={selectedQuantity >= maxPlaces || isLoading}
+                aria-label="Augmenter le nombre de places"
+              >
+                <Plus size={18} />
+              </button>
+            </div>
+
+            {/* Raccourcis rapides */}
+            <div className={styles.quickSelectRow}>
+              {[1, 2, 3, 4, 5].map((num) => (
+                <button
+                  type="button"
+                  key={num}
+                  className={`${styles.quickBtn} ${
+                    selectedQuantity === num ? styles.active : ""
+                  }`}
+                  onClick={() => handleQuickSelect(num)}
+                  disabled={isLoading || num > maxPlaces}
+                >
+                  {num} {num === 1 ? "place" : "places"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Billets nominatifs : nom de chaque participant */}
+        {needsNames && (
+          <div className={styles.attendeesSection}>
+            <div className={styles.quantityHeader}>
+              <label className={styles.label}>Nom des participants</label>
+              <span className={styles.hint}>
+                Billets nominatifs : une pièce d&apos;identité peut être
+                demandée à l&apos;entrée
+              </span>
+            </div>
+            {names.map((name, index) => (
+              <input
+                key={index}
+                type="text"
+                className={styles.attendeeInput}
+                value={name}
+                onChange={(e) => setName(index, e.target.value)}
+                placeholder={`Nom et prénom du participant ${index + 1}`}
+                aria-label={`Nom et prénom du participant ${index + 1}`}
+                maxLength={120}
+                autoComplete={index === 0 ? "name" : "off"}
+                disabled={isLoading}
+              />
             ))}
           </div>
-        </div>
+        )}
 
         {/* Récapitulatif du tarif */}
         <div className={styles.pricingSummary}>
-          <div className={styles.priceRow}>
-            <span>Prix unitaire</span>
-            <span className={styles.priceUnitValue}>
-              {isFree
-                ? "Gratuit"
-                : `${unitPrice.toLocaleString("fr-FR")} ${currency}`}
-            </span>
-          </div>
+          {hasTypes ? (
+            typeLines.length ? (
+              typeLines.map((line) => (
+                <div key={line.type.id} className={styles.priceRow}>
+                  <span>
+                    {line.type.name} × {line.quantity}
+                  </span>
+                  <span>
+                    {Number(line.type.price) > 0
+                      ? `${(Number(line.type.price) * line.quantity).toLocaleString("fr-FR")} ${currency}`
+                      : "Gratuit"}
+                  </span>
+                </div>
+              ))
+            ) : (
+              <div className={styles.priceRow}>
+                <span>Aucun billet sélectionné</span>
+                <span>—</span>
+              </div>
+            )
+          ) : (
+            <>
+              <div className={styles.priceRow}>
+                <span>Prix unitaire</span>
+                <span className={styles.priceUnitValue}>
+                  {isFree
+                    ? "Gratuit"
+                    : `${unitPrice.toLocaleString("fr-FR")} ${currency}`}
+                </span>
+              </div>
 
-          <div className={styles.priceRow}>
-            <span>Nombre de places</span>
-            <span>× {selectedQuantity}</span>
-          </div>
+              <div className={styles.priceRow}>
+                <span>Nombre de places</span>
+                <span>× {selectedQuantity}</span>
+              </div>
+            </>
+          )}
 
           <div className={`${styles.priceRow} ${styles.totalRow}`}>
             <span className={styles.totalLabel}>Total à régler</span>
             <span className={styles.totalValue}>
-              {isFree
+              {orderIsFree
                 ? "Gratuit"
                 : `${totalPrice.toLocaleString("fr-FR")} ${currency}`}
             </span>
@@ -288,7 +510,7 @@ export default function TicketPurchaseModal({
         <div className={styles.assuranceNote}>
           <ShieldCheck size={16} />
           <span>
-            {isFree
+            {orderIsFree
               ? "Vos billets électroniques seront instantanément ajoutés à votre compte."
               : "Paiement 100% sécurisé via FedaPay (Mobile Money & Carte bancaire)."}
           </span>
@@ -308,12 +530,14 @@ export default function TicketPurchaseModal({
           <button
             type="button"
             className={styles.confirmButton}
-            onClick={() => onConfirm(selectedQuantity)}
-            disabled={isLoading || !canBuy}
+            onClick={confirm}
+            disabled={isLoading || !canConfirm}
           >
             {isLoading ? (
               <span>Traitement en cours...</span>
-            ) : isFree ? (
+            ) : hasTypes && selectedQuantity === 0 ? (
+              <span>Choisissez vos billets</span>
+            ) : orderIsFree ? (
               <span>
                 Valider{" "}
                 {selectedQuantity > 1

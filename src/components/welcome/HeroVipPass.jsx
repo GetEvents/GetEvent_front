@@ -3,35 +3,19 @@ import React from "react";
 import {
   Calendar,
   CheckCircle2,
-  Flame,
   MapPin,
   QrCode,
   ShieldCheck,
-  Sparkles,
-  Zap,
+  Smartphone,
+  Ticket,
 } from "lucide-react";
 import styles from "./HeroVipPass.module.scss";
 
 export default function HeroVipPass() {
   return (
     <div className={styles.vipScene} aria-hidden="true">
-      {/* Halo d'ambiance 3D sous le pass */}
-      <div className={styles.sceneGlow} />
-
-      {/* Badge satellite flottant en haut à gauche */}
-      <div className={styles.floatingTopChip}>
-        <span className={styles.livePulseDot} />
-        <Flame size={14} className={styles.fireIcon} />
-        <span className={styles.topChipText}>
-          98% réservé • Dernière minute
-        </span>
-      </div>
-
       {/* Carte Pass VIP 3D holographique */}
       <div className={styles.passCard}>
-        {/* Faisceau de brillance holographique */}
-        <div className={styles.hologramSweep} />
-
         {/* Fente cordon badge festival */}
         <div className={styles.lanyardSlotWrapper}>
           <div className={styles.lanyardSlot} />
@@ -40,22 +24,15 @@ export default function HeroVipPass() {
         {/* En-tête du Pass */}
         <div className={styles.passHeader}>
           <div className={styles.vipBadge}>
-            <Sparkles size={13} />
-            <span>PASS VIP ALL-ACCESS</span>
-          </div>
-          {/* Égaliseur sonore festif animé */}
-          <div className={styles.soundBars} title="Live Experience">
-            <span className={styles.bar} />
-            <span className={styles.bar} />
-            <span className={styles.bar} />
-            <span className={styles.bar} />
+            <Ticket size={13} />
+            <span>Billet VIP</span>
           </div>
         </div>
 
         {/* Affiche visuelle de l'événement */}
         <div className={styles.posterArt}>
           <div className={styles.posterOverlay}>
-            <span className={styles.posterTag}>GETEVENT EXCLUSIVE</span>
+            <span className={styles.posterTag}>Exemple de billet</span>
             <h3 className={styles.posterTitle}>AFRO VIBES FEST</h3>
             <p className={styles.posterSubtitle}>ÉDITION COTONOU 2026</p>
           </div>
@@ -69,7 +46,7 @@ export default function HeroVipPass() {
                 <Calendar size={13} />
                 Date &amp; Heure
               </span>
-              <span className={styles.detailValue}>Sam. 19 Déc • 21:00</span>
+              <span className={styles.detailValue}>Sam. 19 déc., 21 h</span>
             </div>
             <div className={styles.detailItem}>
               <span className={styles.detailLabel}>
@@ -84,7 +61,7 @@ export default function HeroVipPass() {
 
           <div className={styles.passHolderRow}>
             <span className={styles.holderTag}>ACCÈS COUPE-FILE</span>
-            <span className={styles.seatInfo}>ZONE VIP • TABLE 08</span>
+            <span className={styles.seatInfo}>Zone VIP, table 8</span>
           </div>
         </div>
 
@@ -120,12 +97,12 @@ export default function HeroVipPass() {
       {/* Badge satellite flottant en bas à droite */}
       <div className={styles.floatingBottomCard}>
         <div className={styles.floatCardIcon}>
-          <Zap size={16} />
+          <Smartphone size={16} />
         </div>
         <div className={styles.floatCardText}>
-          <span className={styles.floatCardTitle}>Mobile Money Instant</span>
+          <span className={styles.floatCardTitle}>Paiement Mobile Money</span>
           <span className={styles.floatCardSub}>
-            MTN • Moov • Celtiis • Visa
+            MTN, Moov, Celtiis ou carte Visa
           </span>
         </div>
         <CheckCircle2 size={16} className={styles.checkIcon} />

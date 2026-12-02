@@ -1,0 +1,88 @@
+@use "../../../styles/design" as ds;
+
+// Bouton favori (cœur) : rond sur une image, ou bouton avec libellé.
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 0;
+  cursor: pointer;
+  transition:
+    transform var(--app-transition-fast),
+    background var(--app-transition-fast),
+    color var(--app-transition-fast);
+  @include ds.focus-ring(var(--ge-cyan));
+
+  svg {
+    width: 18px;
+    height: 18px;
+    transition: fill var(--app-transition-fast);
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.75;
+  }
+}
+
+.overlay {
+  position: relative;
+  z-index: 2;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ge-ink);
+  box-shadow: var(--app-shadow-sm);
+
+  &:hover:not(:disabled) {
+    transform: scale(1.08);
+    background: #ffffff;
+  }
+}
+
+.inline {
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-control);
+  background: var(--ge-paper-raised);
+  color: var(--ge-ink);
+  font-weight: 700;
+  font-size: 0.875rem;
+
+  &:hover:not(:disabled) {
+    border-color: var(--ge-ink);
+  }
+}
+
+.dark {
+  padding: 0.42rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: #141821;
+  color: #cbd5e1;
+  font-size: 0.82rem;
+  font-weight: 700;
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #ffffff;
+    background: #1b2130;
+  }
+}
+
+.active {
+  color: var(--app-color-danger, #ef4444);
+
+  svg {
+    fill: currentColor;
+  }
+}

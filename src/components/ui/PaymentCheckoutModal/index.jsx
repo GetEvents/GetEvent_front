@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
+  AlertTriangle,
   CreditCard,
+  ExternalLink,
   Loader2,
   LockKeyhole,
   ShieldCheck,
@@ -60,25 +62,55 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
   useEffect(() => {
     if (!isMounted || !embedRef.current) return undefined;
     let active = true;
+    const containerEl = embedRef.current;
+    let iframeLoaded = false;
+    let observedIframe = null;
 
-    openFedaPayCheckout(session, { container: embedRef.current }).then(
-      (outcome) => {
-        if (!active) return;
-        if (outcome === "completed") setStatus("completed");
-        else onCloseRef.current?.(outcome);
-      },
-    );
-    // Le formulaire FedaPay n'avertit pas de son chargement : on retire
-    // l'indicateur après un court délai (l'iframe le recouvre de toute façon).
-    const timer = window.setTimeout(() => {
-      if (active) setStatus((s) => (s === "loading" ? "ready" : s));
-    }, 2500);
+    const markIframeLoaded = () => {
+      iframeLoaded = true;
+      if (active) setStatus((s) => (s === "completed" ? s : "ready"));
+    };
+
+    const bindIframe = () => {
+      const iframe = containerEl.querySelector("iframe");
+      if (iframe && iframe !== observedIframe) {
+        observedIframe = iframe;
+        iframe.addEventListener("load", markIframeLoaded, { once: true });
+      }
+    };
+
+    const observer = new MutationObserver(bindIframe);
+    observer.observe(containerEl, { childList: true, subtree: true });
+    bindIframe();
+
+    openFedaPayCheckout(session, { container: containerEl }).then((outcome) => {
+      if (!active) return;
+      if (outcome === "completed") setStatus("completed");
+      else onCloseRef.current?.(outcome);
+    });
+
+    // Si l'iframe Checkout.js ne répond pas (ex. sandbox-checkout.fedapay.com lent
+    // ou bloqueur tiers), on propose immédiatement le repli vers la page hébergée.
+    const slowTimer = window.setTimeout(() => {
+      if (active && !iframeLoaded) {
+        setStatus((s) => (s === "loading" ? "slow" : s));
+      }
+    }, 6000);
 
     return () => {
       active = false;
-      window.clearTimeout(timer);
+      observer.disconnect();
+      if (observedIframe) {
+        observedIframe.removeEventListener("load", markIframeLoaded);
+      }
+      window.clearTimeout(slowTimer);
     };
   }, [isMounted, session]);
+
+  const handleOpenHostedFallback = () => {
+    if (!session?.paymentUrl) return;
+    window.location.assign(session.paymentUrl);
+  };
 
   const isCompleted = status === "completed";
 
@@ -138,9 +170,7 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
           <ol className={styles.steps}>
             {STEPS.map((step, index) => (
               <li key={step}>
-                <span className={styles.stepNumber}>
-                  {String(index + 1).padStart(2, "0")}
-                </span>
+                <span className={styles.stepNumber}>{index + 1}</span>
                 {step}
               </li>
             ))}
@@ -168,26 +198,61 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
               <ShieldCheck size={15} aria-hidden="true" />
               Opéré par FedaPay
             </span>
-            {!isCompleted && (
-              <button
-                type="button"
-                className={styles.closeBtn}
-                onClick={() => onClose?.("dismissed")}
-                aria-label="Fermer le paiement"
-              >
-                <X size={18} />
-              </button>
-            )}
+            <div className={styles.headerActions}>
+              {!isCompleted && session?.paymentUrl && (
+                <button
+                  type="button"
+                  className={styles.hostedLinkBtn}
+                  onClick={handleOpenHostedFallback}
+                >
+                  <span>Page FedaPay</span>
+                  <ExternalLink size={14} aria-hidden="true" />
+                </button>
+              )}
+              {!isCompleted && (
+                <button
+                  type="button"
+                  className={styles.closeBtn}
+                  onClick={() => onClose?.("dismissed")}
+                  aria-label="Fermer le paiement"
+                >
+                  <X size={18} />
+                </button>
+              )}
+            </div>
           </header>
 
           <div className={styles.embedFrame}>
             {status === "loading" && (
               <div className={styles.loader} aria-live="polite">
                 <Loader2 size={26} className={styles.spin} aria-hidden="true" />
-                Chargement du paiement sécurisé…
+                <span>Chargement du paiement sécurisé…</span>
               </div>
             )}
             <div ref={embedRef} className={styles.embed} />
+
+            {status === "slow" && session?.paymentUrl && (
+              <div className={styles.fallbackOverlay} aria-live="polite">
+                <AlertTriangle
+                  size={28}
+                  className={styles.fallbackIcon}
+                  aria-hidden="true"
+                />
+                <strong>Le module intégré FedaPay tarde à répondre</strong>
+                <p>
+                  Continuez sans attendre sur la page de paiement sécurisée
+                  FedaPay : votre réservation reste active.
+                </p>
+                <button
+                  type="button"
+                  className={styles.fallbackBtn}
+                  onClick={handleOpenHostedFallback}
+                >
+                  <span>Ouvrir la page sécurisée FedaPay</span>
+                  <ExternalLink size={16} aria-hidden="true" />
+                </button>
+              </div>
+            )}
 
             {isCompleted && (
               <div className={styles.done} aria-live="polite">

@@ -67,6 +67,8 @@ export interface EventTokenParam {
   eventId: number;
   token: string;
   quantity?: number;
+  items?: Array<{ ticketTypeId: number; quantity: number }>;
+  attendees?: Array<{ name: string }>;
 }
 
 export interface QrCodeTokenParam {

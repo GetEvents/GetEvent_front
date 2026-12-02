@@ -5,11 +5,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarDays,
+  Heart,
   LayoutDashboard,
   LogOut,
+  MessageCircle,
   PanelLeftClose,
   PanelLeftOpen,
-  Plus,
   Settings,
   TicketCheck,
 } from "lucide-react";
@@ -45,7 +46,16 @@ const Sidebar = ({ visible }) => {
 
   const isDarkPage = useMemo(() => {
     if (!pathname) return true;
-    if (pathname === "/" || pathname === "/events") return true;
+    if (
+      pathname === "/" ||
+      pathname === "/events" ||
+      pathname === "/tickets" ||
+      pathname.startsWith("/tickets/callback") ||
+      pathname === "/favorites" ||
+      pathname === "/messages"
+    ) {
+      return true;
+    }
     const segments = pathname.split("/").filter(Boolean);
     if (segments.length === 2 && segments[0] === "events") {
       const reserved = ["new", "test"];
@@ -81,6 +91,19 @@ const Sidebar = ({ visible }) => {
         icon: <TicketCheck size={22} aria-hidden="true" />,
       },
       {
+        href: "/favorites",
+        title: "Favoris",
+        shortTitle: "Favoris",
+        icon: <Heart size={22} aria-hidden="true" />,
+      },
+      {
+        href: "/messages",
+        title: "Messages",
+        shortTitle: "Messages",
+        desktopOnly: true,
+        icon: <MessageCircle size={22} aria-hidden="true" />,
+      },
+      {
         href: "/settings",
         title: "Paramètres",
         shortTitle: "Réglages",
@@ -91,15 +114,10 @@ const Sidebar = ({ visible }) => {
     return items;
   }, [isOrganizer]);
 
-  // Barre du bas (mobile) : bouton « Créer » au centre pour les organisateurs.
-  const createPosition = Math.ceil(menuItems.length / 2);
-  const mobileItems = isOrganizer
-    ? [
-        ...menuItems.slice(0, createPosition),
-        { isCreate: true, href: "/events/new" },
-        ...menuItems.slice(createPosition),
-      ]
-    : menuItems;
+  const mobileMenuItems = useMemo(
+    () => menuItems.filter((item) => !item.desktopOnly),
+    [menuItems],
+  );
 
   if (!visible) return null;
 
@@ -179,32 +197,10 @@ const Sidebar = ({ visible }) => {
         </ul>
       </nav>
 
-      <div
-        className={`${styles.sidebarFooter} ${
-          isOrganizer ? styles.withCreate : ""
-        }`}
-      >
+      <div className={styles.sidebarFooter}>
         <div className={styles.mobileNav}>
-          {mobileItems.map((item) => {
+          {mobileMenuItems.map((item) => {
             const isActive = pathname === item.href;
-            if (item.isCreate) {
-              return (
-                <Link
-                  key="create"
-                  href={item.href}
-                  className={`${styles.mobileCreate} ${
-                    isActive ? styles.active : ""
-                  }`}
-                  title="Créer un événement"
-                  aria-label="Créer un événement"
-                >
-                  <span className={styles.mobileCreateIcon}>
-                    <Plus size={26} aria-hidden="true" />
-                  </span>
-                  <span className={styles.mobileCreateLabel}>Créer</span>
-                </Link>
-              );
-            }
             return (
               <Link
                 key={item.href}
