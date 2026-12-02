@@ -2,6 +2,13 @@
 
 Toutes les modifications importantes apportées à ce projet seront documentées dans ce fichier. Voir [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.25.0](https://github.com/GetEvents/GetEvent_front/compare/v0.24.0...v0.25.0) (2026-11-30)
+
+
+### Features
+
+* ajouter un thème dynamique pour la barre de navigation et la barre latérale ([471284c](https://github.com/GetEvents/GetEvent_front/commit/471284c190f7e0c61638eb0e431b2497591471ff))
+
 ## [0.24.0](https://github.com/GetEvents/GetEvent_front/compare/v0.23.0...v0.24.0) (2026-11-29)
 
 
