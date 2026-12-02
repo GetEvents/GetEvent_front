@@ -21,8 +21,12 @@ export default defineConfig({
       "next/headers": path.join(dirname, "src/tests/stubs/next-headers.ts"),
     },
   },
+  // Dépendances pré-optimisées au démarrage : si Vite en découvre une pendant
+  // les tests (ex. next/font/google, importé par app/layout), il recharge le
+  // navigateur et les tests en cours restent bloqués (CI annulée).
   optimizeDeps: {
     include: [
+      "next/font/google",
       "@tanstack/react-query",
       "lucide-react",
       "react",
