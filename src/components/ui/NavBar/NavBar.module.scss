@@ -1,254 +1,247 @@
-// Navbar main container
+@use "../../../styles/design" as ds;
+
+// Barre de navigation (visiteurs) — design « affiche » : bandeau anthracite,
+// liens en majuscules, boutons anguleux.
+
 .navbar {
   position: fixed;
-  top: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-  width: calc(100% - 3rem);
-  max-width: 1280px;
+  top: 0;
+  left: 0;
   z-index: 100;
-  transition: all 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
-  padding: 0.5rem 1.5rem;
-  border-radius: 9999px;
+  width: 100%;
+  padding: 0.65rem 1.25rem;
+  border: none;
+  transition:
+    background-color 300ms ease,
+    backdrop-filter 300ms ease,
+    box-shadow 300ms ease;
 
-  // Default: subtle glass floating over hero
+  // Au-dessus du hero : entièrement transparent et sans bordure
   &:not(.scrolled) {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: none;
+    box-shadow: none;
   }
 
-  // Scrolled: stronger frosted glass
+  // Après défilement : flou propre et moderne sans bordure dure
   &.scrolled {
-    background: rgba(10, 14, 22, 0.85);
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-  }
-
-  @media (max-width: 1024px) {
-    width: calc(100% - 2rem);
-    top: 0.75rem;
-    padding: 0.4rem 1rem;
-    border-radius: 1.25rem;
-  }
-}
-
-// Container wrapper
-.container {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 1rem;
-
-  @media (min-width: 640px) {
-    padding: 0 1.5rem;
+    background: rgba(10, 13, 19, 0.82);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border: none;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.28);
   }
 
   @media (min-width: 1024px) {
-    padding: 0 2rem;
+    top: 0.75rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 3rem);
+    max-width: 1280px;
+    padding: 0.4rem 1.25rem;
+    border-radius: 9999px;
+
+    &.scrolled {
+      background: rgba(10, 13, 19, 0.88);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  @media (max-width: 1023px) {
+    padding: 0.5rem 1rem;
+    border: none !important;
+
+    &:not(.scrolled) {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    &.scrolled {
+      background: rgba(10, 13, 19, 0.85) !important;
+      backdrop-filter: blur(16px) !important;
+      -webkit-backdrop-filter: blur(16px) !important;
+      border: none !important;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35) !important;
+    }
   }
 }
 
-// Header row
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 0.5rem;
+}
+
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   height: 4rem;
-  padding: 0.75rem 0;
 }
 
-// Logo
 .logo {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
 
   img {
-    border-radius: 50%;
-    transition: transform 200ms ease;
     width: 150px;
     height: auto;
-    // Ensure logo is visible on dark bg (invert if needed or use white logo)
+    // Logo affiché en blanc sur le bandeau sombre.
     filter: brightness(0) invert(1);
+    transition: opacity 200ms ease;
 
     @media (max-width: 640px) {
       width: 100px;
     }
 
-    @media (min-width: 641px) and (max-width: 1023px) {
-      width: 150px;
-    }
-
     @media (min-width: 1024px) {
-      width: 200px;
+      width: 170px;
     }
+  }
 
-    &:hover {
-      transform: scale(1.05);
-    }
+  &:hover img {
+    opacity: 0.8;
   }
 }
 
-// Desktop nav links container
+// Liens du bureau
 .navLinks {
   display: none;
   align-items: center;
-  gap: 0.25rem;
-  font-weight: 500;
-  font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.8);
+  gap: 0.15rem;
 
   @media (min-width: 1024px) {
     display: flex;
   }
 }
 
-// Nav link
 .navLink {
-  padding: 0.5rem 0.85rem;
-  border-radius: 9999px;
-  transition: all 250ms ease;
+  position: relative;
+  padding: 0.55rem 0.75rem;
+  color: var(--ge-night-muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   text-decoration: none;
-  color: rgba(255, 255, 255, 0.75);
+  text-transform: uppercase;
+  transition: color 200ms ease;
+
+  // Soulignement cyan au survol et pour la page active.
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.25rem;
+    left: 0.75rem;
+    height: 2px;
+    background: var(--ge-cyan);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 200ms ease;
+  }
 
   &:hover {
-    color: #ffffff;
-    background-color: rgba(255, 255, 255, 0.1);
+    color: var(--ge-night-ink);
+
+    &::after {
+      transform: scaleX(1);
+    }
   }
 
   &.active {
-    background-color: rgba(255, 255, 255, 0.15);
     color: #ffffff;
+
+    &::after {
+      transform: scaleX(1);
+    }
   }
+
+  @include ds.focus-ring(var(--ge-sky));
 }
 
-// Right actions container
 .actions {
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
 
-// Mobile menu button
 .mobileMenuButton {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0.5rem;
-  border-radius: 0.5rem;
-  background-color: transparent;
   border: none;
+  border-radius: 9999px;
+  background: transparent;
   color: #ffffff;
   cursor: pointer;
-  transition: background-color 200ms ease;
+  transition: all 0.2s ease;
 
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.1);
+  &:hover,
+  &:active {
+    background: rgba(255, 255, 255, 0.12);
+    transform: scale(0.96);
   }
+
+  @include ds.focus-ring(var(--ge-sky));
 
   @media (min-width: 1024px) {
     display: none;
   }
 
   svg {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.6rem;
+    height: 1.6rem;
   }
 }
 
-// Desktop auth buttons container
 .authContainer {
   display: none;
   align-items: center;
-  gap: 0.75rem;
-  padding-left: 0.75rem;
-  border-left: 1px solid rgba(255, 255, 255, 0.15);
+  gap: 0.5rem;
+  padding-left: 0.5rem;
 
   @media (min-width: 1024px) {
     display: flex;
   }
 }
 
-// Create event button
-.createButton {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.5rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  border-radius: 9999px;
-  background-color: #ffffff;
-  color: #0a0e16;
-  border: none;
-  cursor: pointer;
-  transition: all 200ms ease;
-  text-decoration: none;
-
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.88);
-    transform: translateY(-1px);
-  }
-}
-
-// Login button
-.loginButton {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.5rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  border-radius: 9999px;
-  background-color: transparent;
-  color: #ffffff;
-  border: 1.5px solid rgba(255, 255, 255, 0.4);
-  cursor: pointer;
-  transition: all 200ms ease;
-  text-decoration: none;
-
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.7);
-  }
-}
-
-// Signup / Inscription button (primary on desktop)
+.createButton,
 .signupButton {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.5rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-  border-radius: 9999px;
-  background-color: #ffffff;
-  color: #0a0e16;
-  border: none;
-  cursor: pointer;
-  transition:
-    transform 160ms ease,
-    box-shadow 160ms ease;
-  text-decoration: none;
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 18px rgba(2, 6, 23, 0.15);
-  }
+  @include ds.button(white, sm);
 }
 
-// Mobile menu
-.mobileMenu {
-  display: none;
-  margin-top: 0.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(10, 14, 22, 0.95);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  border-radius: 1.25rem;
+.loginButton {
+  @include ds.button(outline-light, sm);
+}
+
+// Menu Rideau Mobile Plein Écran (Full Drawer Sheet)
+.mobileDrawer {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.5rem 1.25rem 2.5rem;
+  background: rgba(10, 13, 19, 0.95);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  color: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 
   &.open {
-    display: block;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
   }
 
   @media (min-width: 1024px) {
@@ -256,108 +249,350 @@
   }
 }
 
-// Mobile menu content
-.mobileMenuContent {
-  padding: 1rem;
+.drawerHeader {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+  .logo img {
+    width: 130px;
+    height: auto;
+    filter: brightness(0) invert(1);
+  }
 }
 
-// Mobile nav link
-.mobileNavLink {
-  display: block;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  transition: all 200ms ease;
-  text-decoration: none;
-  color: rgba(255, 255, 255, 0.75);
+.closeDrawerBtn {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  cursor: pointer;
+  transition: all 0.2s ease;
 
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+  &:hover,
+  &:active {
+    background: rgba(255, 255, 255, 0.2);
+    transform: scale(1.05);
+  }
+}
+
+.drawerNavLinks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 1.5rem 0;
+  overflow-y: auto;
+}
+
+.drawerNavLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: all 0.2s ease;
+
+  .drawerArrow {
+    color: var(--ge-cyan);
+    opacity: 0.5;
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+  }
+
+  &:hover,
+  &:active,
+  &.active {
     color: #ffffff;
+    padding-left: 0.75rem;
+
+    .drawerArrow {
+      opacity: 1;
+      transform: translate(2px, -2px);
+    }
   }
 
   &.active {
-    background-color: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+    color: var(--ge-cyan);
   }
 }
 
-// Mobile auth section
-.mobileAuthSection {
-  padding-top: 0.75rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+.drawerFooter {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-// Mobile create button
-.mobileCreateButton {
-  display: block;
+.drawerPrimaryBtn {
+  @include ds.button(accent, lg);
+  display: flex;
   width: 100%;
-  text-align: center;
-  padding: 0.5rem 1rem;
-  background-color: #ffffff;
-  color: #0a0e16;
-  font-weight: 600;
-  border-radius: 9999px;
-  border: none;
-  cursor: pointer;
-  transition: background-color 200ms ease;
-  text-decoration: none;
+  background: linear-gradient(135deg, #00b3ff 0%, #008ecc 100%);
+  color: #05080e;
+  box-shadow: 0 4px 15px rgba(0, 179, 255, 0.4);
+}
 
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.88);
+.drawerAuthRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.drawerSignupBtn {
+  @include ds.button(white);
+  width: 100%;
+}
+
+.drawerLoginBtn {
+  @include ds.button(outline-light);
+  width: 100%;
+}
+
+// ---- Barre de Navigation Mobile du Bas (Basée sur le modèle sidebar) --------
+
+.visitorBottomBar {
+  display: none;
+
+  @media (max-width: 1023px) {
+    position: fixed;
+    bottom: 1.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    max-width: calc(100vw - 1.25rem);
+    padding: 0.4rem 0.65rem;
+    border-radius: 9999px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    transition:
+      background 0.25s ease,
+      border-color 0.25s ease,
+      box-shadow 0.25s ease;
+
+    &.darkTheme {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+
+      .visitorNavItem {
+        color: rgba(255, 255, 255, 0.85);
+
+        .visitorNavIcon svg {
+          color: #ffffff;
+        }
+
+        .visitorNavLabel {
+          color: rgba(255, 255, 255, 0.85);
+        }
+      }
+    }
+
+    &.lightTheme {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow:
+        0 10px 30px rgba(15, 23, 42, 0.12),
+        0 2px 8px rgba(0, 0, 0, 0.06);
+
+      .visitorNavItem {
+        color: #475569;
+
+        .visitorNavIcon svg {
+          color: #334155;
+        }
+
+        .visitorNavLabel {
+          color: #475569;
+          font-weight: 600;
+        }
+
+        &:hover .visitorNavIcon {
+          background: rgba(15, 23, 42, 0.06);
+        }
+
+        &.active {
+          .visitorNavIcon {
+            background: #2563eb;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+
+            svg {
+              color: #ffffff;
+            }
+          }
+
+          .visitorNavLabel {
+            color: #0f172a;
+            font-weight: 700;
+          }
+        }
+      }
+
+      .visitorCreateBtn {
+        .visitorNavLabel {
+          color: #0f172a;
+          font-weight: 800;
+        }
+      }
+
+      .visitorCreateIcon {
+        border: 2px solid rgba(255, 255, 255, 0.95);
+        background: linear-gradient(135deg, #00b3ff 0%, #008ece 100%);
+        box-shadow: 0 4px 14px rgba(0, 179, 255, 0.35);
+      }
+    }
   }
 }
 
-// Mobile login button
-.mobileLoginButton {
+.visitorNavTrack {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.visitorNavItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: auto;
+  min-width: 52px;
+  padding: 4px 6px;
+  border-radius: 9999px;
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+  transition:
+    transform 0.15s ease,
+    background 0.2s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    transform: scale(0.92);
+  }
+
+  &.active {
+    .visitorNavIcon {
+      background: #2563eb;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45);
+
+      svg {
+        color: #ffffff;
+      }
+    }
+
+    .visitorNavLabel {
+      color: #ffffff;
+      font-weight: 700;
+    }
+  }
+}
+
+.visitorNavIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 30px;
+  border-radius: 9999px;
+  transition: all 0.2s ease;
+
+  svg {
+    width: 22px;
+    height: 22px;
+    color: #ffffff;
+    stroke-width: 2.1px;
+  }
+}
+
+.visitorNavLabel {
   display: block;
-  width: 100%;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.15;
   text-align: center;
-  padding: 0.5rem 1rem;
-  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+  max-width: 58px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.visitorCreateBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin: -1.35rem 0.15rem 0;
   color: #ffffff;
-  font-weight: 600;
-  border-radius: 9999px;
-  background-color: transparent;
-  cursor: pointer;
-  transition: all 200ms ease;
   text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease;
 
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.7);
+  &:active {
+    transform: scale(0.92);
+  }
+
+  .visitorNavLabel {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.15;
+    text-align: center;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+    max-width: 58px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
-// Mobile signup button (primary) — used in mobile menu
-.mobileSignupButton {
-  display: block;
-  width: 100%;
-  text-align: center;
-  padding: 0.5rem 1rem;
-  background-color: #ffffff;
-  color: #0a0e16;
-  font-weight: 700;
-  border-radius: 9999px;
-  border: none;
-  cursor: pointer;
-  transition: background-color 200ms ease;
-  text-decoration: none;
+.visitorCreateIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #00b3ff 0%, #008ece 100%);
+  box-shadow: 0 4px 14px rgba(0, 179, 255, 0.45);
+  color: #06090e;
+  border: 2px solid rgba(255, 255, 255, 0.3);
 
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.92);
+  svg {
+    width: 22px;
+    height: 22px;
+    color: #06090e;
+    stroke-width: 2.8px;
   }
 }
 
-// Spacer for fixed navbar on non-home pages
+// Espace réservé sous la barre fixe (pages hors accueil)
 .navbarSpacer {
-  height: 90px;
   width: 100%;
+  height: 90px;
   pointer-events: none;
 
   @media (max-width: 1024px) {

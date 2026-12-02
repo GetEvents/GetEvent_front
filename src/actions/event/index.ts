@@ -4,10 +4,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { refreshAccessToken } from "@/actions/auth/authActions";
 import { events, participations } from "@/services/api";
+import { findInvalidEventStep } from "@/lib/event-form-validation";
 import type {
   Event,
   EventActionState,
   EventFilters,
+  TicketOrder,
 } from "@/actions/types/event";
 
 const getToken = async (): Promise<string | null> => {
@@ -37,6 +39,8 @@ const buildEventFormData = (formData: FormData): FormData => {
     "endDate",
     "endTime",
     "location",
+    "isOnline",
+    "onlineUrl",
     "category",
     "capacity",
     "paymentPrice",
@@ -48,62 +52,74 @@ const buildEventFormData = (formData: FormData): FormData => {
     if (value) payload.set(field, value);
   }
 
+  // Champs facultatifs : envoyés même vides pour pouvoir les effacer.
+  for (const field of [
+    "nominative",
+    "practicalInfo",
+    "refundPolicy",
+    "program",
+    "ticketTypes",
+    "existingGallery",
+  ]) {
+    const value = formData.get(field);
+    if (typeof value === "string") payload.set(field, value);
+  }
+
   const photo = formData.get("photo");
   if (photo instanceof File && photo.size > 0) payload.set("photo", photo);
+
+  const galleryFiles = formData.getAll("gallery");
+  for (const item of galleryFiles) {
+    if (item instanceof File && item.size > 0) {
+      payload.append("gallery", item);
+    }
+  }
   return payload;
 };
 
+// Dernier contrôle avant l'envoi au backend : mêmes règles que les étapes
+// du formulaire (src/lib/event-form-validation.ts).
 const validateEvent = (
   formData: FormData,
   requireImage: boolean,
 ): string | null => {
-  const requiredFields = [
-    "title",
-    "description",
-    "startDate",
-    "startTime",
-    "endDate",
-    "endTime",
-    "location",
-    "category",
-    "capacity",
-  ];
-
-  if (requiredFields.some((field) => !getString(formData, field))) {
-    return "Veuillez remplir tous les champs obligatoires.";
-  }
-
-  const capacity = Number(getString(formData, "capacity"));
-  if (!Number.isInteger(capacity) || capacity < 1) {
-    return "La capacité doit être un entier supérieur à zéro.";
-  }
-
-  const start = new Date(
-    `${getString(formData, "startDate")}T${getString(formData, "startTime")}`,
-  );
-  const end = new Date(
-    `${getString(formData, "endDate")}T${getString(formData, "endTime")}`,
-  );
-
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return "La date ou l’heure est invalide.";
-  }
-  if (end <= start) {
-    return "La fin de l’événement doit être postérieure à son début.";
-  }
-
-  const isFree = getString(formData, "isFree") === "true";
-  const paymentPrice = Number(getString(formData, "paymentPrice"));
-  if (!isFree && (!Number.isFinite(paymentPrice) || paymentPrice <= 0)) {
-    return "Le prix doit être supérieur à zéro pour un événement payant.";
-  }
-
   const photo = formData.get("photo");
-  if (requireImage && (!(photo instanceof File) || photo.size === 0)) {
-    return "Une image de couverture est obligatoire.";
+  const rawTicketTypes = getString(formData, "ticketTypes");
+  let parsedTicketTypes: Array<{
+    name?: string;
+    price?: number | string;
+    quantity?: number | string;
+  }> = [];
+  if (rawTicketTypes) {
+    try {
+      const parsed = JSON.parse(rawTicketTypes);
+      if (Array.isArray(parsed)) parsedTicketTypes = parsed;
+    } catch {
+      return "Format des types de billets invalide.";
+    }
   }
-
-  return null;
+  const invalid = findInvalidEventStep(
+    {
+      title: getString(formData, "title"),
+      category: getString(formData, "category"),
+      description: getString(formData, "description"),
+      hasImage: photo instanceof File && photo.size > 0,
+      isFree: getString(formData, "isFree") === "true",
+      paymentPrice: getString(formData, "paymentPrice"),
+      hasCustomTicketTypes: parsedTicketTypes.length > 0,
+      ticketTypes: parsedTicketTypes,
+      startDate: getString(formData, "startDate"),
+      startTime: getString(formData, "startTime"),
+      endDate: getString(formData, "endDate"),
+      endTime: getString(formData, "endTime"),
+      isOnline: getString(formData, "isOnline") === "true",
+      location: getString(formData, "location"),
+      onlineUrl: getString(formData, "onlineUrl"),
+      capacity: getString(formData, "capacity"),
+    },
+    { isCreation: requireImage },
+  );
+  return invalid?.message ?? null;
 };
 
 export async function getAllEvent(
@@ -116,8 +132,11 @@ export async function getAllEvent(
   };
 }
 
+// La fiche d'un événement est publique : le jeton est transmis s'il existe
+// (le back renvoie alors les billets et le chat de l'utilisateur), sinon la
+// requête part en anonyme au lieu de rediriger vers la connexion.
 export async function getEventById(id: number | string): Promise<Event | null> {
-  const token = await requireToken();
+  const token = await getToken();
   const response = await events.getById({ id: Number(id), token });
   if (!response.success) return null;
   return (response.data as { event?: Event }).event || null;
@@ -147,7 +166,7 @@ export async function addEvent(
     ? {
         error: false,
         message: "Événement créé avec succès.",
-        redirect: "/events/my-events",
+        redirect: "/dashboard",
       }
     : {
         error: true,
@@ -190,7 +209,7 @@ export async function deleteEvent(id: number): Promise<EventActionState> {
     ? {
         error: false,
         message: "Événement supprimé avec succès.",
-        redirect: "/events/my-events",
+        redirect: "/dashboard",
       }
     : {
         error: true,
@@ -200,9 +219,23 @@ export async function deleteEvent(id: number): Promise<EventActionState> {
 
 export async function joinEvent(
   id: number,
-): Promise<EventActionState & { paymentUrl?: string }> {
+  quantity: number = 1,
+  order: Pick<TicketOrder, "items" | "attendees"> = {},
+): Promise<
+  EventActionState & {
+    paymentUrl?: string;
+    paymentTransactionId?: number | string;
+    paymentReturnUrl?: string;
+  }
+> {
   const token = await requireToken();
-  const response = await participations.create({ eventId: id, token });
+  const response = await participations.create({
+    eventId: id,
+    quantity,
+    token,
+    items: order.items,
+    attendees: order.attendees,
+  });
 
   if (!response.success) {
     return {
@@ -213,18 +246,28 @@ export async function joinEvent(
 
   const payload = response.data as {
     message?: string;
-    data?: { paymentUrl?: string };
+    data?: {
+      paymentUrl?: string;
+      paymentTransactionId?: number | string;
+      paymentReturnUrl?: string;
+    };
   };
   const paymentUrl = payload.data?.paymentUrl;
+  const paymentTransactionId = payload.data?.paymentTransactionId;
+  const paymentReturnUrl = payload.data?.paymentReturnUrl;
 
   return {
     error: false,
     message:
       payload.message ||
       (paymentUrl
-        ? "Redirection vers le paiement..."
-        : "Inscription confirmée. Votre billet est disponible dans vos participations."),
+        ? "Ouverture du paiement..."
+        : quantity > 1
+          ? `${quantity} billets confirmés ! Retrouvez vos billets dans vos participations.`
+          : "Inscription confirmée. Votre billet est disponible dans vos participations."),
     paymentUrl,
+    paymentTransactionId,
+    paymentReturnUrl,
   };
 }
 

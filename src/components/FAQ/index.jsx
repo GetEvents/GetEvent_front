@@ -1,186 +1,157 @@
 "use client";
-
-import React, { useState, useEffect, useRef } from "react";
+import { useState } from "react";
+import { Plus } from "lucide-react";
 import styles from "./FAQ.module.scss";
 
-const faqCategories = [
-  {
-    id: 1,
-    name: "Général",
-    icon: "❓",
-  },
-  {
-    id: 2,
-    name: "Événements",
-    icon: "📅",
-  },
-  {
-    id: 4,
-    name: "Support",
-    icon: "🛠️",
-  },
-];
+const CATEGORIES = ["Tout", "Billets", "Paiement", "Organisateurs"];
 
+// Questions fréquentes : réponses alignées sur le fonctionnement réel de la
+// plateforme (paiement FedaPay, billets QR code, rappel la veille).
 const faqItems = [
   {
     id: 1,
-    question: "Comment fonctionne GetEvent ?",
+    question: "Comment est-ce que je reçois mon billet ?",
     answer:
-      "GetEvent vous permet de créer et gérer des événements, suivre les participations, communiquer via la messagerie en temps réel et recevoir des notifications. L'application centralise les actions principales autour des événements et des échanges entre utilisateurs.",
-    category: "Général",
+      "Dès que la réservation ou le paiement est confirmé, votre billet avec son QR code apparaît dans « Mes billets » et vous recevez un e-mail avec un lien pour le télécharger en PDF.",
+    category: "Billets",
+  },
+  {
+    id: 2,
+    question: "Dois-je imprimer mon billet ?",
+    answer:
+      "Non. Présentez le QR code sur votre téléphone à l'entrée. Le billet PDF reste disponible si vous préférez l'imprimer.",
+    category: "Billets",
   },
   {
     id: 3,
-    question: "Comment fonctionne la messagerie temps réel ?",
+    question: "Quels moyens de paiement sont acceptés ?",
     answer:
-      "La messagerie GetEvent repose sur WebSocket (Socket.IO) pour l'envoi et la réception instantanés des messages liés aux événements. Vous pouvez envoyer, modifier et supprimer des messages, et voir l'activité des participants en temps réel.",
-    category: "Événements",
+      "Le paiement passe par FedaPay : Mobile Money (MTN, Moov, Celtiis) et carte bancaire. Les événements gratuits ne demandent aucun paiement.",
+    category: "Paiement",
   },
   {
     id: 4,
-    question: "Puis-je inviter des participants externes à mes événements ?",
+    question: "Mon paiement a échoué, que faire ?",
     answer:
-      "Les participants peuvent rejoindre les événements via les parcours de participation prévus dans l'application. L'organisateur garde la main sur la gestion des inscriptions et des participants depuis l'espace événement.",
-    category: "Événements",
+      "Aucun billet n'est émis sans paiement confirmé. Revenez sur la fiche de l'événement pour relancer l'achat ; vos places restent bloquées quelques minutes pendant le paiement.",
+    category: "Paiement",
   },
   {
     id: 5,
-    question: "Mes données sont-elles sécurisées ?",
+    question: "Puis-je acheter plusieurs places ?",
     answer:
-      "Oui. L'application utilise une authentification sécurisée et des contrôles d'accès sur les API. Les actions sensibles (création, modifications, accès utilisateur) sont protégées et seules les opérations autorisées sont acceptées.",
-    category: "Général",
+      "Oui, jusqu'à 10 places par personne et par événement. Chaque place reçoit son propre QR code ; si l'événement est nominatif, vous indiquez le nom de chaque participant.",
+    category: "Billets",
   },
   {
     id: 6,
-    question: "Quel type de support proposez-vous ?",
+    question: "Comment publier un événement ?",
     answer:
-      "Si vous avez un problème, vous pouvez contacter l'équipe support via les canaux de contact disponibles sur la plateforme. Nous vous accompagnons pour les problèmes de connexion, d'événements, de participation et de messagerie.",
-    category: "Support",
+      "Créez un compte organisateur, puis renseignez le titre, la date, le lieu, la capacité et le tarif. Vous pouvez ajouter plusieurs types de billets (Standard, VIP…) depuis la page de modification.",
+    category: "Organisateurs",
+  },
+  {
+    id: 7,
+    question: "Quand l'organisateur reçoit-il l'argent des ventes ?",
+    answer:
+      "Chaque paiement confirmé crédite le solde de l'organisateur, qui peut demander un retrait vers son compte Mobile Money depuis son tableau de bord.",
+    category: "Organisateurs",
   },
   {
     id: 8,
-    question: "Y a-t-il des limites sur le nombre d'événements ?",
+    question: "Comment vérifier qu'un billet est authentique ?",
     answer:
-      "Non, vous pouvez créer autant d'événements que vous le souhaitez. Il n'y a pas de limite sur le nombre d'événements, de participants ou de conversations.",
-    category: "Événements",
-  },
-  {
-    id: 9,
-    question: "Comment puis-je analyser les performances de mes événements ?",
-    answer:
-      "Vous pouvez déjà suivre des indicateurs pratiques depuis l'application, comme les participations et l'activité liée aux événements. Les tableaux de bord analytiques avancés peuvent être ajoutés progressivement selon les besoins.",
-    category: "Événements",
+      "L'organisateur scanne le QR code à l'entrée depuis son espace. Chacun peut aussi vérifier un numéro de billet ou de commande sur la page « Vérifier un billet ».",
+    category: "Billets",
   },
 ];
 
 export default function FAQSection() {
   const [openItem, setOpenItem] = useState(null);
-  const [isVisible, setIsVisible] = useState(false);
-  const sectionRef = useRef(null);
+  const [category, setCategory] = useState("Tout");
 
-  useEffect(() => {
-    const sectionNode = sectionRef.current;
-    if (!sectionNode) return;
+  const visibleItems =
+    category === "Tout"
+      ? faqItems
+      : faqItems.filter((item) => item.category === category);
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.1 },
-    );
-
-    observer.observe(sectionNode);
-    return () => observer.disconnect();
-  }, []);
-
-  function toggleItem(id) {
-    setOpenItem(openItem === id ? null : id);
-  }
+  const toggleItem = (id) => setOpenItem(openItem === id ? null : id);
 
   return (
-    <section ref={sectionRef} className={styles.faqSection} id="faq">
-      <div className={styles.maxContainer}>
-        {/* Header */}
-        <div
-          className={`${styles.header} ${isVisible ? styles.headerVisible : ""}`}
-        >
-          <span className={styles.subtitle}>Questions fréquentes</span>
-          <h2 className={styles.title}>
-            Vous avez des <span>questions</span> ?
-          </h2>
+    <div className={styles.faqSection}>
+      <div className={styles.layout}>
+        <header className={styles.header}>
+          <h2 className={styles.title}>Questions fréquentes</h2>
           <p className={styles.caption}>
-            Trouvez rapidement les réponses à vos questions les plus fréquentes.
-            Notre équipe est également là pour vous aider.
+            Billets, paiement et organisation : les réponses aux questions que
+            l&apos;on nous pose le plus souvent.
           </p>
-        </div>
 
-        {/* Categories */}
-        <div className={styles.categories}>
-          {faqCategories.map((category) => (
-            <div key={category.id} className={styles.categoryBadge}>
-              <span>{category.icon}</span>
-              {category.name}
-            </div>
-          ))}
-        </div>
-
-        {/* FAQ Items */}
-        <div className={styles.faqList}>
-          {faqItems.map((item, index) => {
-            const isOpen = openItem === item.id;
-            return (
-              <div
-                key={item.id}
-                className={`${styles.faqItem} ${isOpen ? styles.open : ""} ${isVisible ? styles.headerVisible : ""}`}
-                style={{ "--delay": `${index * 80}ms` }}
+          <div
+            className={styles.filters}
+            role="group"
+            aria-label="Filtrer les questions"
+          >
+            {CATEGORIES.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className={`${styles.filter} ${
+                  category === name ? styles.filterActive : ""
+                }`}
+                aria-pressed={category === name}
+                onClick={() => {
+                  setCategory(name);
+                  setOpenItem(null);
+                }}
               >
-                <button
-                  onClick={() => toggleItem(item.id)}
-                  className={styles.questionButton}
-                  aria-expanded={isOpen}
-                >
-                  <div className={styles.questionContent}>
-                    <span className={styles.itemCategory}>{item.category}</span>
-                    <h3 className={styles.questionText}>{item.question}</h3>
-                  </div>
+                {name}
+              </button>
+            ))}
+          </div>
+        </header>
 
-                  <div
-                    className={`${styles.iconToggle} ${isOpen ? styles.rotated : ""}`}
+        <ul className={styles.list}>
+          {visibleItems.map((item) => {
+            const isOpen = openItem === item.id;
+            const answerId = `faq-answer-${item.id}`;
+            return (
+              <li
+                key={item.id}
+                className={`${styles.item} ${isOpen ? styles.open : ""}`}
+              >
+                <h3 className={styles.questionHeading}>
+                  <button
+                    type="button"
+                    className={styles.question}
+                    aria-expanded={isOpen}
+                    aria-controls={answerId}
+                    onClick={() => toggleItem(item.id)}
                   >
-                    <svg
-                      width="20"
-                      height="20"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2.5}
-                        d="M19 9l-7 7-7-7"
-                      />
-                    </svg>
-                  </div>
-                </button>
-
+                    <span className={styles.questionText}>
+                      <span className={styles.itemCategory}>
+                        {item.category}
+                      </span>
+                      {item.question}
+                    </span>
+                    <span className={styles.toggle} aria-hidden="true">
+                      <Plus size={18} />
+                    </span>
+                  </button>
+                </h3>
                 <div
-                  className={`${styles.answerWrapper} ${isOpen ? styles.expanded : ""}`}
+                  id={answerId}
+                  role="region"
+                  className={styles.answerWrapper}
+                  hidden={!isOpen}
                 >
-                  <div className={styles.answerContent}>
-                    <div className={styles.answerInner}>
-                      <p>{item.answer}</p>
-                    </div>
-                  </div>
+                  <p className={styles.answer}>{item.answer}</p>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </div>
-    </section>
+    </div>
   );
 }

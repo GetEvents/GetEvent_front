@@ -1,16 +1,45 @@
 "use client";
 
-import React, {
-  useState,
-  useEffect,
-  useRef,
-  useCallback,
-  useMemo,
-} from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import dynamic from "next/dynamic";
+import { useQuery, useQueries, useQueryClient } from "@tanstack/react-query";
 import styles from "./style.module.scss";
+import { getEventLocationLabel } from "@/lib/event-location";
 import Link from "next/link";
-import Chart from "chart.js/auto";
+import {
+  CalendarDays,
+  Check,
+  Copy,
+  LayoutDashboard,
+  QrCode,
+  RotateCcw,
+  TrendingUp,
+  Users,
+} from "lucide-react";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  BarController,
+  Title,
+  Tooltip,
+  Legend,
+  ArcElement,
+  DoughnutController,
+} from "chart.js";
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  BarController,
+  Title,
+  Tooltip,
+  Legend,
+  ArcElement,
+  DoughnutController,
+);
 import { eventQueries, useDeleteEvent } from "@/hooks/useEvents";
 
 import {
@@ -19,14 +48,19 @@ import {
   useUnsubscribeParticipant,
 } from "@/hooks/useParticipants";
 import { useAuth } from "@/hooks/useAuth";
+import { updateRefundStatus } from "@/actions/payment";
 import {
-  getOrganizerBalance,
-  getRefunds,
-  updateRefundStatus,
-} from "@/actions/payment";
-import { usePayout } from "@/hooks/usePayout";
+  paymentKeys,
+  useOrganizerBalance,
+  usePayout,
+  useRefunds,
+} from "@/hooks/usePayout";
 import DelectModal from "@/components/DelectModal";
-import TicketQRCodeLecteur from "@/app/events/[id]/TicketQRCodeLecteur";
+
+const TicketQRCodeLecteur = dynamic(
+  () => import("@/app/events/[id]/TicketQRCodeLecteur"),
+  { ssr: false },
+);
 
 // --- STYLES/ICONS ---
 const ICONS = {
@@ -134,7 +168,8 @@ const ICONS = {
   ),
 };
 
-const COLORS = ["#0b5ed7", "#17a2b8", "#28a745", "#ffc107", "#dc3545"];
+// Palette du design GetEvent (cyan, bleu, bleu nuit, ciel, encre).
+const COLORS = ["#00b3ff", "#145ba2", "#0e2f57", "#8fd2ff", "#111113"];
 
 const normalizeSearchValue = (value) =>
   String(value ?? "")
@@ -186,24 +221,14 @@ function SearchableEventsSection({ eventsList, isDeleting, onDelete }) {
             placeholder="Rechercher un événement..."
             aria-label="Rechercher un événement"
           />
-          <Link
-            href="/events/createvent"
-            className="btn btn-primary"
-            style={{
-              backgroundColor: "#0b5ed7",
-              color: "white",
-              padding: "0.4rem 1rem",
-              borderRadius: "8px",
-              textDecoration: "none",
-            }}
-          >
+          <Link href="/events/new" className={styles.create_btn}>
             + Créer
           </Link>
         </div>
       </div>
 
       <div style={{ overflowX: "auto" }}>
-        <table className={styles.modern_table}>
+        <table className={`${styles.modern_table} ${styles.events_table}`}>
           <thead>
             <tr>
               <th>Titre de l&apos;événement</th>
@@ -216,7 +241,11 @@ function SearchableEventsSection({ eventsList, isDeleting, onDelete }) {
           <tbody>
             {visibleEventsList.length === 0 ? (
               <tr>
-                <td colSpan="5" style={{ textAlign: "center" }}>
+                <td
+                  colSpan="5"
+                  className={styles.cell_empty}
+                  style={{ textAlign: "center" }}
+                >
                   Aucun événement trouvé
                 </td>
               </tr>
@@ -226,19 +255,23 @@ function SearchableEventsSection({ eventsList, isDeleting, onDelete }) {
 
                 return (
                   <tr key={event.id}>
-                    <td style={{ fontWeight: 600, color: "#1a1a2e" }}>
+                    <td
+                      className={`${styles.event_title} ${styles.cell_title}`}
+                    >
                       {event.title}
                     </td>
-                    <td>
+                    <td className={styles.cell_date}>
                       <div>
                         {new Date(event.startDate).toLocaleDateString("fr-FR")}
                       </div>
-                      <div style={{ fontSize: "0.8rem", color: "#6c757d" }}>
-                        {event.location}
+                      <div className={styles.event_meta}>
+                        {getEventLocationLabel(event, "")}
                       </div>
                     </td>
-                    <td>{event.capacity || "N/A"}</td>
-                    <td>
+                    <td className={styles.cell_capacity}>
+                      {event.capacity || "N/A"}
+                    </td>
+                    <td className={styles.cell_status}>
                       <span
                         className={`${styles.badge} ${
                           status === "terminé"
@@ -249,7 +282,7 @@ function SearchableEventsSection({ eventsList, isDeleting, onDelete }) {
                         {status}
                       </span>
                     </td>
-                    <td>
+                    <td className={styles.cell_actions}>
                       <div className={styles.actions}>
                         <Link
                           href={`/events/${event.id}`}
@@ -259,7 +292,7 @@ function SearchableEventsSection({ eventsList, isDeleting, onDelete }) {
                           {ICONS.view}
                         </Link>
                         <Link
-                          href={`/events/editEvent/${event.id}`}
+                          href={`/events/${event.id}/edit`}
                           className={styles.edit}
                           title="Modifier"
                         >
@@ -478,7 +511,9 @@ const ParticipantsSection = React.memo(function ParticipantsSection({
       )}
 
       <div style={{ overflowX: "auto" }}>
-        <table className={styles.modern_table}>
+        <table
+          className={`${styles.modern_table} ${styles.participants_table}`}
+        >
           <thead>
             <tr>
               <th>Participant</th>
@@ -491,7 +526,11 @@ const ParticipantsSection = React.memo(function ParticipantsSection({
           <tbody>
             {filteredParticipants.length === 0 ? (
               <tr>
-                <td colSpan="5" style={{ textAlign: "center" }}>
+                <td
+                  colSpan="5"
+                  className={styles.cell_empty}
+                  style={{ textAlign: "center" }}
+                >
                   Aucun participant trouvé
                 </td>
               </tr>
@@ -507,7 +546,7 @@ const ParticipantsSection = React.memo(function ParticipantsSection({
 
                 return (
                   <tr key={participant.id}>
-                    <td>
+                    <td className={styles.cell_person}>
                       <div className={styles.participant_info}>
                         <div className={styles.avatar}>
                           {(
@@ -526,14 +565,16 @@ const ParticipantsSection = React.memo(function ParticipantsSection({
                         </div>
                       </div>
                     </td>
-                    <td>{participant.eventTitle}</td>
-                    <td>{ticketType}</td>
-                    <td>
+                    <td className={styles.cell_event}>
+                      {participant.eventTitle}
+                    </td>
+                    <td className={styles.cell_ticket}>{ticketType}</td>
+                    <td className={styles.cell_status}>
                       <span className={`${styles.badge} ${styles.status_paid}`}>
                         {status}
                       </span>
                     </td>
-                    <td>
+                    <td className={styles.cell_actions}>
                       <div className={styles.actions}>
                         <button
                           type="button"
@@ -562,13 +603,79 @@ const ParticipantsSection = React.memo(function ParticipantsSection({
   );
 });
 
+const REFUND_STATUS_LABELS = {
+  PENDING: "En attente",
+  COMPLETED: "Remboursé",
+  FAILED: "Échec",
+  REJECTED: "Rejeté",
+};
+
+const formatRefundAmount = (refund) =>
+  new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency: refund.currency || "XOF",
+    maximumFractionDigits: 0,
+  }).format(refund.amount);
+
+const formatRefundDate = (value) => {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+};
+
+// Valeur à recopier dans FedaPay (ID de transaction, e-mail), avec bouton de
+// copie : l'admin retrouve la transaction et valide le remboursement sans
+// ressaisie.
+function CopyableValue({ label, value }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(String(value));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Presse-papiers indisponible : la valeur reste sélectionnable.
+    }
+  };
+
+  return (
+    <div className={styles.refund_detail}>
+      <dt>{label}</dt>
+      <dd>
+        <span className={styles.refund_detail_value}>{value}</span>
+        <button
+          type="button"
+          className={styles.refund_copy}
+          onClick={handleCopy}
+          aria-label={copied ? `${label} copié` : `Copier : ${label}`}
+          title={copied ? "Copié" : "Copier"}
+        >
+          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+        </button>
+      </dd>
+    </div>
+  );
+}
+
+// Demandes de remboursement (admin) : une carte par demande, lisible sur
+// mobile comme sur ordinateur (montant en avant, actions séparées).
 function RefundsSection({ refunds, message, isUpdating, onUpdate }) {
   const [providerReferences, setProviderReferences] = useState({});
 
   return (
     <section className={styles.table_card}>
       <div className={styles.table_header_actions}>
-        <h3>Demandes de remboursement</h3>
+        <h3>
+          Demandes de remboursement
+          {refunds.length > 0 && (
+            <span className={styles.refund_count}>{refunds.length}</span>
+          )}
+        </h3>
       </div>
 
       {message && (
@@ -584,103 +691,149 @@ function RefundsSection({ refunds, message, isUpdating, onUpdate }) {
         </p>
       )}
 
-      <div style={{ overflowX: "auto" }}>
-        <table className={styles.modern_table}>
-          <thead>
-            <tr>
-              <th>Participant</th>
-              <th>Événement</th>
-              <th>Montant</th>
-              <th>Motif</th>
-              <th>Statut</th>
-              <th>Traitement</th>
-            </tr>
-          </thead>
-          <tbody>
-            {refunds.length === 0 ? (
-              <tr>
-                <td colSpan="6">Aucune demande de remboursement.</td>
-              </tr>
-            ) : (
-              refunds.map((refund) => {
-                const participant = refund.ticket?.user;
-                const participantName =
-                  [participant?.prenom, participant?.nom]
-                    .filter(Boolean)
-                    .join(" ") ||
-                  participant?.email ||
-                  "Participant";
+      {refunds.length === 0 ? (
+        <p className={styles.refund_empty}>Aucune demande de remboursement.</p>
+      ) : (
+        <ul className={styles.refund_list}>
+          {refunds.map((refund) => {
+            const participant = refund.ticket?.user;
+            const participantName =
+              [participant?.prenom, participant?.nom]
+                .filter(Boolean)
+                .join(" ") ||
+              participant?.email ||
+              "Participant";
+            const requestedAt = formatRefundDate(refund.createdAt);
+            const reference = providerReferences[refund.id] || "";
+            // Pour retrouver la transaction dans FedaPay : son ID, ou à défaut
+            // la référence marchand GetEvent.
+            const fedapayTransactionId =
+              refund.transaction?.providerTransactionId;
+            const merchantReference = refund.transaction?.providerId;
+            const referenceId = `refund-reference-${refund.id}`;
 
-                return (
-                  <tr key={refund.id}>
-                    <td>{participantName}</td>
-                    <td>{refund.ticket?.event?.title || "Événement"}</td>
-                    <td>
-                      {new Intl.NumberFormat("fr-FR", {
-                        style: "currency",
-                        currency: refund.currency || "XOF",
-                        maximumFractionDigits: 0,
-                      }).format(refund.amount)}
-                    </td>
-                    <td>{refund.reason || "Aucun motif"}</td>
-                    <td>{refund.status}</td>
-                    <td>
-                      {refund.status === "PENDING" ? (
-                        <div className={styles.refund_admin_actions}>
-                          <input
-                            type="text"
-                            value={providerReferences[refund.id] || ""}
-                            onChange={(event) =>
-                              setProviderReferences((current) => ({
-                                ...current,
-                                [refund.id]: event.target.value,
-                              }))
-                            }
-                            placeholder="Référence FedaPay"
-                            disabled={isUpdating}
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onUpdate(
-                                refund.id,
-                                "COMPLETED",
-                                providerReferences[refund.id]?.trim(),
-                              )
-                            }
-                            disabled={
-                              isUpdating ||
-                              !providerReferences[refund.id]?.trim()
-                            }
-                          >
-                            Remboursé
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onUpdate(refund.id, "FAILED")}
-                            disabled={isUpdating}
-                          >
-                            Échec
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onUpdate(refund.id, "REJECTED")}
-                            disabled={isUpdating}
-                          >
-                            Rejeter
-                          </button>
-                        </div>
-                      ) : (
-                        refund.providerRefundId || "Traité"
-                      )}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+            return (
+              <li key={refund.id} className={styles.refund_item}>
+                <div className={styles.refund_top}>
+                  <div className={styles.refund_who}>
+                    <strong>{participantName}</strong>
+                    <span>{refund.ticket?.event?.title || "Événement"}</span>
+                  </div>
+                  <div className={styles.refund_amount}>
+                    {formatRefundAmount(refund)}
+                  </div>
+                </div>
+
+                <div className={styles.refund_meta}>
+                  <span
+                    className={`${styles.refund_status} ${
+                      styles[`refund_status_${refund.status?.toLowerCase()}`] ||
+                      ""
+                    }`}
+                  >
+                    {REFUND_STATUS_LABELS[refund.status] || refund.status}
+                  </span>
+                  {requestedAt && (
+                    <span className={styles.refund_date}>
+                      <CalendarDays aria-hidden="true" />
+                      Demandé le {requestedAt}
+                    </span>
+                  )}
+                </div>
+
+                {(fedapayTransactionId ||
+                  merchantReference ||
+                  participant?.email) && (
+                  <dl className={styles.refund_details}>
+                    {fedapayTransactionId ? (
+                      <CopyableValue
+                        label="ID transaction FedaPay"
+                        value={fedapayTransactionId}
+                      />
+                    ) : (
+                      merchantReference && (
+                        <CopyableValue
+                          label="Référence FedaPay"
+                          value={merchantReference}
+                        />
+                      )
+                    )}
+                    {participant?.email && (
+                      <CopyableValue
+                        label="E-mail du participant"
+                        value={participant.email}
+                      />
+                    )}
+                  </dl>
+                )}
+
+                <p
+                  className={`${styles.refund_reason} ${
+                    refund.reason ? "" : styles.refund_reason_empty
+                  }`}
+                >
+                  {refund.reason || "Aucun motif renseigné"}
+                </p>
+
+                {refund.status === "PENDING" ? (
+                  <div className={styles.refund_admin_actions}>
+                    <label htmlFor={referenceId}>
+                      Référence du remboursement FedaPay
+                    </label>
+                    <input
+                      id={referenceId}
+                      type="text"
+                      value={reference}
+                      onChange={(event) =>
+                        setProviderReferences((current) => ({
+                          ...current,
+                          [refund.id]: event.target.value,
+                        }))
+                      }
+                      placeholder="Ex. 123456"
+                      disabled={isUpdating}
+                    />
+                    <div className={styles.refund_buttons}>
+                      <button
+                        type="button"
+                        className={styles.refund_btn_done}
+                        onClick={() =>
+                          onUpdate(refund.id, "COMPLETED", reference.trim())
+                        }
+                        disabled={isUpdating || !reference.trim()}
+                      >
+                        Marquer remboursé
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.refund_btn_secondary}
+                        onClick={() => onUpdate(refund.id, "FAILED")}
+                        disabled={isUpdating}
+                      >
+                        Échec
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.refund_btn_secondary}
+                        onClick={() => onUpdate(refund.id, "REJECTED")}
+                        disabled={isUpdating}
+                      >
+                        Rejeter
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className={styles.refund_done}>
+                    {refund.providerRefundId
+                      ? `Référence FedaPay : ${refund.providerRefundId}`
+                      : "Demande traitée"}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
@@ -742,190 +895,162 @@ export default function Dashboard({ count = null }) {
   const [isUnsubscribing, setIsUnsubscribing] = useState(false);
   const [participantActionMessage, setParticipantActionMessage] =
     useState(null);
-  const [loading, setLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [actionErrorMessage, setActionErrorMessage] = useState("");
   const [eventToDelete, setEventToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const chartRefBar = useRef(null);
-  const chartRefDoughnut = useRef(null);
-
-  // Data
-  const [eventsList, setEventsList] = useState([]);
-  const [participants, setParticipants] = useState([]);
-  const [organizerBalance, setOrganizerBalance] = useState(null);
   const [payoutAmount, setPayoutAmount] = useState("");
   const [payoutMessage, setPayoutMessage] = useState(null);
-  const [refunds, setRefunds] = useState([]);
   const [refundActionMessage, setRefundActionMessage] = useState(null);
   const [isUpdatingRefund, setIsUpdatingRefund] = useState(false);
-  const [kpis, setKpis] = useState({
-    totalEvents: 0,
-    activeEvents: 0,
-    draftEvents: 0,
-    finishedEvents: 0,
-    totalTickets: 0,
-    totalRevenue: 0,
-    totalParticipants: 0,
-    averageFillRate: 0,
-    freeRegistrations: 0,
-  });
-  const [chartData, setChartData] = useState({
-    labels: [],
-    revenues: [],
-    participantsCounts: [],
-  });
+  const chartRefBar = useRef(null);
+  const chartRefDoughnut = useRef(null);
   const unsubscribeMutation = useUnsubscribeParticipant();
 
-  const fetchDashboardData = useCallback(async () => {
-    if (authLoading) return;
+  const isOrganizerOrAdmin =
+    Boolean(user) && (user.role === "ORGANISATEUR" || user.role === "ADMIN");
+  const canFetch = !authLoading && isAuthenticated && isOrganizerOrAdmin;
 
-    if (!isAuthenticated || !user) {
-      setEventsList([]);
-      setParticipants([]);
-      setOrganizerBalance(null);
-      setRefunds([]);
-      setErrorMessage("Vous devez être connecté pour accéder au dashboard.");
-      setLoading(false);
-      return;
-    }
+  // 1. Requête des événements de l'organisateur via useQuery
+  const {
+    data: eventsRes,
+    isLoading: eventsLoading,
+    isError: eventsIsError,
+  } = useQuery({
+    ...eventQueries.mine(),
+    enabled: canFetch,
+  });
 
-    if (user.role !== "ORGANISATEUR" && user.role !== "ADMIN") {
-      setEventsList([]);
-      setParticipants([]);
-      setOrganizerBalance(null);
-      setRefunds([]);
-      setErrorMessage("Cet espace est réservé aux organisateurs.");
-      setLoading(false);
-      return;
-    }
+  const eventsList = useMemo(() => {
+    if (!eventsRes) return [];
+    return Array.isArray(eventsRes)
+      ? eventsRes
+      : Array.isArray(eventsRes?.events)
+        ? eventsRes.events
+        : [];
+  }, [eventsRes]);
 
-    setLoading(true);
-    setErrorMessage("");
-    try {
-      const [eventsRes, balanceResult, refundsResult] = await Promise.all([
-        queryClient.fetchQuery(eventQueries.mine()),
-        getOrganizerBalance(),
-        user.role === "ADMIN"
-          ? getRefunds()
-          : Promise.resolve({ success: true, refunds: [] }),
-      ]);
-      setOrganizerBalance(
-        balanceResult.success
-          ? {
-              balance: balanceResult.balance ?? 0,
-              reservedBalance: balanceResult.reservedBalance ?? 0,
-              availableBalance: balanceResult.availableBalance ?? 0,
-              currency: balanceResult.currency || "XOF",
-            }
-          : null,
-      );
-      setRefunds(refundsResult.success ? refundsResult.refunds : []);
-      // On s'assure que c'est bien la liste (selon l'API)
-      const list = Array.isArray(eventsRes)
-        ? eventsRes
-        : Array.isArray(eventsRes?.events)
-          ? eventsRes.events
-          : [];
-      setEventsList(list);
-      setScannerEventId((currentEventId) =>
-        list.some((event) => String(event.id) === currentEventId)
-          ? currentEventId
-          : String(list[0]?.id || ""),
-      );
+  // 2. Requêtes des participants par événement avec useQueries
+  const participantsQueries = useQueries({
+    queries: eventsList.map((ev) => ({
+      ...participantQueries.byEvent(Number(ev.id)),
+      enabled: canFetch && Boolean(ev.id),
+      staleTime: 60 * 1000,
+    })),
+  });
 
-      // Met à jour le compteur global du parent si la prop existe
-      if (typeof count === "function") {
-        count(list.length);
-      }
+  const participantsLoading =
+    eventsList.length > 0 && participantsQueries.some((q) => q.isLoading);
 
-      // Calcul des KPIs
-      let tEvents = list.length;
-      let aEvents = 0,
-        dEvents = 0,
-        fEvents = 0;
-      let tTickets = 0,
-        tRevenue = 0,
-        tCapacity = 0;
-      let freeRegistrations = 0;
+  // 3. Solde de l'organisateur via useQuery
+  const { data: balanceResult, isLoading: balanceLoading } =
+    useOrganizerBalance(canFetch);
 
-      let pSalesByEvent = [];
-      let allParticipants = [];
+  const organizerBalance = useMemo(() => {
+    if (!balanceResult?.success) return null;
+    return {
+      balance: balanceResult.balance ?? 0,
+      reservedBalance: balanceResult.reservedBalance ?? 0,
+      availableBalance: balanceResult.availableBalance ?? 0,
+      currency: balanceResult.currency || "XOF",
+    };
+  }, [balanceResult]);
 
-      for (const ev of list) {
-        // Status mockup simple
-        const isExpired = new Date(ev.endDate || ev.startDate) < new Date();
-        if (isExpired) fEvents++;
-        else aEvents++; // Note: ajouter condition brouillon si API le gère.
+  // 4. Demandes de remboursement via useQuery (ADMIN uniquement)
+  const { data: refundsResult, isLoading: refundsLoading } = useRefunds(
+    "PENDING",
+    !authLoading && isAuthenticated && user?.role === "ADMIN",
+  );
 
-        // Capacity
-        tCapacity += Number.parseInt(ev.capacity || 0, 10);
+  const refunds = useMemo(() => {
+    return refundsResult?.success && Array.isArray(refundsResult.refunds)
+      ? refundsResult.refunds
+      : [];
+  }, [refundsResult]);
 
-        let eventRevenue = 0;
-        let eventParticipants = 0;
+  // 5. Calcul réactif des KPIs, graphiques et liste consolidée des participants
+  const { participants, kpis, chartData } = useMemo(() => {
+    let tEvents = eventsList.length;
+    let aEvents = 0,
+      dEvents = 0,
+      fEvents = 0;
+    let tTickets = 0,
+      tRevenue = 0,
+      tCapacity = 0;
+    let freeRegistrations = 0;
 
-        try {
-          const partRes = await queryClient.fetchQuery(
-            participantQueries.byEvent(Number(ev.id)),
-          );
-          if (
-            partRes &&
-            !partRes.error &&
-            partRes.participant &&
-            Array.isArray(partRes.participant.data)
-          ) {
-            const evParts = partRes.participant.data;
-            eventParticipants = evParts.length;
+    let pSalesByEvent = [];
+    let allParticipants = [];
 
-            const soldCount = evParts.length;
-            const price = Number.parseFloat(ev.paymentPrice) || 0;
-            if (price > 0) {
-              // Événement payant
-              tTickets += soldCount;
-              tRevenue += soldCount * price;
-              eventRevenue = soldCount * price;
-            } else {
-              // Événement gratuit
-              freeRegistrations += soldCount;
-              eventRevenue = 0;
-            }
+    for (let i = 0; i < eventsList.length; i++) {
+      const ev = eventsList[i];
+      const isExpired = new Date(ev.endDate || ev.startDate) < new Date();
+      if (isExpired) fEvents++;
+      else aEvents++;
 
-            allParticipants = [
-              ...allParticipants,
-              ...evParts.map((p) => ({
-                ...p,
-                eventTitle: ev.title,
-                eventId: ev.id,
-                eventPaymentRequired: Boolean(ev.paymentRequired),
-                eventPaymentPrice: ev.paymentPrice,
-              })),
-            ];
-          }
-        } catch {
-          const price = Number.parseFloat(ev.paymentPrice) || 0;
-          if (price > 0 && ev.participantsCount) {
-            tTickets += ev.participantsCount;
-            tRevenue += ev.participantsCount * price;
-            eventRevenue = ev.participantsCount * price;
-            eventParticipants = ev.participantsCount;
-          }
+      tCapacity += Number.parseInt(ev.capacity || 0, 10);
+
+      let eventRevenue = 0;
+      let eventParticipants = 0;
+
+      const partRes = participantsQueries[i]?.data;
+
+      if (
+        partRes &&
+        !partRes.error &&
+        partRes.participant &&
+        Array.isArray(partRes.participant.data)
+      ) {
+        const evParts = partRes.participant.data;
+        eventParticipants = evParts.length;
+
+        const soldCount = evParts.length;
+        const price = Number.parseFloat(ev.paymentPrice) || 0;
+        if (price > 0) {
+          tTickets += soldCount;
+          tRevenue += soldCount * price;
+          eventRevenue = soldCount * price;
+        } else {
+          freeRegistrations += soldCount;
+          eventRevenue = 0;
         }
 
-        pSalesByEvent.push({
-          title: ev.title,
-          revenue: eventRevenue,
-          participants: eventParticipants,
-        });
+        allParticipants = [
+          ...allParticipants,
+          ...evParts.map((p) => ({
+            ...p,
+            eventTitle: ev.title,
+            eventId: ev.id,
+            eventPaymentRequired: Boolean(ev.paymentRequired),
+            eventPaymentPrice: ev.paymentPrice,
+          })),
+        ];
+      } else {
+        const price = Number.parseFloat(ev.paymentPrice) || 0;
+        if (price > 0 && ev.participantsCount) {
+          tTickets += ev.participantsCount;
+          tRevenue += ev.participantsCount * price;
+          eventRevenue = ev.participantsCount * price;
+          eventParticipants = ev.participantsCount;
+        }
       }
 
-      setParticipants(allParticipants);
-      setChartData({
+      pSalesByEvent.push({
+        title: ev.title,
+        revenue: eventRevenue,
+        participants: eventParticipants,
+      });
+    }
+
+    return {
+      participants: allParticipants,
+      chartData: {
         labels: pSalesByEvent.map((s) =>
           s.title.length > 12 ? s.title.substring(0, 16) + "..." : s.title,
         ),
         revenues: pSalesByEvent.map((s) => s.revenue),
         participantsCounts: pSalesByEvent.map((s) => s.participants),
-      });
-      setKpis({
+      },
+      kpis: {
         totalEvents: tEvents,
         activeEvents: aEvents,
         draftEvents: dEvents,
@@ -937,21 +1062,45 @@ export default function Dashboard({ count = null }) {
         averageFillRate:
           tCapacity > 0 ? Math.round((tTickets / tCapacity) * 100) : 0,
         freeRegistrations,
-      });
-    } catch {
-      setOrganizerBalance(null);
-      setRefunds([]);
-      setErrorMessage("Impossible de charger les données du dashboard.");
-    } finally {
-      setLoading(false);
-    }
-  }, [authLoading, count, isAuthenticated, queryClient, user]);
+      },
+    };
+  }, [eventsList, participantsQueries]);
 
+  // Détermination de l'événement actif pour le scanner
+  const activeScannerEventId = useMemo(() => {
+    if (!eventsList || eventsList.length === 0) return "";
+    return eventsList.some((event) => String(event.id) === scannerEventId)
+      ? scannerEventId
+      : String(eventsList[0]?.id || "");
+  }, [eventsList, scannerEventId]);
+
+  // Notification du nombre d'événements au parent sans déclenchement intempestif
+  const lastCountRef = useRef(null);
   useEffect(() => {
-    // The async loader owns the dashboard's initial client-side data lifecycle.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void fetchDashboardData();
-  }, [fetchDashboardData]);
+    if (
+      typeof count === "function" &&
+      eventsList.length >= 0 &&
+      lastCountRef.current !== eventsList.length
+    ) {
+      lastCountRef.current = eventsList.length;
+      count(eventsList.length);
+    }
+  }, [count, eventsList.length]);
+
+  const loading =
+    eventsLoading ||
+    participantsLoading ||
+    balanceLoading ||
+    (user?.role === "ADMIN" && refundsLoading);
+
+  const errorMessage =
+    !isAuthenticated || !user
+      ? "Vous devez être connecté pour accéder au dashboard."
+      : !isOrganizerOrAdmin
+        ? "Cet espace est réservé aux organisateurs."
+        : eventsIsError
+          ? "Impossible de charger les données du dashboard."
+          : actionErrorMessage;
 
   const closeDeleteModal = () => {
     if (isDeleting) return;
@@ -968,19 +1117,15 @@ export default function Dashboard({ count = null }) {
       );
 
       if (response.error) {
-        setErrorMessage(
+        setActionErrorMessage(
           response.message || "Impossible de supprimer l'événement.",
         );
         return;
       }
 
-      setEventsList((currentEvents) =>
-        currentEvents.filter((event) => event.id !== eventToDelete.id),
-      );
       setEventToDelete(null);
-      void fetchDashboardData();
     } catch {
-      setErrorMessage("Impossible de supprimer l'événement.");
+      setActionErrorMessage("Impossible de supprimer l'événement.");
     } finally {
       setIsDeleting(false);
     }
@@ -1021,22 +1166,7 @@ export default function Dashboard({ count = null }) {
         return;
       }
 
-      const removedParticipantId = selectedParticipantToRemove.id;
       const removedEventId = selectedParticipantToRemove.eventId;
-
-      setParticipants((currentParticipants) =>
-        currentParticipants.filter(
-          (participant) =>
-            !(
-              String(participant.id) === String(removedParticipantId) &&
-              String(participant.eventId) === String(removedEventId)
-            ),
-        ),
-      );
-      setKpis((currentKpis) => ({
-        ...currentKpis,
-        totalParticipants: Math.max(0, currentKpis.totalParticipants - 1),
-      }));
       setSelectedParticipantToRemove(null);
       setUnsubscribeReason("");
       setParticipantActionMessage({
@@ -1047,18 +1177,18 @@ export default function Dashboard({ count = null }) {
             ? "Le participant a été retiré. La demande de remboursement est en attente."
             : "Le participant a bien été désinscrit."),
       });
-      if (user.role === "ADMIN" && result.refundRequired) {
-        const refreshedRefunds = await getRefunds();
-        if (refreshedRefunds.success) {
-          setRefunds(refreshedRefunds.refunds);
-        }
-      }
+
       void queryClient.invalidateQueries({
         queryKey: participantKeys.byEvent(Number(removedEventId)),
       });
       void queryClient.invalidateQueries({
         queryKey: participantKeys.byUser(),
       });
+      if (user?.role === "ADMIN" && result.refundRequired) {
+        void queryClient.invalidateQueries({
+          queryKey: paymentKeys.refunds(),
+        });
+      }
     } catch {
       setParticipantActionMessage({
         type: "error",
@@ -1087,11 +1217,9 @@ export default function Dashboard({ count = null }) {
         return;
       }
 
-      setRefunds((currentRefunds) =>
-        currentRefunds.map((refund) =>
-          refund.id === id ? { ...refund, ...result.refund } : refund,
-        ),
-      );
+      void queryClient.invalidateQueries({
+        queryKey: paymentKeys.refunds(),
+      });
       setRefundActionMessage({ type: "success", message: result.message });
     } catch {
       setRefundActionMessage({
@@ -1136,16 +1264,9 @@ export default function Dashboard({ count = null }) {
         return;
       }
 
-      const refreshedBalance = await getOrganizerBalance();
-      if (refreshedBalance.success) {
-        setOrganizerBalance({
-          balance: refreshedBalance.balance ?? 0,
-          reservedBalance: refreshedBalance.reservedBalance ?? 0,
-          availableBalance: refreshedBalance.availableBalance ?? 0,
-          currency: refreshedBalance.currency || "XOF",
-        });
-      }
-
+      void queryClient.invalidateQueries({
+        queryKey: paymentKeys.balance(),
+      });
       setPayoutAmount("");
       setPayoutMessage({ type: "success", message: result.message });
     } catch {
@@ -1168,7 +1289,7 @@ export default function Dashboard({ count = null }) {
     const ctxBar = chartRefBar.current.getContext("2d");
     const ctxPie = chartRefDoughnut.current.getContext("2d");
 
-    const barChart = new Chart(ctxBar, {
+    const barChart = new ChartJS(ctxBar, {
       type: "bar",
       data: {
         labels: chartData.labels,
@@ -1176,8 +1297,8 @@ export default function Dashboard({ count = null }) {
           {
             label: "Revenus par événement (FCFA)",
             data: chartData.revenues,
-            backgroundColor: "rgba(11, 94, 215, 0.6)",
-            borderColor: "rgb(11, 94, 215)",
+            backgroundColor: "#00b3ff",
+            borderColor: "#00b3ff",
             borderWidth: 1,
             borderRadius: 8,
           },
@@ -1188,16 +1309,16 @@ export default function Dashboard({ count = null }) {
         maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
-          tooltip: { backgroundColor: "#1a1a2e" },
+          tooltip: { backgroundColor: "#111113" },
         },
         scales: {
-          y: { beginAtZero: true, grid: { color: "#f1f3f5" } },
+          y: { beginAtZero: true, grid: { color: "rgba(17, 17, 19, 0.08)" } },
           x: { grid: { display: false } },
         },
       },
     });
 
-    const pieChart = new Chart(ctxPie, {
+    const pieChart = new ChartJS(ctxPie, {
       type: "doughnut",
       data: {
         labels: chartData.labels,
@@ -1219,7 +1340,7 @@ export default function Dashboard({ count = null }) {
             position: "bottom",
             labels: { boxWidth: 12, padding: 15 },
           },
-          tooltip: { backgroundColor: "#1a1a2e" },
+          tooltip: { backgroundColor: "#111113" },
         },
         cutout: "70%",
       },
@@ -1355,14 +1476,36 @@ export default function Dashboard({ count = null }) {
         </div>
         <div className={styles.charts_section}>
           <div className={styles.chart_card}>
-            <h3>📈 Revenus par événement</h3>
+            <h3>
+              <TrendingUp
+                size={18}
+                aria-hidden="true"
+                style={{
+                  display: "inline-block",
+                  verticalAlign: "middle",
+                  marginRight: "6px",
+                }}
+              />
+              Revenus par événement
+            </h3>
             <div className={styles.chart_wrapper}>
               <canvas ref={chartRefBar}></canvas>
             </div>
           </div>
 
           <div className={styles.chart_card}>
-            <h3>👥 Répartition des participants</h3>
+            <h3>
+              <Users
+                size={18}
+                aria-hidden="true"
+                style={{
+                  display: "inline-block",
+                  verticalAlign: "middle",
+                  marginRight: "6px",
+                }}
+              />{" "}
+              Répartition des participants
+            </h3>
             <div className={styles.chart_wrapper}>
               <canvas ref={chartRefDoughnut}></canvas>
             </div>
@@ -1407,31 +1550,59 @@ export default function Dashboard({ count = null }) {
         <p>Suivez l&apos;activité de vos événements en un coup d&apos;œil.</p>
       </div>
 
-      <div className={styles.tabs_nav}>
+      <div
+        className={styles.tabs_nav}
+        role="tablist"
+        aria-label="Onglets du tableau de bord"
+      >
         <button
+          role="tab"
+          aria-selected={activeTab === "overview"}
           className={`${styles.tab_btn} ${activeTab === "overview" ? styles.active : ""}`}
           onClick={() => setActiveTab("overview")}
         >
-          Vue d&apos;ensemble
+          <LayoutDashboard size={18} aria-hidden="true" />
+          <span className={styles.tab_label}>Vue d&apos;ensemble</span>
+          <span className={styles.tab_label_short} aria-hidden="true">
+            Aperçu
+          </span>
         </button>
         <button
+          role="tab"
+          aria-selected={activeTab === "participants"}
           className={`${styles.tab_btn} ${activeTab === "participants" ? styles.active : ""}`}
           onClick={() => setActiveTab("participants")}
         >
-          Participants
+          <Users size={18} aria-hidden="true" />
+          <span className={styles.tab_label}>Participants</span>
+          <span className={styles.tab_label_short} aria-hidden="true">
+            Inscrits
+          </span>
         </button>
         <button
+          role="tab"
+          aria-selected={activeTab === "scanner"}
           className={`${styles.tab_btn} ${activeTab === "scanner" ? styles.active : ""}`}
           onClick={() => setActiveTab("scanner")}
         >
-          Contrôle des billets
+          <QrCode size={18} aria-hidden="true" />
+          <span className={styles.tab_label}>Contrôle billets</span>
+          <span className={styles.tab_label_short} aria-hidden="true">
+            Contrôle
+          </span>
         </button>
         {user.role === "ADMIN" && (
           <button
+            role="tab"
+            aria-selected={activeTab === "refunds"}
             className={`${styles.tab_btn} ${activeTab === "refunds" ? styles.active : ""}`}
             onClick={() => setActiveTab("refunds")}
           >
-            Remboursements
+            <RotateCcw size={18} aria-hidden="true" />
+            <span className={styles.tab_label}>Remboursements</span>
+            <span className={styles.tab_label_short} aria-hidden="true">
+              Remb.
+            </span>
           </button>
         )}
       </div>
@@ -1461,7 +1632,7 @@ export default function Dashboard({ count = null }) {
                 <label className={styles.scanner_event_select}>
                   <span>Événement contrôlé</span>
                   <select
-                    value={scannerEventId}
+                    value={activeScannerEventId}
                     onChange={(event) => setScannerEventId(event.target.value)}
                   >
                     {eventsList.map((event) => (
@@ -1472,10 +1643,10 @@ export default function Dashboard({ count = null }) {
                   </select>
                 </label>
 
-                {scannerEventId && (
+                {activeScannerEventId && (
                   <TicketQRCodeLecteur
-                    key={scannerEventId}
-                    eventId={Number(scannerEventId)}
+                    key={activeScannerEventId}
+                    eventId={Number(activeScannerEventId)}
                   />
                 )}
               </>

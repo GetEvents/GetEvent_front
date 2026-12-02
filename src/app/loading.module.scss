@@ -1,0 +1,31 @@
+.topProgressTrack {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: transparent;
+  z-index: 99999;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.topProgressBar {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #3b82f6, #2563eb, #60a5fa);
+  transform: translateX(-100%);
+  animation: routeProgress 0.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes routeProgress {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}

@@ -1,0 +1,185 @@
+@use "../../../styles/design" as ds;
+
+// Avis d'un événement (fiche) — Dark Mode Nightlife : moyenne, liste, formulaire.
+
+.wrapper {
+  display: grid;
+  gap: 1.1rem;
+  color: #f8fafc;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.average {
+  font-family: var(--ge-font-display);
+  font-size: 2.35rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.count,
+.date,
+.empty {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
+.stars {
+  display: inline-flex;
+  gap: 0.15rem;
+}
+
+.starOn {
+  color: #fbbf24;
+  fill: currentColor;
+}
+
+.starOff {
+  color: rgba(255, 255, 255, 0.2);
+}
+
+.list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  padding: 0.95rem 1.05rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.itemHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.author {
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.comment {
+  margin: 0.5rem 0 0.35rem;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.thanks {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 0.75rem;
+  background: rgba(16, 185, 129, 0.12);
+  color: #a7f3d0;
+  font-size: 0.9rem;
+}
+
+.form {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1.1rem;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.formTitle {
+  margin: 0;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.ratingPicker {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.ratingBtn {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: transparent;
+  cursor: pointer;
+  @include ds.focus-ring(#00a8ff);
+
+  svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+.textarea {
+  width: 100%;
+  min-height: 6rem;
+  padding: 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.85rem;
+  background: #0b0d12;
+  color: #f8fafc;
+  font: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+
+  &::placeholder {
+    color: #64748b;
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: #00a8ff;
+  }
+}
+
+.submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  min-height: 2.6rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: #00a8ff;
+  color: #06121d;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 150ms ease;
+
+  &:hover:not(:disabled) {
+    background: #24b7ff;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

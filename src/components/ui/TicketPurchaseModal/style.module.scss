@@ -1,0 +1,487 @@
+@use "../../../styles/design" as ds;
+
+// Modale d'achat de billets — design affiche : carte claire aux angles francs,
+// en-tête sombre façon billet, total en grande typo, bouton de paiement cyan.
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  // Au-dessus de la barre de réservation mobile et de la navigation.
+  z-index: 9999999 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(17, 17, 19, 0.75);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: fadeIn 0.2s ease-out;
+}
+
+.modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  padding: 0 1.4rem 1.4rem;
+  overflow-y: auto;
+  border-radius: var(--ge-radius-panel);
+  background: var(--ge-paper-raised);
+  color: var(--ge-ink);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.35);
+  animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.closeBtn {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--ge-radius-control);
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: #ffffff;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @include ds.focus-ring(var(--ge-sky));
+}
+
+// En-tête sombre, pleine largeur de la modale.
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0 -1.4rem;
+  padding: 1.4rem 4rem 1.4rem 1.4rem;
+  background: var(--ge-night);
+  color: var(--ge-night-ink);
+}
+
+.headerIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 50%;
+  background: var(--ge-cyan);
+  color: var(--ge-ink);
+}
+
+.title {
+  @include ds.display(clamp(1.1rem, 4vw, 1.4rem));
+  margin: 0 0 0.3rem;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--ge-night-muted);
+  font-size: 0.85rem;
+}
+
+// Aperçu de l'événement
+.eventCardPreview {
+  display: flex;
+  gap: 0.9rem;
+  padding: 0.75rem;
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-card);
+}
+
+.eventThumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--ge-radius-control);
+  overflow: hidden;
+  background: var(--ge-night);
+}
+
+.eventDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.eventTitle {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.meta {
+  @include ds.label(var(--ge-blue));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+}
+
+.metaLocation {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  color: var(--ge-ink-muted);
+  font-size: 0.82rem;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.alreadyRegisteredNotice {
+  display: flex;
+  gap: 0.55rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: var(--ge-radius-control);
+  background: rgba(16, 185, 129, 0.08);
+  color: #065f46;
+  font-size: 0.85rem;
+  line-height: 1.45;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+}
+
+// ---- Quantité ----------------------------------------------------------------
+
+.quantitySection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.quantityHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.label {
+  @include ds.field-label;
+  margin: 0;
+}
+
+.hint {
+  color: var(--ge-ink-muted);
+  font-size: 0.8rem;
+}
+
+.counterRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.counterBtn {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--ge-ink);
+  border-radius: var(--ge-radius-control);
+  background: var(--ge-paper-raised);
+  color: var(--ge-ink);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--ge-ink);
+    color: #ffffff;
+  }
+
+  &:disabled {
+    border-color: rgba(17, 17, 19, 0.15);
+    color: rgba(17, 17, 19, 0.3);
+    cursor: not-allowed;
+  }
+
+  @include ds.focus-ring;
+}
+
+.counterDisplay {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  // Peut rétrécir sur très petit écran au lieu de déborder.
+  min-width: 0;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-radius: var(--ge-radius-control);
+  background: var(--ge-paper);
+}
+
+.counterValue {
+  @include ds.display(2rem);
+}
+
+.counterUnit {
+  @include ds.label(var(--ge-ink-muted));
+  font-size: 0.72rem;
+}
+
+.quickSelectRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.quickBtn {
+  @include ds.button(outline-dark, sm);
+  padding: 0.5rem 0.7rem;
+
+  &.active {
+    border-color: var(--ge-ink);
+    background: var(--ge-ink);
+    color: #ffffff;
+  }
+}
+
+// ---- Récapitulatif -----------------------------------------------------------
+
+.pricingSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: var(--ge-radius-card);
+  background: var(--ge-paper);
+}
+
+.priceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--ge-ink-muted);
+  font-size: 0.9rem;
+}
+
+.priceUnitValue {
+  color: var(--ge-ink);
+  font-weight: 800;
+}
+
+.totalRow {
+  margin-top: 0.35rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed rgba(17, 17, 19, 0.25);
+}
+
+.totalLabel {
+  @include ds.label(var(--ge-ink));
+}
+
+.totalValue {
+  @include ds.display(1.4rem);
+  color: var(--ge-ink);
+}
+
+.assuranceNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--ge-ink-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ge-blue);
+  }
+}
+
+// ---- Actions -----------------------------------------------------------------
+
+.footerActions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.cancelButton {
+  @include ds.button(outline-dark);
+}
+
+.confirmButton {
+  @include ds.button(accent);
+  flex: 1;
+}
+
+// ---- Animations --------------------------------------------------------------
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .footerActions {
+    flex-direction: column-reverse;
+  }
+
+  .cancelButton,
+  .confirmButton {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .modal {
+    animation: none;
+  }
+}
+
+// --- Types de billets (Standard, VIP…) -----------------------------------
+.typeList {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+
+.typeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-card);
+  background: var(--ge-paper-raised);
+
+  &.typeRowActive {
+    border-color: var(--ge-ink);
+  }
+
+  &.typeRowSoldOut {
+    opacity: 0.55;
+  }
+}
+
+.typeInfo {
+  min-width: 0;
+}
+
+.typeName {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.typeDescription {
+  margin-top: 0.15rem;
+  color: var(--ge-ink-muted);
+  font-size: 0.8rem;
+}
+
+.typePrice {
+  margin-top: 0.25rem;
+  color: var(--ge-blue);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.typeStock {
+  @include ds.label(var(--app-color-warning, #f59e0b));
+  margin-top: 0.2rem;
+}
+
+.typeCounter {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+
+  .counterBtn {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+.typeCount {
+  min-width: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+// --- Billets nominatifs -----------------------------------------------------
+.attendeesSection {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.attendeeInput {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-control);
+  background: var(--ge-paper-raised);
+  color: var(--ge-ink);
+  font: inherit;
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--ge-ink);
+  }
+}
+
+.loadingTypes {
+  margin-top: 0.75rem;
+  color: var(--ge-ink-muted);
+  font-size: 0.875rem;
+}

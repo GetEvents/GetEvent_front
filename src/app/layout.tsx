@@ -1,4 +1,4 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Archivo, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "react-phone-number-input/style.css";
 import Footer from "@/components/ui/Footer/Bar_page";
@@ -6,24 +6,34 @@ import NavbarWrapper from "@/components/ui/NavBar/NavbarWrapper";
 import Sidebar from "@/components/ui/sidebar";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
 import PushNotificationManager from "@/components/Notification/PushNotificationManager";
+import RealtimeNotifications from "@/components/Notification/RealtimeNotifications";
 import PwaInstallPrompt from "@/components/PwaInstallPrompt";
 import CookieConsent from "@/components/CookieConsent/CookieConsent";
+import AppSplashScreen from "@/components/AppSplashScreen";
 import AuthProvider from "@/context/AuthProvider";
 import Providers from "./providers";
 import styles from "./layout.module.scss";
 import { cookies } from "next/headers";
-import { getUser } from "@/actions/auth/authActions";
+import { getCurrentUser } from "@/lib/server-data";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
+// Police d'affiche du design : Archivo avec l'axe de largeur (wdth), utilisée
+// élargie à 125 % pour les grands titres en majuscules.
+const display = Archivo({
+  variable: "--font-display",
+  subsets: ["latin"],
+  axes: ["wdth"],
+  display: "swap",
+});
 
 export const metadata = {
   title: "GetEvent - Plateforme de gestion d'événements",
   description:
-    "Créez, gérez et participez à des événements facilement avec GetEvent",
+    "Billetterie en ligne au Bénin : réservez vos places, payez par Mobile Money et recevez votre billet QR code.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -40,7 +50,10 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#171717",
+  themeColor: "#ecedef",
+  colorScheme: "light",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default async function RootLayout({
@@ -54,7 +67,7 @@ export default async function RootLayout({
     const hasSession =
       Boolean(cookieStore.get("token")?.value) ||
       Boolean(cookieStore.get("refreshToken")?.value);
-    const userResponse = hasSession ? await getUser() : null;
+    const userResponse = hasSession ? await getCurrentUser() : null;
     currentUser = userResponse?.user || null;
   } catch {
     currentUser = null;
@@ -63,13 +76,18 @@ export default async function RootLayout({
   const isLoggedIn = Boolean(currentUser);
 
   return (
-    <html lang="fr">
+    <html
+      lang="fr"
+      style={{ backgroundColor: "#ecedef", colorScheme: "light" }}
+    >
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        style={{ backgroundColor: "#ecedef" }}
+        className={`${geistSans.variable} ${geistMono.variable} ${display.variable} antialiased`}
       >
         <AuthProvider initialUser={currentUser}>
           <NotificationProvider>
             <Providers>
+              <AppSplashScreen />
               <NavbarWrapper currentUser={isLoggedIn} />
 
               <div
@@ -83,6 +101,7 @@ export default async function RootLayout({
               <Footer currentUser={isLoggedIn} />
               <PwaInstallPrompt />
               <PushNotificationManager isLoggedIn={isLoggedIn} />
+              <RealtimeNotifications userId={currentUser?.id ?? null} />
               <CookieConsent hasMobileSidebar={isLoggedIn} />
             </Providers>
           </NotificationProvider>

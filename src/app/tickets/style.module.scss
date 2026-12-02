@@ -1,0 +1,694 @@
+// Page « Mes billets » — thème sombre immersif avec bandeau Prochain événement,
+// liste horizontale façon Boarding Pass et accès hors connexion.
+
+$bg: #0b0d12;
+$surface: #141821;
+$accent: #00a8ff;
+$accent-bright: #38bdf8;
+$amber: #fbbf24;
+$text-main: #ffffff;
+$text-soft: #e2e8f0;
+$text-muted: #94a3b8;
+$line: rgba(255, 255, 255, 0.09);
+$line-strong: rgba(255, 255, 255, 0.16);
+
+.parent_container {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  padding: 0 1rem 8rem;
+  background: $bg;
+  color: $text-main;
+
+  @media (min-width: 768px) {
+    padding: 0 2rem 5rem;
+  }
+}
+
+.ambient_glow {
+  position: absolute;
+  top: -6rem;
+  right: -4rem;
+  width: 28rem;
+  height: 22rem;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(0, 168, 255, 0.16) 0%,
+    rgba(14, 47, 87, 0.1) 45%,
+    transparent 72%
+  );
+  filter: blur(50px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+// ---- En-tête -----------------------------------------------------------------
+
+.header_section {
+  position: relative;
+  z-index: 1;
+  max-width: 1040px;
+  margin: 0 auto 1.75rem;
+  padding: 2rem 0 1.5rem;
+  border-bottom: 1px solid $line;
+
+  @media (min-width: 768px) {
+    padding: 2.5rem 0 1.75rem;
+  }
+}
+
+.header_content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  @media (min-width: 768px) {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+}
+
+.header_text {
+  min-width: 0;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.7rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid rgba(0, 168, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(0, 168, 255, 0.1);
+  color: $accent-bright;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.main_title {
+  margin: 0 0 0.45rem;
+  color: $text-main;
+  font-size: clamp(1.75rem, 4.5vw, 2.45rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.description {
+  max-width: 34rem;
+  margin: 0;
+  color: $text-muted;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.header_stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.stat_pill {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid $line;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(12px);
+}
+
+.stat_value {
+  color: $accent-bright;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.stat_value_muted {
+  color: $text-main;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.stat_label {
+  color: $text-muted;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.explore_btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid rgba(0, 168, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(0, 168, 255, 0.12);
+  color: $accent-bright;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.15s ease;
+
+  &:hover {
+    background: rgba(0, 168, 255, 0.22);
+    border-color: $accent;
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+}
+
+// ---- Contenu -----------------------------------------------------------------
+
+.content_section {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+// Barre d'onglets vitrée + note hors connexion
+.toolbar_card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid $line;
+  border-radius: 1.35rem;
+  background: $surface;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+
+  @media (min-width: 700px) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 0.75rem 0.55rem 0.6rem;
+    border-radius: 999px;
+  }
+}
+
+.timeline_toggle {
+  display: flex;
+  padding: 0.22rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+
+  @media (min-width: 700px) {
+    display: inline-flex;
+  }
+}
+
+.timeline_btn {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1.15rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: $text-muted;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+
+  &:hover {
+    color: $text-main;
+  }
+
+  &.active {
+    background: $accent;
+    color: #070b13;
+  }
+}
+
+.timeline_count {
+  min-width: 1.35rem;
+  padding: 0.08rem 0.38rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  color: inherit;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-align: center;
+
+  .active & {
+    background: rgba(7, 11, 19, 0.22);
+    color: #070b13;
+  }
+}
+
+.offline_note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0 0.5rem;
+  color: $text-muted;
+  font-size: 0.76rem;
+  font-weight: 500;
+
+  svg {
+    flex-shrink: 0;
+    color: $accent-bright;
+  }
+}
+
+.offline_note_active {
+  color: $amber;
+
+  svg {
+    color: $amber;
+  }
+}
+
+.panel_body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+// ---- Bandeau « Prochain événement » ------------------------------------------
+
+.next_banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid rgba(0, 168, 255, 0.3);
+  border-radius: 1.4rem;
+  background: linear-gradient(
+    135deg,
+    rgba(0, 168, 255, 0.14) 0%,
+    rgba(20, 24, 33, 0.96) 55%,
+    #111622 100%
+  );
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.38),
+    0 0 36px rgba(0, 168, 255, 0.1);
+
+  @media (min-width: 640px) {
+    flex-direction: row;
+    align-items: center;
+    padding: 1.35rem 1.5rem;
+  }
+}
+
+.next_glow {
+  position: absolute;
+  top: -5rem;
+  right: -5rem;
+  z-index: -1;
+  width: 16rem;
+  height: 16rem;
+  border-radius: 999px;
+  background: radial-gradient(
+    closest-side,
+    rgba(0, 179, 255, 0.32) 15%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.next_icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  border-radius: 1rem;
+  background: rgba(0, 168, 255, 0.16);
+  border: 1px solid rgba(0, 168, 255, 0.3);
+  color: $accent-bright;
+}
+
+.next_info {
+  min-width: 0;
+  flex: 1;
+}
+
+.next_kicker {
+  margin: 0;
+  color: $accent-bright;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.next_title {
+  margin: 0.25rem 0 0.2rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: $text-main;
+  font-size: 1.12rem;
+  font-weight: 800;
+}
+
+.next_meta {
+  margin: 0;
+  color: $text-muted;
+  font-size: 0.84rem;
+  text-transform: capitalize;
+}
+
+.next_cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding: 0.72rem 1.3rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #00b3ff 0%, #008ece 100%);
+  color: #070b13;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 179, 255, 0.35);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(0, 179, 255, 0.5);
+    background: linear-gradient(135deg, #26beff 0%, #009be0 100%);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+// ---- Liste des billets Boarding-Pass -----------------------------------------
+
+.ticket_list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// ---- États vide / erreur -----------------------------------------------------
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 3.25rem 1.5rem;
+  border: 1px solid $line;
+  border-radius: 1.35rem;
+  background: rgba(255, 255, 255, 0.025);
+  color: $text-muted;
+  text-align: center;
+
+  h2 {
+    margin: 0.25rem 0 0;
+    color: $text-main;
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+
+  p {
+    max-width: 28rem;
+    margin: 0;
+    color: $text-muted;
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+}
+
+.state_icon {
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 50%;
+  background: rgba(0, 168, 255, 0.1);
+  border: 1px solid rgba(0, 168, 255, 0.2);
+  color: $accent-bright;
+}
+
+.state_compact {
+  padding: 2.25rem 1.25rem;
+}
+
+.state_action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+  padding: 0.65rem 1.35rem;
+  border-radius: 999px;
+  background: $accent;
+  color: #070b13;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    transform 0.15s ease;
+
+  &:hover {
+    background: #2ec0ff;
+    transform: translateY(-1px);
+  }
+}
+
+.error {
+  border-color: rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.08);
+  color: #fca5a5;
+  font-weight: 600;
+}
+
+// ---- Remboursements ----------------------------------------------------------
+
+.refunds_section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid $line;
+}
+
+.refunds_header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: $text-soft;
+
+  svg {
+    color: $accent-bright;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: $text-main;
+  }
+}
+
+.refunds_count {
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: $text-soft;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.refunds_list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.refund_card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid $line;
+  border-radius: 1rem;
+  background: $surface;
+  transition: border-color 0.2s ease;
+
+  &:hover {
+    border-color: $line-strong;
+  }
+
+  h3 {
+    margin: 0 0 0.2rem;
+    color: $text-main;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: $text-muted;
+    font-size: 0.84rem;
+  }
+
+  strong {
+    color: $text-main;
+    font-size: 1rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr auto;
+
+    > div {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.refund_pending,
+.refund_completed,
+.refund_failed,
+.refund_rejected {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.refund_pending {
+  background: rgba(245, 158, 11, 0.16);
+  color: $amber;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.refund_completed {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.refund_failed,
+.refund_rejected {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+// ---- Encart d'aide « Un billet manquant ? » ----------------------------------
+
+.support_card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  padding: 1.35rem 1.5rem;
+  border: 1px dashed $line-strong;
+  border-radius: 1.35rem;
+  background: rgba(255, 255, 255, 0.02);
+  text-align: center;
+
+  @media (min-width: 640px) {
+    flex-direction: row;
+    text-align: left;
+  }
+}
+
+.support_icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  border-radius: 1rem;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  color: $amber;
+}
+
+.support_text {
+  flex: 1;
+  min-width: 0;
+}
+
+.support_title {
+  margin: 0 0 0.2rem;
+  color: $text-main;
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.support_desc {
+  margin: 0;
+  color: $text-muted;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.support_btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0.6rem 1.15rem;
+  border: 1px solid $line-strong;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: $text-soft;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+
+  &:hover {
+    border-color: rgba(0, 168, 255, 0.45);
+    background: rgba(0, 168, 255, 0.12);
+    color: #ffffff;
+  }
+}

@@ -1,271 +1,865 @@
-.ticket {
-  position: relative;
-  overflow: hidden;
-  width: 100%;
-  border-radius: 24px;
-  background: #fff;
-  color: inherit;
-  box-shadow: 0 14px 45px rgb(0 0 0 / 8%);
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease;
+@use "../../../styles/design" as ds;
 
-  &:hover,
-  &:focus-visible {
-    transform: translateY(-6px);
-    box-shadow: 0 24px 60px rgb(0 0 0 / 16%);
-  }
+// Billet Boarding-Pass horizontal — thème sombre immersif GetEvent.
+// Affiche + pastille date à gauche, infos au centre, perforation + encoches,
+// vrai mini QR code à droite (sur fond blanc pur pour scan immédiat).
+
+$bg: #0b0d12;
+$card: #141821;
+$card-stub: #0e121b;
+$accent: #00a8ff;
+$accent-bright: #38bdf8;
+$amber: #fbbf24;
+$emerald: #34d399;
+$text-main: #ffffff;
+$text-soft: #e2e8f0;
+$text-muted: #94a3b8;
+$line: rgba(255, 255, 255, 0.09);
+$line-strong: rgba(255, 255, 255, 0.16);
+
+// ---- Carte billet horizontale ------------------------------------------------
+
+.ticket {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .ticket_open {
-  display: block;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
+  border: 1px solid $line;
+  border-radius: 1.4rem;
+  background: $card;
+  color: $text-main;
+  font: inherit;
   text-align: left;
+  overflow: hidden;
   cursor: pointer;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34);
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
 
-  &:focus-visible {
-    outline: 3px solid #111;
-    outline-offset: -3px;
+  @media (min-width: 640px) {
+    flex-direction: row;
+    align-items: stretch;
   }
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: rgba(0, 168, 255, 0.38);
+    box-shadow:
+      0 22px 48px rgba(0, 0, 0, 0.48),
+      0 0 32px rgba(0, 168, 255, 0.1);
+
+    .ticket_image img {
+      transform: scale(1.06);
+    }
+
+    .stub_cta {
+      gap: 0.45rem;
+      color: #ffffff;
+    }
+  }
+
+  @include ds.focus-ring;
 }
 
+// 1. Visuel de l'événement (gauche sur PC, haut sur mobile)
 .ticket_image {
   position: relative;
   display: block;
-  height: 210px;
+  height: 9.5rem;
+  flex-shrink: 0;
   overflow: hidden;
+  container-type: inline-size;
+  background: #0c1018;
+
+  @media (min-width: 640px) {
+    width: 11.5rem;
+    height: auto;
+    min-height: 11.5rem;
+  }
+
+  @media (min-width: 900px) {
+    width: 13.5rem;
+  }
 
   img {
     object-fit: cover;
-    transition: transform 300ms ease;
+    transition: transform 0.6s ease;
   }
-  .ticket:hover & img {
-    transform: scale(1.04);
-  }
+}
+
+.image_fallback {
+  @include ds.display(clamp(1.4rem, 14cqi, 2.5rem));
+  @include ds.outline-text(rgba(0, 179, 255, 0.45), 1.5px);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 0.85rem 1.25rem;
+  background:
+    radial-gradient(
+      circle at 85% 15%,
+      rgba(0, 179, 255, 0.28),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #111827 0%, #0b0d12 100%);
+  line-height: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .image_overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgb(0 0 0 / 15%), rgb(0 0 0 / 75%));
+  background: linear-gradient(
+    to top,
+    rgba(7, 11, 20, 0.72) 0%,
+    rgba(7, 11, 20, 0.12) 55%,
+    rgba(7, 11, 20, 0.35) 100%
+  );
 }
-.ticket_label,
-.qr_hint {
+
+// Pastille date calendrier (ex: 15 DÉC)
+.date_badge {
   position: absolute;
-  z-index: 1;
-  color: #fff;
-  font-size: 0.72rem;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.35rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.85rem;
+  background: rgba(11, 13, 18, 0.84);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.date_day {
+  color: #ffffff;
+  font-size: 1.15rem;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  line-height: 1;
 }
-.ticket_label {
-  top: 1.2rem;
-  left: 1.2rem;
+
+.date_month {
+  margin-top: 0.12rem;
+  color: $accent-bright;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
-.qr_hint {
-  right: 1.2rem;
-  bottom: 1.2rem;
+
+.countdown_badge {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: $amber;
+  color: #070b13;
+  font-size: 0.68rem;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(251, 191, 36, 0.35);
+}
+
+// Événement passé : visuel gris et carte adoucie
+.ticket_past {
+  .ticket_image img {
+    filter: grayscale(1);
+  }
+
+  .ticket_open {
+    opacity: 0.76;
+  }
+
+  .ticket_open:hover {
+    opacity: 1;
+  }
+}
+
+// 2. Zone d'informations centrale
+.ticket_main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 1.15rem 1.25rem;
+}
+
+.ticket_badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  white-space: nowrap;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+.pill_valid {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: $emerald;
+}
+
+.pill_used,
+.pill_past {
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: $text-muted;
+}
+
+.pill_partial {
+  background: rgba(0, 168, 255, 0.14);
+  border: 1px solid rgba(0, 168, 255, 0.3);
+  color: $accent-bright;
+}
+
+.pill_type {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid $line-strong;
+  color: $text-soft;
+}
+
+.pill_qty {
+  background: rgba(0, 168, 255, 0.18);
+  border: 1px solid rgba(0, 168, 255, 0.35);
+  color: $accent-bright;
+}
+
+.event_title {
+  color: $text-main;
+  font-size: clamp(1.05rem, 2.2vw, 1.22rem);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+
+  .ticket_past & {
+    color: $text-soft;
+  }
+}
+
+.ticket_meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+  color: $text-muted;
+  font-size: 0.84rem;
+
+  > span {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  svg {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    color: $accent;
+  }
+}
+
+// 3. Bord perforé + encoches rondes découpées dans le fond #0b0d12
+.perforation {
+  position: relative;
+  margin: 0 1.25rem;
+  border-top: 2px dashed rgba(255, 255, 255, 0.14);
+
+  @media (min-width: 640px) {
+    margin: 1rem 0;
+    border-top: 0;
+    border-left: 2px dashed rgba(255, 255, 255, 0.14);
+  }
+}
+
+.notch_start,
+.notch_end {
+  position: absolute;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: $bg;
+  box-shadow: inset 0 0 0 1px $line;
+}
+
+.notch_start {
+  top: -0.7rem;
+  left: -1.95rem;
+
+  @media (min-width: 640px) {
+    top: -1.7rem;
+    left: -0.72rem;
+  }
+}
+
+.notch_end {
+  top: -0.7rem;
+  right: -1.95rem;
+
+  @media (min-width: 640px) {
+    top: auto;
+    right: auto;
+    bottom: -1.7rem;
+    left: -0.72rem;
+  }
+}
+
+// 4. Talon QR code miniature + numéro + action
+.ticket_stub {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.65rem 0.8rem;
+  gap: 1rem;
+  padding: 1rem 1.25rem 1.15rem;
+  background: $card-stub;
+
+  @media (min-width: 640px) {
+    width: 11.25rem;
+    flex-shrink: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 1.1rem 0.9rem;
+    text-align: center;
+  }
+}
+
+.mini_qr_box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 5.25rem;
+  height: 5.25rem;
+  flex-shrink: 0;
+  padding: 0.35rem;
+  border-radius: 0.85rem;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.mini_qr_dim {
+  opacity: 0.55;
+}
+
+.mini_qr_fallback {
+  color: #0b0d12;
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+}
+
+.scanned_stamp {
+  position: absolute;
+  padding: 0.12rem 0.4rem;
+  border: 2px solid #0f172a;
+  border-radius: 0.35rem;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-12deg);
+}
+
+.stub_info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1;
+
+  @media (min-width: 640px) {
+    flex: none;
+    align-items: center;
+  }
+}
+
+.stub_ref {
+  color: $text-main;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.stub_count {
+  color: $text-muted;
+  font-size: 0.72rem;
+}
+
+.stub_cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.15rem;
+  color: $accent-bright;
+  font-size: 0.76rem;
+  font-weight: 700;
+  transition:
+    gap 0.2s ease,
+    color 0.2s ease;
+}
+
+// Liens secondaires discrets sous le billet
+.ticket_links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  padding-left: 0.25rem;
+}
+
+.event_link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid $line;
   border-radius: 999px;
-  background: #fff;
-  color: #111;
-  letter-spacing: 0;
+  background: rgba(255, 255, 255, 0.03);
+  color: $text-muted;
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+
+  svg {
+    width: 13px;
+    height: 13px;
+    color: $accent-bright;
+  }
+
+  &:hover {
+    background: rgba(0, 168, 255, 0.12);
+    border-color: rgba(0, 168, 255, 0.35);
+    color: #ffffff;
+  }
+
+  @include ds.focus-ring;
+}
+
+.event_link_online {
+  border-color: rgba(0, 168, 255, 0.32);
+  background: rgba(0, 168, 255, 0.1);
+  color: $accent-bright;
+}
+
+// ---- Modale QR code ----------------------------------------------------------
+
+.modal_backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999999 !important;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(4, 6, 10, 0.85);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 430px;
+  max-height: 92vh;
+  padding: 1.85rem 1.5rem 1.5rem;
+  overflow-y: auto;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1.5rem;
+  background: #141821;
+  color: $text-main;
+  text-align: center;
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, 0.65),
+    0 0 40px rgba(0, 168, 255, 0.1);
+
+  h2 {
+    margin: 0;
+    color: $text-main;
+    font-size: clamp(1.2rem, 4vw, 1.45rem);
+    font-weight: 800;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+}
+
+.modal_close {
+  position: absolute;
+  top: 0.95rem;
+  right: 0.95rem;
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border: 1px solid $line-strong;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: $text-soft;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+  }
+
   svg {
     width: 17px;
     height: 17px;
   }
+
+  @include ds.focus-ring;
 }
 
-.ticket_body {
-  display: grid;
-  grid-template-columns: 1fr 92px;
-}
-.ticket_main {
-  display: flex;
-  flex-direction: column;
-  padding: 1.5rem 1.5rem 4.7rem;
-}
-
-.event_link {
-  position: absolute;
-  z-index: 2;
-  right: 112px;
-  bottom: 1.25rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.7rem 0.9rem;
-  border-radius: 999px;
-  background: #111;
-  color: #fff;
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-decoration: none;
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  &:hover,
-  &:focus-visible {
-    background: #333;
-  }
-}
-.category {
-  margin-bottom: 0.45rem;
-  color: #777;
+.modal_eyebrow {
+  margin: 0;
+  color: $accent-bright;
   font-size: 0.72rem;
   font-weight: 800;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.ticket_main strong {
-  font-size: 1.3rem;
-  line-height: 1.2;
+
+.status_row {
+  display: flex;
+  justify-content: center;
 }
-.ticket_meta {
-  display: grid;
-  gap: 0.55rem;
-  margin-top: 1.2rem;
-  color: #555;
-  font-size: 0.85rem;
-  span {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-  }
+
+.status_pill_valid,
+.status_pill_used {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+
   svg {
-    width: 16px;
-    height: 16px;
-    flex: 0 0 auto;
-    color: #111;
+    width: 14px;
+    height: 14px;
   }
 }
 
-.ticket_stub {
-  position: relative;
+.status_pill_valid {
+  background: rgba(0, 168, 255, 0.14);
+  border: 1px solid rgba(0, 168, 255, 0.3);
+  color: $accent-bright;
+}
+
+.status_pill_used {
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  color: $emerald;
+}
+
+.pill_divider {
+  opacity: 0.45;
+}
+
+.pill_ref {
+  font-family: var(--font-geist-mono), monospace;
+}
+
+.carousel_wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.card_slide {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.65rem;
-  border-left: 2px dashed #ddd;
-  color: #777;
-  font-size: 0.7rem;
-  font-weight: 800;
-  writing-mode: vertical-rl;
-  &::before,
-  &::after {
-    position: absolute;
-    left: -10px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: #f3f3f1;
-    content: "";
-  }
-  &::before {
-    top: -9px;
-  }
-  &::after {
-    bottom: -9px;
-  }
-  svg {
-    width: 26px;
-    height: 26px;
-  }
+  gap: 0.5rem;
+  animation: slide-in 0.25s ease;
 }
 
-.modal_backdrop {
-  position: fixed;
-  z-index: 1000;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 1.25rem;
-  background: rgb(0 0 0 / 78%);
-  backdrop-filter: blur(10px);
-  animation: fade-in 160ms ease-out;
-}
-.modal {
-  position: relative;
-  width: min(430px, 100%);
-  padding: 2rem;
-  border-radius: 28px;
-  background: #fff;
-  box-shadow: 0 35px 100px rgb(0 0 0 / 45%);
-  text-align: center;
-  animation: rise-in 220ms ease-out;
-  h2 {
-    margin: 0 auto 1.5rem;
-    font-size: 1.6rem;
-    line-height: 1.15;
-  }
-}
-.modal_eyebrow {
-  margin: 0 0 0.65rem;
-  color: #777;
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-.modal_close {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  display: grid;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: #eee;
-  cursor: pointer;
-  svg {
-    width: 20px;
-  }
-}
+// Zone QR code : fond blanc pur pour scan rapide en salle sombre.
 .qr_code {
-  display: inline-flex;
-  max-width: 100%;
-  padding: 0.75rem;
-  border: 2px solid #111;
-  border-radius: 18px;
-  background: #fff;
+  padding: 0.9rem;
+  border: 3px solid rgba(0, 168, 255, 0.45);
+  border-radius: 1rem;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+
   svg {
     display: block;
-    width: min(240px, 65vw);
+    width: min(215px, calc(100vw - 14rem));
+    min-width: 140px;
     height: auto;
   }
 }
-.qr_unavailable {
-  padding: 2rem 1rem;
-  border-radius: 16px;
-  background: #f3f3f3;
+
+.qr_code_used {
+  border-color: #10b981;
+  opacity: 0.55;
 }
-.modal_details {
+
+.qr_unavailable {
+  max-width: 16rem;
+  margin: 0;
+  padding: 2rem 1rem;
+  border: 1px dashed $line-strong;
+  border-radius: 1rem;
+  color: $text-muted;
+}
+
+.single_ref {
+  margin: 0;
+  color: $text-muted;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.82rem;
+}
+
+.nav_arrow {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid $line-strong;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: $text-main;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+
+  &:hover {
+    background: $accent;
+    border-color: $accent;
+    color: #070b13;
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  @include ds.focus-ring;
+}
+
+.pagination_dots {
   display: flex;
   justify-content: center;
-  gap: 0.55rem;
-  margin-top: 1.25rem;
+  gap: 0.4rem;
+}
+
+.dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  @include ds.focus-ring;
+}
+
+.dot_active {
+  width: 1.5rem;
+  border-color: $accent;
+  border-radius: 999px;
+  background: $accent;
+}
+
+.dot_used {
+  border-color: #10b981;
+}
+
+.dot_used.dot_active {
+  background: #10b981;
+}
+
+.deck_action_btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: $accent;
+  color: #070b13;
+  font: inherit;
+  font-size: 0.82rem;
   font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background: #2ec0ff;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
 }
+
+.modal_details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  color: $text-soft;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 .modal_hint {
-  margin: 0.65rem 0 0;
-  color: #777;
-  font-size: 0.85rem;
+  margin: 0;
+  color: $text-muted;
+  font-size: 0.84rem;
 }
+
+dl.ticket_meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.6rem 1rem;
+  width: 100%;
+  margin: 0.75rem 0 0;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid $line;
+  border-radius: 0.9rem;
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+
+  dt {
+    color: $text-muted;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0.15rem 0 0;
+    color: $text-main;
+    font-weight: 700;
+    font-size: 0.86rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.ticket_actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.55rem;
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.ticket_action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid $line-strong;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: $text-soft;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+
+  &:hover {
+    background: rgba(0, 168, 255, 0.14);
+    border-color: rgba(0, 168, 255, 0.4);
+    color: #ffffff;
+  }
+
+  svg {
+    width: 15px;
+    height: 15px;
+    color: $accent-bright;
+  }
+}
+
+// ---- Squelette horizontal sombre ---------------------------------------------
 
 .skeleton {
   pointer-events: none;
+}
+
+.skeleton_card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid $line;
+  border-radius: 1.4rem;
+  overflow: hidden;
+  background: $card;
+
+  @media (min-width: 640px) {
+    flex-direction: row;
+    min-height: 11.5rem;
+  }
 }
 
 .skeleton_image,
@@ -273,129 +867,123 @@
 .skeleton_title,
 .skeleton_line,
 .skeleton_line_short,
-.skeleton_button,
-.skeleton_stub {
-  background: linear-gradient(90deg, #e5e5e5 25%, #f7f7f7 50%, #e5e5e5 75%);
-  background-size: 220% 100%;
-  animation: skeleton-loading 1.4s ease-in-out infinite;
+.skeleton_qr,
+.skeleton_ref {
+  display: block;
+  border-radius: 0.5rem;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(255, 255, 255, 0.1) 50%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  background-size: 200% 100%;
+  animation: ticket-skeleton 1.5s ease-in-out infinite;
 }
 
 .skeleton_image {
-  height: 210px;
-}
+  height: 9.5rem;
+  border-radius: 0;
 
-.skeleton_body {
-  display: grid;
-  min-height: 235px;
-  grid-template-columns: 1fr 92px;
+  @media (min-width: 640px) {
+    width: 12rem;
+    height: auto;
+  }
 }
 
 .skeleton_main {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
-  padding: 1.5rem;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 1.25rem;
 }
 
 .skeleton_category {
   width: 28%;
-  height: 10px;
+  height: 0.85rem;
   border-radius: 999px;
 }
 
 .skeleton_title {
   width: 72%;
-  height: 24px;
-  margin-bottom: 0.6rem;
-  border-radius: 7px;
+  height: 1.3rem;
 }
 
-.skeleton_line,
-.skeleton_line_short {
-  width: 88%;
-  height: 13px;
-  border-radius: 999px;
+.skeleton_line {
+  width: 62%;
+  height: 0.85rem;
 }
 
 .skeleton_line_short {
-  width: 58%;
-}
-
-.skeleton_button {
-  width: 145px;
-  height: 38px;
-  margin-top: auto;
-  border-radius: 999px;
+  width: 44%;
+  height: 0.85rem;
 }
 
 .skeleton_stub {
-  border-left: 2px dashed #ddd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: $card-stub;
+  border-top: 2px dashed rgba(255, 255, 255, 0.08);
+
+  @media (min-width: 640px) {
+    width: 11rem;
+    flex-direction: column;
+    border-top: 0;
+    border-left: 2px dashed rgba(255, 255, 255, 0.08);
+  }
 }
 
-@keyframes fade-in {
+.skeleton_qr {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 0.85rem;
+}
+
+.skeleton_ref {
+  width: 4.5rem;
+  height: 0.8rem;
+}
+
+@keyframes slide-in {
   from {
     opacity: 0;
+    transform: translateX(10px);
   }
-}
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scale(0.97);
-  }
-}
-
-@keyframes skeleton-loading {
-  from {
-    background-position: 100% 0;
-  }
-
   to {
-    background-position: -100% 0;
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 
-@media (max-width: 560px) {
-  .ticket_image {
-    height: 180px;
+@keyframes ticket-skeleton {
+  from {
+    background-position: 200% 0;
   }
-  .skeleton_image {
-    height: 180px;
-  }
-  .ticket_body {
-    grid-template-columns: 1fr 70px;
-  }
-  .skeleton_body {
-    grid-template-columns: 1fr 70px;
-  }
-  .ticket_main {
-    padding: 1.2rem 1.2rem 4.5rem;
-  }
-
-  .event_link {
-    right: 86px;
-    bottom: 1rem;
-  }
-  .modal {
-    padding: 2rem 1.25rem 1.5rem;
+  to {
+    background-position: -200% 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ticket,
+  .ticket_open,
   .ticket_image img,
-  .modal,
-  .modal_backdrop {
-    animation: none;
+  .stub_cta {
     transition: none;
   }
 
+  .card_slide,
   .skeleton_image,
   .skeleton_category,
   .skeleton_title,
   .skeleton_line,
   .skeleton_line_short,
-  .skeleton_button,
-  .skeleton_stub {
+  .skeleton_qr,
+  .skeleton_ref {
     animation: none;
   }
 }

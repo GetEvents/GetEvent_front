@@ -5,8 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarDays,
+  Heart,
   LayoutDashboard,
   LogOut,
+  MessageCircle,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
@@ -31,38 +33,91 @@ const Sidebar = ({ visible }) => {
     email: user?.email || "",
   };
 
+  const isEventDetailPage = useMemo(() => {
+    if (!pathname) return false;
+    const segments = pathname.split("/").filter(Boolean);
+    if (segments.length === 2 && segments[0] === "events") {
+      // /events/new est une page, pas une fiche (/events/[id]).
+      const reserved = ["new", "test"];
+      return !reserved.includes(segments[1]);
+    }
+    return false;
+  }, [pathname]);
+
+  const isDarkPage = useMemo(() => {
+    if (!pathname) return true;
+    if (
+      pathname === "/" ||
+      pathname === "/events" ||
+      pathname === "/tickets" ||
+      pathname.startsWith("/tickets/callback") ||
+      pathname === "/favorites" ||
+      pathname === "/messages"
+    ) {
+      return true;
+    }
+    const segments = pathname.split("/").filter(Boolean);
+    if (segments.length === 2 && segments[0] === "events") {
+      const reserved = ["new", "test"];
+      return !reserved.includes(segments[1]);
+    }
+    return false;
+  }, [pathname]);
+
   const menuItems = useMemo(() => {
     const items = [
       {
         href: "/events",
         title: "Découvrir",
-        icon: <CalendarDays size={24} aria-hidden="true" />,
+        shortTitle: "Découvrir",
+        icon: <CalendarDays size={22} aria-hidden="true" />,
       },
     ];
 
     if (isOrganizer) {
       items.push({
-        href: "/events/my-events",
+        href: "/dashboard",
         title: "Tableau de bord",
-        icon: <LayoutDashboard size={24} aria-hidden="true" />,
+        shortTitle: "Dashboard",
+        icon: <LayoutDashboard size={22} aria-hidden="true" />,
       });
     }
 
     items.push(
       {
-        href: "/participations",
-        title: "Mes participations",
-        icon: <TicketCheck size={24} aria-hidden="true" />,
+        href: "/tickets",
+        title: "Billets",
+        shortTitle: "Billets",
+        icon: <TicketCheck size={22} aria-hidden="true" />,
+      },
+      {
+        href: "/favorites",
+        title: "Favoris",
+        shortTitle: "Favoris",
+        icon: <Heart size={22} aria-hidden="true" />,
+      },
+      {
+        href: "/messages",
+        title: "Messages",
+        shortTitle: "Messages",
+        desktopOnly: true,
+        icon: <MessageCircle size={22} aria-hidden="true" />,
       },
       {
         href: "/settings",
         title: "Paramètres",
-        icon: <Settings size={24} aria-hidden="true" />,
+        shortTitle: "Réglages",
+        icon: <Settings size={22} aria-hidden="true" />,
       },
     );
 
     return items;
   }, [isOrganizer]);
+
+  const mobileMenuItems = useMemo(
+    () => menuItems.filter((item) => !item.desktopOnly),
+    [menuItems],
+  );
 
   if (!visible) return null;
 
@@ -80,7 +135,11 @@ const Sidebar = ({ visible }) => {
 
   return (
     <aside
-      className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ""}`}
+      className={`${styles.sidebar} ${
+        isDarkPage ? styles.darkTheme : styles.lightTheme
+      } ${isCollapsed ? styles.collapsed : ""} ${
+        isEventDetailPage ? styles.hideOnMobile : ""
+      }`}
       id="menu_left"
     >
       <div className={styles.sidebarHeader}>
@@ -125,6 +184,7 @@ const Sidebar = ({ visible }) => {
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  prefetch={true}
                   className={`${styles.navItem} ${isActive ? styles.active : ""}`}
                   title={item.title}
                 >
@@ -139,16 +199,21 @@ const Sidebar = ({ visible }) => {
 
       <div className={styles.sidebarFooter}>
         <div className={styles.mobileNav}>
-          {menuItems.map((item) => {
+          {mobileMenuItems.map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
                 className={`${styles.mobileNavItem} ${isActive ? styles.active : ""}`}
                 title={item.title}
+                aria-label={item.title}
               >
-                {item.icon}
+                <div className={styles.mobileNavIcon}>{item.icon}</div>
+                <span className={styles.mobileNavLabel}>
+                  {item.shortTitle || item.title}
+                </span>
               </Link>
             );
           })}
@@ -174,8 +239,11 @@ const Sidebar = ({ visible }) => {
           title="Se déconnecter"
           aria-label="Se déconnecter"
         >
-          <LogOut size={20} aria-hidden="true" />
+          <div className={styles.mobileNavIcon}>
+            <LogOut size={22} aria-hidden="true" />
+          </div>
           <span className={styles.navText}>Déconnexion</span>
+          <span className={styles.mobileNavLabel}>Quitter</span>
         </button>
       </div>
     </aside>

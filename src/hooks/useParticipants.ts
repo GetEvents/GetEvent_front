@@ -118,6 +118,20 @@ const selectTickets = (
         event,
         qrCode: record.qrCode || matchingTicket?.qrCode || "",
         status: record.status || matchingTicket?.status,
+        number: record.number ?? null,
+        holderName: record.holderName ?? null,
+        typeName: record.ticketType?.name ?? null,
+        orderNumber: record.transaction?.orderNumber ?? null,
+        providerTransactionId:
+          record.transaction?.providerTransactionId ?? null,
+        transactionAmount:
+          typeof record.transaction?.amount === "number"
+            ? record.transaction.amount
+            : null,
+        transactionCurrency: record.transaction?.currency ?? null,
+        transactionProvider: record.transaction?.provider ?? null,
+        transactionDate: record.transaction?.createdAt ?? null,
+        pdfUrl: record.pdfUrl ?? null,
       },
     ];
   });

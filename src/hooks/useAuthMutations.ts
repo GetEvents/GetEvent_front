@@ -39,8 +39,25 @@ export const authMutations = {
   logout: () => mutationOptions({ mutationFn: logout }),
 };
 
-export const useLogin = () => useMutation(authMutations.login());
-export const useRegister = () => useMutation(authMutations.register());
+export function useLogin() {
+  const { setUser } = useAuth();
+  return useMutation({
+    ...authMutations.login(),
+    onSuccess: (result) => {
+      if (!result.error && result.user) setUser(result.user);
+    },
+  });
+}
+
+export function useRegister() {
+  const { setUser } = useAuth();
+  return useMutation({
+    ...authMutations.register(),
+    onSuccess: (result) => {
+      if (!result.error && result.user) setUser(result.user);
+    },
+  });
+}
 export const useConfirmeEmail = () =>
   useMutation(authMutations.confirmeemail());
 export const useForgotPassword = () =>

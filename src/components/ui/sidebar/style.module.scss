@@ -17,9 +17,132 @@ $border-color: #e2e8f0;
   background-color: #ffffff;
   border-right: 1px solid $border-color;
   box-shadow: 2px 0 20px rgba(15, 23, 42, 0.03);
-  // transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    background-color 0.25s ease,
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
   z-index: 1005;
   overflow: hidden;
+
+  /* THEME DYNAMIQUE - CLAIR */
+  &.lightTheme {
+    background-color: #ffffff;
+    border-right: 1px solid $border-color;
+    box-shadow: 2px 0 20px rgba(15, 23, 42, 0.03);
+    color: $text-main;
+
+    .sidebarHeader {
+      border-bottom: 1px solid rgba(226, 232, 240, 0.5);
+
+      .logoWrapper img {
+        filter: none;
+      }
+    }
+  }
+
+  /* THEME DYNAMIQUE - SOMBRE (ACCUEIL, EVENTS, DETAILEVENT) */
+  &.darkTheme {
+    background: linear-gradient(180deg, #070b13 0%, #0a0f1d 50%, #070b14 100%);
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.45);
+    color: #ffffff;
+
+    .sidebarHeader {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+      .logoWrapper img {
+        filter: brightness(0) invert(1);
+      }
+
+      .toggleBtn {
+        color: #94a3b8;
+        background: rgba(255, 255, 255, 0.05);
+
+        &:hover {
+          color: #38bdf8;
+          background: rgba(255, 255, 255, 0.12);
+        }
+      }
+    }
+
+    .sidebarNav {
+      &::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.15);
+      }
+
+      .navItem {
+        color: #94a3b8;
+
+        &:hover {
+          background-color: rgba(255, 255, 255, 0.06);
+          color: #ffffff;
+        }
+
+        &.active {
+          background-color: rgba(0, 168, 255, 0.12);
+          color: #38bdf8;
+          box-shadow:
+            inset 3px 0 0 #00b3ff,
+            0 0 16px rgba(0, 168, 255, 0.15);
+
+          .navText {
+            color: #ffffff;
+            font-weight: 700;
+          }
+
+          .navIcon {
+            color: #38bdf8;
+          }
+        }
+      }
+    }
+
+    .sidebarFooter {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+
+      .profileBox {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+
+        .avatarPlaceholder {
+          background: linear-gradient(135deg, #0284c7, #00b3ff);
+          color: #070b13;
+          font-weight: 800;
+        }
+
+        .profileName {
+          color: #ffffff;
+        }
+
+        .profileEmail {
+          color: #94a3b8;
+        }
+      }
+
+      .logoutBtn {
+        color: #94a3b8;
+
+        &:hover {
+          background: rgba(239, 68, 68, 0.15);
+          color: #f87171;
+        }
+      }
+    }
+
+    &.collapsed {
+      .logoutBtn {
+        border-color: rgba(255, 255, 255, 0.1);
+        color: #94a3b8;
+
+        &:hover {
+          background: rgba(239, 68, 68, 0.15);
+          color: #f87171;
+          border-color: rgba(239, 68, 68, 0.3);
+        }
+      }
+    }
+  }
 
   &.collapsed {
     width: 4.5rem;
@@ -50,7 +173,11 @@ $border-color: #e2e8f0;
       width: 44px;
       height: 44px;
       padding: 0;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
       justify-content: center;
+      gap: 0;
       background: transparent;
       border: none;
     }
@@ -194,26 +321,32 @@ $border-color: #e2e8f0;
 }
 
 /* FOOTER */
-.mobileNav {
+.mobileNav,
+.mobileNavLabel {
   display: none;
 }
 
 .sidebarFooter {
-  padding: 1rem;
+  padding: 1rem 0.75rem;
   border-top: 1px solid rgba(226, 232, 240, 0.5);
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 0.5rem;
 }
 
 .profileBox {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.75rem;
+  width: 100%;
+  margin: 0 auto;
   padding: 0.75rem;
   background: $bg-primary;
   border-radius: 10px;
   border: 1px solid $border-color;
+  box-sizing: border-box;
   transition: all 0.3s ease;
 
   .avatarPlaceholder {
@@ -233,8 +366,10 @@ $border-color: #e2e8f0;
   .profileDetails {
     display: flex;
     flex-direction: column;
+    justify-content: center;
     white-space: nowrap;
     transition: opacity 0.2s ease;
+    min-width: 0;
 
     .profileName {
       font-size: 0.85rem;
@@ -299,6 +434,95 @@ $border-color: #e2e8f0;
     overflow: visible !important;
     z-index: 10005 !important;
 
+    &.hideOnMobile {
+      display: none !important;
+    }
+
+    &.lightTheme {
+      .sidebarFooter {
+        background: rgba(255, 255, 255, 0.92) !important;
+        border: 1px solid rgba(15, 23, 42, 0.12) !important;
+        box-shadow:
+          0 10px 30px rgba(15, 23, 42, 0.12),
+          0 2px 8px rgba(0, 0, 0, 0.06) !important;
+
+        .mobileNav .mobileNavItem {
+          color: #475569 !important;
+
+          .mobileNavIcon svg {
+            color: #334155 !important;
+          }
+
+          .mobileNavLabel {
+            color: #475569 !important;
+            font-weight: 600 !important;
+          }
+
+          &:hover .mobileNavIcon {
+            background: rgba(15, 23, 42, 0.06) !important;
+          }
+
+          &.active {
+            .mobileNavIcon {
+              background: #2563eb !important;
+              box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35) !important;
+
+              svg {
+                color: #ffffff !important;
+              }
+            }
+
+            .mobileNavLabel {
+              color: #0f172a !important;
+              font-weight: 700 !important;
+            }
+          }
+        }
+      }
+    }
+
+    &.darkTheme {
+      .sidebarFooter {
+        background: rgba(7, 11, 20, 0.92) !important;
+        border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        box-shadow:
+          0 10px 30px rgba(0, 0, 0, 0.5),
+          0 0 20px rgba(0, 168, 255, 0.12) !important;
+
+        .mobileNav .mobileNavItem {
+          color: rgba(255, 255, 255, 0.85) !important;
+
+          .mobileNavIcon svg {
+            color: #ffffff !important;
+          }
+
+          .mobileNavLabel {
+            color: rgba(255, 255, 255, 0.85) !important;
+          }
+
+          &:hover .mobileNavIcon {
+            background: rgba(255, 255, 255, 0.12) !important;
+          }
+
+          &.active {
+            .mobileNavIcon {
+              background: #0284c7 !important;
+              box-shadow: 0 4px 12px rgba(2, 132, 199, 0.45) !important;
+
+              svg {
+                color: #ffffff !important;
+              }
+            }
+
+            .mobileNavLabel {
+              color: #ffffff !important;
+              font-weight: 700 !important;
+            }
+          }
+        }
+      }
+    }
+
     .sidebarHeader,
     .sidebarNav {
       display: none !important;
@@ -306,123 +530,146 @@ $border-color: #e2e8f0;
 
     .sidebarFooter {
       position: fixed !important;
-      bottom: 1.5rem !important;
+      bottom: 1.25rem !important;
       left: 50% !important;
       right: auto !important;
       transform: translateX(-50%) !important;
       z-index: 10006 !important;
-      display: flex !important;
+      display: inline-flex !important;
       flex-direction: row !important;
       align-items: center !important;
-      width: min(calc(100vw - 2rem), 460px) !important;
-      gap: 0.6rem !important;
-      padding: 0.65rem 0.9rem !important;
-      border: 1px solid rgba(226, 232, 240, 0.8) !important;
+      justify-content: center !important;
+      width: fit-content !important;
+      max-width: calc(100vw - 1.25rem) !important;
+      gap: 0.25rem !important;
+      padding: 0.4rem 0.65rem !important;
+      border: 1px solid rgba(255, 255, 255, 0.15) !important;
       border-radius: 9999px !important;
-      background: rgba(255, 255, 255, 0.85) !important;
-      backdrop-filter: blur(12px) saturate(180%) !important;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12) !important;
+      background: rgba(15, 23, 42, 0.88) !important;
+      backdrop-filter: blur(20px) !important;
+      -webkit-backdrop-filter: blur(20px) !important;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28) !important;
 
       .mobileNav {
         display: flex !important;
-        flex: 1 1 auto !important;
+        flex: 0 1 auto !important;
         flex-direction: row !important;
         align-items: center !important;
-        justify-content: space-around !important;
+        justify-content: center !important;
         gap: 0.25rem !important;
 
         .mobileNavItem {
           display: flex !important;
+          flex-direction: column !important;
           align-items: center !important;
           justify-content: center !important;
-          width: 52px !important;
-          height: 52px !important;
-          border-radius: 50% !important;
-          color: $text-muted !important;
-          transition: all 0.2s ease !important;
+          gap: 3px !important;
+          padding: 4px 6px !important;
+          width: auto !important;
+          min-width: 52px !important;
+          border-radius: 9999px !important;
+          color: rgba(255, 255, 255, 0.85) !important;
+          text-decoration: none !important;
+          transition:
+            transform 0.15s ease,
+            background 0.2s ease !important;
+          touch-action: manipulation !important;
+          -webkit-tap-highlight-color: transparent !important;
 
-          svg {
-            width: 32px !important;
-            height: 32px !important;
+          .mobileNavIcon {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 48px !important;
+            height: 30px !important;
+            border-radius: 9999px !important;
+            transition: all 0.2s ease !important;
+
+            svg {
+              width: 22px !important;
+              height: 22px !important;
+              stroke-width: 2.1px !important;
+              color: #ffffff !important;
+            }
           }
 
-          &:hover,
+          .mobileNavLabel {
+            display: block !important;
+            font-size: 0.68rem !important;
+            font-weight: 600 !important;
+            color: rgba(255, 255, 255, 0.9) !important;
+            line-height: 1.15 !important;
+            text-align: center !important;
+            letter-spacing: 0.1px !important;
+            white-space: nowrap !important;
+            max-width: 58px !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+          }
+
+          &:hover {
+            .mobileNavIcon {
+              background: rgba(255, 255, 255, 0.12) !important;
+            }
+          }
+
+          &:active {
+            transform: scale(0.92) !important;
+          }
+
           &.active {
-            background: $bg-active !important;
-            color: $primary !important;
+            .mobileNavIcon {
+              background: #2563eb !important;
+              box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45) !important;
+
+              svg {
+                color: #ffffff !important;
+              }
+            }
+
+            .mobileNavLabel {
+              color: #ffffff !important;
+              font-weight: 700 !important;
+            }
           }
         }
       }
 
       .profileBox {
         display: none !important;
-        border-left: 1px solid rgba(226, 232, 240, 0.8) !important;
-        padding-left: 0.65rem !important;
-        margin-left: 0 !important;
-        background: transparent !important;
-        border-top: none !important;
-        border-right: none !important;
-        border-bottom: none !important;
-        border-radius: 0 !important;
-        width: 52px !important;
-        height: 44px !important;
-        align-items: center !important;
-        justify-content: center !important;
-
-        .avatarPlaceholder {
-          width: 42px !important;
-          height: 42px !important;
-          font-size: 1.05rem !important;
-        }
       }
 
       .logoutBtn {
-        width: 52px !important;
-        height: 52px !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        border-radius: 50% !important;
-        border: 1px solid transparent !important;
-        background: transparent !important;
-        color: $text-muted !important;
-        padding: 0 !important;
-
-        svg {
-          width: 32px !important;
-          height: 32px !important;
-        }
-
-        &:hover {
-          background: #fef2f2 !important;
-          color: #dc3545 !important;
-          border-color: #fca5a5 !important;
-        }
+        display: none !important;
       }
 
       @media (max-width: 360px) {
-        gap: 0.3rem !important;
-        padding: 0.5rem 0.6rem !important;
+        gap: 0.15rem !important;
+        padding: 0.35rem 0.5rem !important;
 
-        .mobileNav .mobileNavItem,
-        .logoutBtn {
-          width: 36px !important;
-          height: 36px !important;
+        .mobileNav {
+          gap: 0.15rem !important;
 
-          svg {
-            width: 24px !important;
-            height: 24px !important;
-          }
-        }
+          .mobileNavItem {
+            width: auto !important;
+            min-width: 46px !important;
+            padding: 3px 4px !important;
 
-        .profileBox {
-          width: 44px !important;
-          height: 36px !important;
-          padding-left: 0.4rem !important;
+            .mobileNavIcon {
+              width: 42px !important;
+              height: 26px !important;
 
-          .avatarPlaceholder {
-            width: 34px !important;
-            height: 34px !important;
+              svg {
+                width: 19px !important;
+                height: 19px !important;
+                stroke-width: 2.1px !important;
+              }
+            }
+
+            .mobileNavLabel {
+              font-size: 0.62rem !important;
+              max-width: 48px !important;
+            }
           }
         }
       }

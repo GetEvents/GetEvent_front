@@ -1,0 +1,208 @@
+@use "../../../styles/design" as ds;
+
+// Accès à un événement en ligne — dans la colonne billetterie (fond sombre).
+// Bloc à liseré cyan : statut, service, bouton « Rejoindre », copie du lien.
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid rgba(0, 179, 255, 0.35);
+  border-radius: var(--ge-radius-card);
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(0, 179, 255, 0.18),
+      transparent 60%
+    ),
+    var(--ge-night-raised);
+  color: var(--ge-night-ink);
+}
+
+// En direct : liseré plus vif.
+.live {
+  border-color: var(--ge-cyan);
+  box-shadow: 0 0 0 3px rgba(0, 179, 255, 0.18);
+}
+
+.ended {
+  border-color: var(--ge-night-line);
+  background: var(--ge-night-raised);
+}
+
+// ---- En-tête -----------------------------------------------------------------
+
+// Grille : icône | « Événement en ligne » | pastille
+//                  | adresse (sur toute la largeur restante)
+.header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "icon kicker chip"
+    "icon host host";
+  align-items: center;
+  gap: 0.15rem 0.75rem;
+}
+
+.icon {
+  grid-area: icon;
+  align-self: center;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--ge-cyan);
+  color: var(--ge-ink);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .ended & {
+    background: var(--ge-night-line);
+    color: var(--ge-night-muted);
+  }
+}
+
+.kicker {
+  @include ds.label(var(--ge-sky));
+  grid-area: kicker;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+// L'adresse passe à la ligne plutôt que d'être tronquée (« meet.google.… »).
+.host {
+  grid-area: host;
+  margin: 0;
+  color: var(--ge-night-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.statusChip {
+  grid-area: chip;
+  justify-self: end;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(0, 179, 255, 0.16);
+  color: var(--ge-sky);
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  .live & {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+  }
+
+  .ended & {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--ge-night-muted);
+  }
+}
+
+.statusDetail {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--ge-night-muted);
+  font-size: 0.85rem;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    color: var(--ge-sky);
+  }
+}
+
+.liveDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: live-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(239, 68, 68, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liveDot {
+    animation: none;
+  }
+}
+
+// ---- Actions -----------------------------------------------------------------
+
+.join {
+  @include ds.button(accent, lg);
+  width: 100%;
+
+  svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ge-night-line);
+}
+
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--ge-sky);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  &:hover {
+    color: #ffffff;
+  }
+
+  @include ds.focus-ring;
+}
+
+.note {
+  color: var(--ge-night-muted);
+  font-size: 0.75rem;
+}

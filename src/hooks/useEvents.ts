@@ -18,7 +18,7 @@ import {
   joinEvent,
   leaveEvent,
 } from "@/actions/event";
-import type { Event, EventFilters } from "@/actions/types/event";
+import type { Event, EventFilters, TicketOrder } from "@/actions/types/event";
 import { participantKeys } from "@/hooks/useParticipants";
 
 export const eventKeys = {
@@ -77,7 +77,21 @@ export const eventMutations = {
     }),
   join: () =>
     mutationOptions({
-      mutationFn: (eventId: number) => joinEvent(eventId),
+      mutationFn: (
+        param:
+          | number
+          | {
+              eventId: number;
+              quantity?: number;
+              order?: Pick<TicketOrder, "items" | "attendees">;
+            },
+      ) => {
+        if (typeof param === "number") return joinEvent(param, 1);
+        // Choix de billets transmis seulement s'il y en a (types, noms).
+        return param.order
+          ? joinEvent(param.eventId, param.quantity ?? 1, param.order)
+          : joinEvent(param.eventId, param.quantity ?? 1);
+      },
     }),
   leave: () =>
     mutationOptions({
@@ -155,6 +169,8 @@ export function useLeaveEvent() {
       if (result.error) return;
       void queryClient.invalidateQueries({ queryKey: eventKeys.all });
       void queryClient.invalidateQueries({ queryKey: participantKeys.all });
+      // Une désinscription payante crée une demande de remboursement.
+      void queryClient.invalidateQueries({ queryKey: ["payments", "refunds"] });
     },
   });
 }

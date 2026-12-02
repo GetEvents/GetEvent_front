@@ -30,7 +30,6 @@ export function LegalPage({
         </nav>
 
         <article className={styles.article}>
-          <p className={styles.eyebrow}>GetEvent · Cadre juridique</p>
           <h1 className={styles.title}>{title}</h1>
           <p className={styles.lead}>{lead}</p>
           <p className={styles.updated}>Mise à jour : 23 juin 2026</p>

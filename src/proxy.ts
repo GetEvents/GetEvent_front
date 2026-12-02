@@ -1,15 +1,19 @@
 import { decodeJwt } from "jose";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { forwardHeadersFrom } from "@/lib/client-forwarding";
 
 const PROTECTED_ROUTES = [
-  "/events/my-events",
-  "/events/createvent",
-  "/events/editEvent",
-  "/participations",
+  "/events/new",
+  "/tickets",
+  "/messages",
   "/settings",
   "/dashboard",
+  "/favorites",
 ];
+
+// Pages publiques situées sous une route protégée.
+const PUBLIC_EXCEPTIONS = ["/tickets/verify"];
 
 const GUEST_ONLY_ROUTES = ["/", "/auth/login", "/auth/register"];
 const REFRESH_SKEW_SECONDS = 60;
@@ -78,11 +82,18 @@ type RefreshResult = {
   isUnauthorized?: boolean;
 };
 
-async function refreshSession(refreshToken: string): Promise<RefreshResult> {
+async function refreshSession(
+  refreshToken: string,
+  request: NextRequest,
+): Promise<RefreshResult> {
   try {
     const response = await fetch(`${getApiBaseUrl()}/api/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        // IP du visiteur pour la limitation des appels du backend.
+        ...forwardHeadersFrom(request.headers),
+      },
       body: JSON.stringify({ refreshToken }),
       cache: "no-store",
     });
@@ -171,9 +182,22 @@ function redirectToLogin(request: NextRequest): NextResponse {
   return clearSession(NextResponse.redirect(loginUrl));
 }
 
+// Modification d'un événement : /events/<id>/edit.
+const EDIT_EVENT_ROUTE = /^\/events\/[^/]+\/edit\/?$/;
+
 function isProtectedRoute(pathname: string): boolean {
-  return PROTECTED_ROUTES.some(
-    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  if (
+    PUBLIC_EXCEPTIONS.some(
+      (route) => pathname === route || pathname.startsWith(`${route}/`),
+    )
+  ) {
+    return false;
+  }
+  return (
+    EDIT_EVENT_ROUTE.test(pathname) ||
+    PROTECTED_ROUTES.some(
+      (route) => pathname === route || pathname.startsWith(`${route}/`),
+    )
   );
 }
 
@@ -184,6 +208,18 @@ function isGuestOnlyRoute(pathname: string): boolean {
 export async function proxy(request: NextRequest) {
   const { nextUrl, cookies } = request;
   const pathname = nextUrl.pathname;
+
+  // Bypass immédiat pour les assets statiques et PWA (évite les 500 et les latences inutiles)
+  if (
+    pathname === "/sw.js" ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/manifest.json" ||
+    pathname.startsWith("/images/") ||
+    /\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff|woff2|ttf|css|js)$/.test(pathname)
+  ) {
+    return NextResponse.next();
+  }
+
   const token = cookies.get("token")?.value;
   const refreshToken = cookies.get("refreshToken")?.value;
   const isProtected = isProtectedRoute(pathname);
@@ -194,7 +230,7 @@ export async function proxy(request: NextRequest) {
     }
 
     if (refreshToken) {
-      const refreshed = await refreshSession(refreshToken);
+      const refreshed = await refreshSession(refreshToken, request);
       if (refreshed.tokens) {
         return continueWithSession(request, refreshed.tokens);
       }
@@ -209,7 +245,7 @@ export async function proxy(request: NextRequest) {
     }
 
     if (refreshToken) {
-      const refreshed = await refreshSession(refreshToken);
+      const refreshed = await refreshSession(refreshToken, request);
       if (refreshed.tokens) {
         return redirectWithSession(request, "/events", refreshed.tokens);
       }
@@ -220,7 +256,7 @@ export async function proxy(request: NextRequest) {
   // read cookies, but Next.js does not allow them to set or delete cookies.
   if (!token || !isAccessTokenUsable(token)) {
     if (refreshToken) {
-      const refreshed = await refreshSession(refreshToken);
+      const refreshed = await refreshSession(refreshToken, request);
       if (refreshed.tokens) {
         return continueWithSession(request, refreshed.tokens);
       }
@@ -237,6 +273,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|sw.js|manifest.webmanifest|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff|woff2|ttf|css|js)).*)",
   ],
 };

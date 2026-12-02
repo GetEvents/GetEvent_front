@@ -1,85 +1,82 @@
 "use client";
-import { useEffect, useRef, useState, React } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { Calendar, Flame, Music, Ticket } from "lucide-react";
 import FAQSection from "../FAQ";
 import FeaturesSection from "../Features";
 import ImpactSection from "../Impact";
 import EventTypesSection from "../EventTypes";
+import HowItWorksSection from "../HowItWorks";
+import FeaturedEventsSection from "@/components/welcome/FeaturedEventsSection";
+import HeroVipPass from "@/components/welcome/HeroVipPass";
 import styles from "./layout.module.scss";
 
+// Mots courts : en police d'affiche élargie, ils tiennent sur mobile.
 const EVENT_TYPES = [
   "concerts",
-  "shows",
-  "spectacles",
-  "matchs de football",
-  "événements gastronomiques",
+  "festivals",
+  "conférences",
+  "matchs",
+  "soirées",
+  "ateliers",
+];
+
+const QUICK_DISCOVERY = [
+  { icon: Flame, label: "Tendances", href: "/events?filter=popular" },
+  { icon: Music, label: "Concerts & Soirées", href: "/events?category=music" },
+  { icon: Calendar, label: "Ce week-end", href: "/events?when=weekend" },
+  { icon: Ticket, label: "Entrée libre", href: "/events?free=true" },
+];
+
+const TICKER_ITEMS = [
+  "Réunions",
+  "Formations",
+  "Conférences",
+  "Séminaires",
+  "Networking",
+  "Cérémonies",
+  "Expositions",
+  "Concerts",
+  "Spectacles",
+  "Ateliers",
 ];
 
 export default function Home() {
-  const [isHeroVisible, setIsHeroVisible] = useState(false);
-  const [isCtaVisible, setIsCtaVisible] = useState(false);
-  const [isBadgesVisible, setIsBadgesVisible] = useState(false);
   const [activeEventIndex, setActiveEventIndex] = useState(0);
-  const [typedEvent, setTypedEvent] = useState("");
+  // Premier mot déjà écrit dans le HTML serveur : le titre est complet avant
+  // le chargement du JavaScript, puis l'animation reprend normalement.
+  const [typedEvent, setTypedEvent] = useState(EVENT_TYPES[0]);
   const [isDeleting, setIsDeleting] = useState(false);
-  const heroRef = useRef(null);
-  const ctaRef = useRef(null);
-  const badgesRef = useRef(null);
 
+  // Arrivée depuis une autre page sur /#how-it-works, /#faq… : Next.js tente
+  // de défiler avant que la page (derrière loading.tsx) soit affichée, et
+  // reste en haut. On défile donc vers l'ancre une fois la page montée.
   useEffect(() => {
-    const observerOptions = { threshold: 0.2 };
-
-    const heroObserver = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting) {
-        setIsHeroVisible(true);
-        heroObserver.disconnect();
-      }
-    }, observerOptions);
-
-    const ctaObserver = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting) {
-        setIsCtaVisible(true);
-        ctaObserver.disconnect();
-      }
-    }, observerOptions);
-
-    const badgesObserver = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting) {
-        setIsBadgesVisible(true);
-        badgesObserver.disconnect();
-      }
-    }, observerOptions);
-
-    if (heroRef.current) heroObserver.observe(heroRef.current);
-    if (ctaRef.current) ctaObserver.observe(ctaRef.current);
-    if (badgesRef.current) badgesObserver.observe(badgesRef.current);
-
-    return () => {
-      heroObserver.disconnect();
-      ctaObserver.disconnect();
-      badgesObserver.disconnect();
-    };
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (!id) return undefined;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
-  // Animation typewriter events
+  // Animation « machine à écrire » du mot en couleur.
   useEffect(() => {
-    if (!isHeroVisible) return;
-
     const currentEvent = EVENT_TYPES[activeEventIndex];
     let timeoutId;
 
     if (!isDeleting && typedEvent !== currentEvent) {
       timeoutId = setTimeout(() => {
         setTypedEvent(currentEvent.slice(0, typedEvent.length + 1));
-      }, 50);
+      }, 60);
     } else if (!isDeleting && typedEvent === currentEvent) {
       timeoutId = setTimeout(() => {
         setIsDeleting(true);
-      }, 1100);
+      }, 1400);
     } else if (isDeleting && typedEvent.length > 0) {
       timeoutId = setTimeout(() => {
         setTypedEvent((prev) => prev.slice(0, -1));
-      }, 55);
+      }, 45);
     } else {
       timeoutId = setTimeout(() => {
         setIsDeleting(false);
@@ -88,121 +85,96 @@ export default function Home() {
     }
 
     return () => clearTimeout(timeoutId);
-  }, [isHeroVisible, isDeleting, typedEvent, activeEventIndex]);
+  }, [isDeleting, typedEvent, activeEventIndex]);
 
   return (
     <div className={styles.welcomeContainer}>
       <div className={styles.heroContent}>
-        <div className={styles.heroSplit}>
-          {/* Left Column — Text Content */}
+        <div className={styles.heroGrid}>
           <div className={styles.heroTextCol}>
-            {/* Modern Glass Badge */}
-            <div className={styles.badgeWrap}>
-              <div
-                className={`${styles.glassBadge} ${isHeroVisible ? styles.badgeVisible : ""}`}
-              >
-                <span className={styles.dot}></span>
-                <span>
-                  Plateforme de gestion d&apos;événements nouvelle génération
+            <h1 className={styles.heroTitle}>
+              <span className={styles.titleLine}>Créez, gérez</span>
+              <span className={styles.titleLine}>et remplissez vos</span>
+              <span className={styles.typedLine}>
+                {/* Lecteurs d'écran : un libellé stable plutôt que l'animation. */}
+                <span className={styles.srOnly}>événements</span>
+                <span className={styles.typedWord} aria-hidden="true">
+                  {typedEvent}
                 </span>
-              </div>
-            </div>
+                <span className={styles.typingCursor} aria-hidden="true" />
+              </span>
+            </h1>
 
-            {/* Hero Headlines */}
-            <div ref={heroRef} className={styles.heroHeadingWrap}>
-              <h1
-                className={`${styles.heroTitle} ${isHeroVisible ? styles.titleVisible : ""}`}
-              >
-                Créez, gérez et connectez vos
-                <br />
-                <span className={styles.eventCarousel} aria-live="polite">
-                  <span className={styles.eventItem}>{typedEvent}</span>
-                  <span
-                    className={styles.typingCursor}
-                    aria-hidden="false"
-                  ></span>
-                </span>
-              </h1>
-            </div>
+            <p className={styles.description}>
+              Vendez vos billets en ligne, encaissez par Mobile Money (MTN,
+              Moov, Celtiis) ou carte bancaire, et scannez les QR codes à
+              l&apos;entrée depuis votre téléphone.
+            </p>
 
-            {/* Persuasive Description */}
-            <div
-              className={`${styles.description} ${isHeroVisible ? styles.descriptionVisible : ""}`}
-            >
-              <p>
-                Billetterie intelligente + networking en temps réel pour des
-                événements sans friction.
-              </p>
-            </div>
-
-            {/* Impactful CTAs */}
-            <div
-              ref={ctaRef}
-              className={`${styles.ctaGroup} ${isCtaVisible ? styles.ctaVisible : ""}`}
-            >
-              <Link href="/events/create" className={styles.primaryBtn}>
-                <span className={styles.btnIcon}>🚀</span>
+            <div className={styles.ctaGroup}>
+              <Link href="/events/new" className={styles.primaryBtn}>
                 Créer mon événement
               </Link>
               <Link href="/events" className={styles.secondaryBtn}>
-                <span className={styles.btnIcon}>🎫</span>
-                Rejoindre un événement
+                Voir les événements
               </Link>
             </div>
 
-            {/* Search Bar */}
-            {/* <div className={`${styles.searchBarWrap} ${isCtaVisible ? styles.searchBarVisible : ""}`}>
-              <div className={styles.searchBar}>
-                <svg className={styles.searchIcon} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-                <input
-                  type="text"
-                  placeholder="Entrer un code d'événement"
-                  className={styles.searchInput}
-                  value={eventCode}
-                  onChange={(e) => setEventCode(e.target.value)}
-                />
-                <span className={styles.searchCode}>9A3-HXK</span>
-                <button className={styles.searchBtn} aria-label="Rechercher">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="11" cy="11" r="8" />
-                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                  </svg>
-                </button>
-              </div>
-            </div> */}
+            <p className={styles.trustLine}>
+              Chaque place reçoit son propre QR code, disponible dans votre
+              espace et envoyé par e-mail.
+            </p>
 
-            {/* Trust Badges */}
-            <div
-              ref={badgesRef}
-              className={`${styles.trustBadges} ${isBadgesVisible ? styles.badgesVisible : ""}`}
-            >
-              <div className={styles.trustItem}>
-                <span className={styles.trustIcon}>⭐</span>
-                <span>4.8/5</span>
-              </div>
-              <div className={styles.trustItem}>
-                <span className={styles.trustIcon}>🔒</span>
-                <span>Paiement sécurisé</span>
-              </div>
-              <div className={styles.trustItem}>
-                <span className={styles.trustIcon}>⚡</span>
-                <span>Temps réel</span>
+            {/* Filtres de découverte rapide intégrés au Hero */}
+            <div className={styles.quickDiscovery}>
+              <span className={styles.quickDiscoveryLabel}>
+                Accès directs :
+              </span>
+              <div className={styles.quickPillsList}>
+                {QUICK_DISCOVERY.map(({ icon: Icon, label, href }) => (
+                  <Link key={label} href={href} className={styles.quickPill}>
+                    <Icon size={13} aria-hidden="true" />
+                    <span>{label}</span>
+                  </Link>
+                ))}
               </div>
             </div>
+          </div>
+
+          <div className={styles.heroVisualCol}>
+            <HeroVipPass />
           </div>
         </div>
       </div>
 
-      {/* Content Sections */}
+      {/* Bandeau d'ambiance défilant (style ticker HowItWorks) */}
+      <div className={styles.ticker} aria-hidden="true">
+        <div className={styles.tickerTrack}>
+          {[...TICKER_ITEMS, ...TICKER_ITEMS].map((word, index) => (
+            <span
+              key={`${word}-${index}`}
+              className={index % 2 ? styles.tickerOutline : styles.tickerSolid}
+            >
+              {word}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Section Événements à la une / Incontournables */}
+      <FeaturedEventsSection />
+
+      {/* Sections de contenu */}
       <div className={styles.contentSections}>
         <section id="event-types">
           <EventTypesSection />
         </section>
 
-        <section id="features" className={styles.featuresSectionBg}>
+        <section id="how-it-works">
+          <HowItWorksSection />
+        </section>
+
+        <section id="features">
           <FeaturesSection />
         </section>
 

@@ -3,11 +3,26 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CirclePlus, LogOut, Pencil, Trash2 } from "lucide-react";
+import {
+  Check,
+  CirclePlus,
+  LogOut,
+  Minus,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  Ticket,
+  Trash2,
+} from "lucide-react";
 import { useDeleteEvent, useJoinEvent, useLeaveEvent } from "@/hooks/useEvents";
 import DelectModal from "@/components/DelectModal";
+import TicketPurchaseModal from "@/components/ui/TicketPurchaseModal";
 import { useNotification } from "@/components/Notification/NotificationProvider";
+import { usePaymentCheckout } from "@/hooks/usePaymentCheckout";
+import type { TicketOrder, TicketTypeOption } from "@/actions/types/event";
 import styles from "./style.module.scss";
+
+const MAX_TICKETS_PER_USER = 10;
 
 interface EventActionsProps {
   eventId: number;
@@ -18,7 +33,17 @@ interface EventActionsProps {
   paymentRequired: boolean;
   isExpired: boolean;
   isFull: boolean;
+  remainingPlaces?: number;
+  event?: any;
+  userTicketsCount?: number;
+  isAuthenticated?: boolean;
 }
+
+const formatPrice = (amount: number, currency = "FCFA") => {
+  if (!amount || amount <= 0) return "Gratuit";
+  const label = currency === "XOF" ? "FCFA" : currency;
+  return `${Math.round(amount).toLocaleString("fr-FR")} ${label}`;
+};
 
 export default function EventActions({
   eventId,
@@ -29,6 +54,10 @@ export default function EventActions({
   paymentRequired,
   isExpired,
   isFull,
+  remainingPlaces = MAX_TICKETS_PER_USER,
+  event,
+  userTicketsCount = 0,
+  isAuthenticated = true,
 }: EventActionsProps) {
   const router = useRouter();
   const { notify } = useNotification() as {
@@ -37,6 +66,28 @@ export default function EventActions({
   };
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
+  const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
+
+  // Sélecteur en direct dans la sidebar pour les visiteurs non inscrits
+  const ticketTypes: TicketTypeOption[] = Array.isArray(event?.ticketTypes)
+    ? event.ticketTypes
+    : [];
+  const hasTypes = ticketTypes.length > 0;
+  const maxPlaces = Math.max(
+    0,
+    Math.min(MAX_TICKETS_PER_USER - userTicketsCount, remainingPlaces),
+  );
+
+  const [singleQty, setSingleQty] = useState(() => (maxPlaces > 0 ? 1 : 0));
+  const [typeQuantities, setTypeQuantities] = useState<Record<number, number>>(
+    () => {
+      if (!hasTypes) return {};
+      const firstAvailable = ticketTypes.find((t) => (t.remaining ?? 1) > 0);
+      return firstAvailable ? { [firstAvailable.id]: 1 } : {};
+    },
+  );
+  const [attendeeNames, setAttendeeNames] = useState<string[]>([]);
+
   const joinMutation = useJoinEvent();
   const leaveMutation = useLeaveEvent();
   const deleteMutation = useDeleteEvent();
@@ -45,16 +96,62 @@ export default function EventActions({
     leaveMutation.isPending ||
     deleteMutation.isPending;
 
-  const handleJoin = () =>
-    joinMutation.mutate(eventId, {
-      onSuccess: (result) => {
-        if (result.error) return notify(result.message, "error");
-        notify(result.message, result.paymentUrl ? "info" : "success");
-        if (result.paymentUrl) return window.location.assign(result.paymentUrl);
-        router.refresh();
+  const { startPayment, paymentModal } = usePaymentCheckout();
+
+  const openPurchaseModal = () => {
+    if (!isAuthenticated) {
+      router.push(
+        `/auth/login?from=${encodeURIComponent(`/events/${eventId}`)}`,
+      );
+      return;
+    }
+    setIsPurchaseModalOpen(true);
+  };
+
+  const handleJoin = (quantity: number = 1, order: TicketOrder = {}) =>
+    joinMutation.mutate(
+      {
+        eventId,
+        quantity,
+        order: { items: order.items, attendees: order.attendees },
       },
-      onError: () => notify("Impossible de vous inscrire.", "error"),
-    });
+      {
+        onSuccess: (result) => {
+          setIsPurchaseModalOpen(false);
+          if (result.error) {
+            const isAlready = result.message
+              ?.toLowerCase()
+              .includes("déjà inscrit");
+            return notify(
+              result.message || "Vous êtes déjà inscrit à cet événement !",
+              isAlready ? "info" : "error",
+            );
+          }
+          if (result.paymentUrl)
+            return startPayment(result, {
+              title: event?.title || eventTitle,
+              quantity,
+              unitPrice:
+                typeof order.total === "number" && quantity > 0
+                  ? order.total / quantity
+                  : event?.paymentPrice,
+              currency: event?.currency,
+            });
+          notify(result.message, "success");
+          router.refresh();
+        },
+        onError: (err: any) => {
+          const msg = err?.message || "";
+          const isAlready = msg.toLowerCase().includes("déjà inscrit");
+          notify(
+            isAlready
+              ? "Vous êtes déjà inscrit à cet événement !"
+              : msg || "Impossible de vous inscrire.",
+            isAlready ? "info" : "error",
+          );
+        },
+      },
+    );
 
   const handleLeave = () => {
     if (!ticketId) return;
@@ -79,24 +176,25 @@ export default function EventActions({
         if (result.error) return notify(result.message, "error");
         notify(result.message, "success");
         setIsDeleteModalOpen(false);
-        router.push(result.redirect || "/events/my-events");
+        router.push(result.redirect || "/dashboard");
       },
       onError: () => notify("Impossible de supprimer l'événement.", "error"),
     });
 
+  // ---- VUE ORGANISATEUR -----------------------------------------------------
   if (isOwner)
     return (
       <>
         <div className={styles.actionButtons}>
           <Link
-            href={isExpired ? "#" : `/events/editEvent/${eventId}`}
+            href={isExpired ? "#" : `/events/${eventId}/edit`}
             className={`${styles.button} ${styles.primary} ${isExpired ? styles.disabled : ""}`}
             aria-disabled={isExpired}
-            onClick={(event) => {
-              if (isExpired) event.preventDefault();
+            onClick={(e) => {
+              if (isExpired) e.preventDefault();
             }}
           >
-            <Pencil /> Modifier l&apos;événement
+            <Pencil size={17} /> Modifier l&apos;événement
           </Link>
           <button
             type="button"
@@ -104,31 +202,82 @@ export default function EventActions({
             onClick={() => setIsDeleteModalOpen(true)}
             disabled={isPending}
           >
-            <Trash2 /> Supprimer l&apos;événement
+            <Trash2 size={17} /> Supprimer l&apos;événement
           </button>
         </div>
+
+        <div className={styles.mobileStickyBar}>
+          <div className={styles.mobileStickyBarPrice}>
+            <span className={styles.stickyPriceLabel}>Votre événement</span>
+            <span className={styles.stickyPriceValue}>Organisateur</span>
+          </div>
+          <div className={styles.mobileStickyBarBtnWrap}>
+            <Link
+              href={isExpired ? "#" : `/events/${eventId}/edit`}
+              className={`${styles.button} ${styles.primary} ${styles.stickyBtn} ${isExpired ? styles.disabled : ""}`}
+            >
+              <Pencil size={16} /> Modifier
+            </Link>
+          </div>
+        </div>
+
         <DelectModal
           isOpen={isDeleteModalOpen}
           onClose={() => setIsDeleteModalOpen(false)}
           onConfirm={handleDelete}
           eventTitle={eventTitle}
           isLoading={isPending}
-          message={""}
+          message=""
         />
       </>
     );
 
+  // ---- VUE INSCRIT ----------------------------------------------------------
   if (isRegistered)
     return (
       <>
-        <button
-          type="button"
-          className={`${styles.button} ${styles.secondary}`}
-          onClick={() => setIsLeaveModalOpen(true)}
-          disabled={isPending}
-        >
-          <LogOut /> Se désinscrire de l&apos;événement
-        </button>
+        <div className={styles.actionButtons}>
+          <button
+            type="button"
+            className={`${styles.button} ${styles.primary}`}
+            onClick={openPurchaseModal}
+            disabled={isPending || isExpired || isFull}
+          >
+            <CirclePlus size={17} /> Réserver d&apos;autres places
+          </button>
+          <button
+            type="button"
+            className={`${styles.button} ${styles.secondary}`}
+            onClick={() => setIsLeaveModalOpen(true)}
+            disabled={isPending}
+          >
+            <LogOut size={17} /> Se désinscrire de l&apos;événement
+          </button>
+        </div>
+
+        <div className={styles.mobileStickyBar}>
+          <div className={styles.mobileStickyBarPrice}>
+            <span className={styles.stickyPriceLabel}>
+              {userTicketsCount > 1
+                ? `${userTicketsCount} places réservées`
+                : "Place réservée"}
+            </span>
+            <span className={styles.stickyPriceValue}>
+              Inscrit <Check size={14} strokeWidth={3} aria-hidden="true" />
+            </span>
+          </div>
+          <div className={styles.mobileStickyBarBtnWrap}>
+            <button
+              type="button"
+              className={`${styles.button} ${styles.primary} ${styles.stickyBtn}`}
+              onClick={openPurchaseModal}
+              disabled={isPending || isExpired || isFull}
+            >
+              <CirclePlus size={16} /> + Places
+            </button>
+          </div>
+        </div>
+
         <DelectModal
           isOpen={isLeaveModalOpen}
           onClose={() => setIsLeaveModalOpen(false)}
@@ -144,24 +293,357 @@ export default function EventActions({
           confirmLabel="Se désinscrire"
           loadingLabel="Désinscription..."
         />
+
+        <TicketPurchaseModal
+          isOpen={isPurchaseModalOpen}
+          onClose={() => setIsPurchaseModalOpen(false)}
+          onConfirm={(qty: number, order: TicketOrder) =>
+            handleJoin(qty, order)
+          }
+          event={
+            event || {
+              id: eventId,
+              title: eventTitle,
+              paymentRequired,
+            }
+          }
+          isLoading={joinMutation.isPending}
+          alreadyRegisteredCount={userTicketsCount || 1}
+        />
+        {paymentModal}
       </>
     );
 
+  // ---- VUE VISITEUR NON INSCRIT : SÉLECTEUR DE BILLETS EN DIRECT ------------
+  const currency = event?.currency || "XOF";
+  const baseUnitPrice = paymentRequired ? Number(event?.paymentPrice || 0) : 0;
+
+  const typeLines = hasTypes
+    ? ticketTypes
+        .map((type) => ({ type, quantity: typeQuantities[type.id] || 0 }))
+        .filter((line) => line.quantity > 0)
+    : [];
+
+  const selectedQuantity = hasTypes
+    ? typeLines.reduce((sum, line) => sum + line.quantity, 0)
+    : Math.min(singleQty, maxPlaces);
+
+  const totalPrice = hasTypes
+    ? typeLines.reduce(
+        (sum, line) => sum + Number(line.type.price || 0) * line.quantity,
+        0,
+      )
+    : baseUnitPrice * selectedQuantity;
+
+  const orderIsFree = hasTypes ? totalPrice <= 0 : !paymentRequired;
+  const needsNames = Boolean(event?.nominative) && selectedQuantity > 0;
+  const names = Array.from(
+    { length: needsNames ? selectedQuantity : 0 },
+    (_, i) => attendeeNames[i] || "",
+  );
+  const namesComplete = names.every((n) => n.trim().length >= 2);
+
+  const changeTypeQty = (type: TicketTypeOption, delta: number) => {
+    const current = typeQuantities[type.id] || 0;
+    const next = current + delta;
+    if (next < 0) return;
+    if (delta > 0) {
+      const cap = Math.min(type.maxPerOrder || 10, type.remaining ?? Infinity);
+      if (selectedQuantity >= maxPlaces) {
+        notify(
+          `Maximum ${maxPlaces} billet${maxPlaces > 1 ? "s" : ""} par commande.`,
+          "info",
+        );
+        return;
+      }
+      if (next > cap) {
+        notify(
+          `Maximum ${cap} billet${cap > 1 ? "s" : ""} ${type.name} disponibles.`,
+          "info",
+        );
+        return;
+      }
+    }
+    setTypeQuantities((prev) => ({ ...prev, [type.id]: next }));
+  };
+
+  const changeSingleQty = (delta: number) => {
+    const next = singleQty + delta;
+    if (next < 0) return;
+    if (next > maxPlaces) {
+      notify(
+        `Maximum ${maxPlaces} place${maxPlaces > 1 ? "s" : ""} par commande.`,
+        "info",
+      );
+      return;
+    }
+    setSingleQty(next);
+  };
+
+  const handleDirectBook = () => {
+    if (!isAuthenticated) {
+      router.push(
+        `/auth/login?from=${encodeURIComponent(`/events/${eventId}`)}`,
+      );
+      return;
+    }
+    if (selectedQuantity <= 0) {
+      notify("Sélectionnez au moins un billet pour continuer.", "info");
+      return;
+    }
+    if (needsNames && !namesComplete) {
+      notify(
+        "Renseignez le nom et prénom de chaque participant (billets nominatifs).",
+        "info",
+      );
+      return;
+    }
+    handleJoin(selectedQuantity, {
+      items: hasTypes
+        ? typeLines.map((l) => ({
+            ticketTypeId: l.type.id,
+            quantity: l.quantity,
+          }))
+        : undefined,
+      attendees: needsNames
+        ? names.map((n) => ({ name: n.trim() }))
+        : undefined,
+      total: totalPrice,
+    });
+  };
+
+  const isDisabled = isPending || isExpired || isFull || selectedQuantity <= 0;
+
   return (
-    <button
-      type="button"
-      className={`${styles.button} ${styles.success}`}
-      onClick={handleJoin}
-      disabled={isPending || isExpired || isFull}
-    >
-      <CirclePlus />
-      {isPending
-        ? "Inscription..."
-        : isExpired
-          ? "Événement terminé"
-          : isFull
-            ? "Événement complet"
-            : "S'inscrire à l'événement"}
-    </button>
+    <>
+      {!isExpired && !isFull && (
+        <ul
+          className={styles.bookingTypesList}
+          aria-label="Billets disponibles"
+        >
+          {hasTypes ? (
+            ticketTypes.map((type) => {
+              const q = typeQuantities[type.id] || 0;
+              const soldOut = (type.remaining ?? 1) <= 0;
+              const lowStock =
+                !soldOut &&
+                typeof type.remaining === "number" &&
+                type.remaining < 20;
+              const isVip = /vip/i.test(type.name);
+
+              return (
+                <li
+                  key={type.id}
+                  className={`${styles.bookingTypeRow} ${
+                    q > 0 ? styles.bookingTypeRowActive : ""
+                  } ${soldOut ? styles.bookingTypeRowSoldOut : ""}`}
+                >
+                  <div className={styles.bookingTypeInfo}>
+                    <p className={styles.bookingTypeName}>
+                      <span>{type.name}</span>
+                      {isVip && <span className={styles.vipBadge}>VIP</span>}
+                    </p>
+                    {type.description && (
+                      <p className={styles.bookingTypeDesc}>
+                        {type.description}
+                      </p>
+                    )}
+                    <p className={styles.bookingTypePrice}>
+                      {formatPrice(Number(type.price || 0), currency)}
+                    </p>
+                    {soldOut ? (
+                      <p className={styles.stockAlert}>Épuisé</p>
+                    ) : lowStock ? (
+                      <p className={styles.stockAlert}>
+                        Plus que {type.remaining} disponible
+                        {type.remaining > 1 ? "s" : ""}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className={styles.stepper}>
+                    <button
+                      type="button"
+                      className={styles.stepperBtn}
+                      onClick={() => changeTypeQty(type, -1)}
+                      disabled={q <= 0 || isPending}
+                      aria-label={`Retirer un billet ${type.name}`}
+                    >
+                      <Minus size={15} />
+                    </button>
+                    <span className={styles.stepperVal} aria-live="polite">
+                      {q}
+                    </span>
+                    <button
+                      type="button"
+                      className={`${styles.stepperBtn} ${styles.stepperBtnPlus}`}
+                      onClick={() => changeTypeQty(type, 1)}
+                      disabled={soldOut || isPending}
+                      aria-label={`Ajouter un billet ${type.name}`}
+                    >
+                      <Plus size={15} />
+                    </button>
+                  </div>
+                </li>
+              );
+            })
+          ) : (
+            <li
+              className={`${styles.bookingTypeRow} ${
+                selectedQuantity > 0 ? styles.bookingTypeRowActive : ""
+              }`}
+            >
+              <div className={styles.bookingTypeInfo}>
+                <p className={styles.bookingTypeName}>
+                  <span>
+                    {paymentRequired ? "Billet standard" : "Entrée libre"}
+                  </span>
+                </p>
+                <p className={styles.bookingTypeDesc}>
+                  {paymentRequired
+                    ? "Accès complet, avec un billet QR code par personne"
+                    : "Inscription gratuite, billet QR code à présenter à l'entrée"}
+                </p>
+                <p className={styles.bookingTypePrice}>
+                  {formatPrice(baseUnitPrice, currency)}
+                </p>
+                {remainingPlaces > 0 && remainingPlaces < 20 && (
+                  <p className={styles.stockAlert}>
+                    Plus que {remainingPlaces} place
+                    {remainingPlaces > 1 ? "s" : ""}
+                  </p>
+                )}
+              </div>
+
+              <div className={styles.stepper}>
+                <button
+                  type="button"
+                  className={styles.stepperBtn}
+                  onClick={() => changeSingleQty(-1)}
+                  disabled={selectedQuantity <= 0 || isPending}
+                  aria-label="Retirer un billet"
+                >
+                  <Minus size={15} />
+                </button>
+                <span className={styles.stepperVal} aria-live="polite">
+                  {selectedQuantity}
+                </span>
+                <button
+                  type="button"
+                  className={`${styles.stepperBtn} ${styles.stepperBtnPlus}`}
+                  onClick={() => changeSingleQty(1)}
+                  disabled={selectedQuantity >= maxPlaces || isPending}
+                  aria-label="Ajouter un billet"
+                >
+                  <Plus size={15} />
+                </button>
+              </div>
+            </li>
+          )}
+        </ul>
+      )}
+
+      {needsNames && !isExpired && !isFull && (
+        <div className={styles.nominativeBox}>
+          <p className={styles.nominativeLabel}>
+            Noms des participants (billets nominatifs)
+          </p>
+          {names.map((name, idx) => (
+            <input
+              key={idx}
+              type="text"
+              className={styles.nominativeInput}
+              value={name}
+              onChange={(e) => {
+                const next = [...names];
+                next[idx] = e.target.value;
+                setAttendeeNames(next);
+              }}
+              placeholder={`Nom et prénom du participant ${idx + 1}`}
+              aria-label={`Nom et prénom du participant ${idx + 1}`}
+              maxLength={120}
+              disabled={isPending}
+            />
+          ))}
+        </div>
+      )}
+
+      {!isExpired && !isFull && (
+        <div className={styles.bookingTotals}>
+          <div className={styles.bookingRow}>
+            <span>Billets ({selectedQuantity})</span>
+            <span>{formatPrice(totalPrice, currency)}</span>
+          </div>
+          <div className={styles.bookingTotalRow}>
+            <span>Total</span>
+            <strong>{formatPrice(totalPrice, currency)}</strong>
+          </div>
+        </div>
+      )}
+
+      <button
+        type="button"
+        className={`${styles.button} ${styles.primary} ${styles.bookCta}`}
+        onClick={handleDirectBook}
+        disabled={isDisabled}
+      >
+        <Ticket size={18} aria-hidden="true" />
+        <span>
+          {isPending
+            ? "Préparation..."
+            : isExpired
+              ? "Événement terminé"
+              : isFull
+                ? "Événement complet"
+                : orderIsFree
+                  ? "Réserver gratuitement"
+                  : "Réserver mes billets"}
+        </span>
+      </button>
+
+      {!orderIsFree && !isExpired && !isFull && (
+        <div className={styles.paymentTrust}>
+          <div className={styles.paymentBadges}>
+            <span className={styles.badgeMtn}>MTN</span>
+            <span className={styles.badgeMoov}>Moov</span>
+            <span className={styles.badgeCeltiis}>Celtiis</span>
+            <span className={styles.badgeVisa}>VISA</span>
+          </div>
+          <p className={styles.trustLine}>
+            <ShieldCheck size={14} aria-hidden="true" />
+            <span>
+              Paiement sécurisé par FedaPay, billet QR code dès la confirmation.
+            </span>
+          </p>
+        </div>
+      )}
+
+      {/* Barre fixe mobile */}
+      <div className={styles.mobileStickyBar}>
+        <div className={styles.mobileStickyBarPrice}>
+          <span className={styles.stickyPriceLabel}>
+            {selectedQuantity > 0
+              ? `${selectedQuantity} billet${selectedQuantity > 1 ? "s" : ""}`
+              : "Tarif"}
+          </span>
+          <span className={styles.stickyPriceValue}>
+            {formatPrice(totalPrice, currency)}
+          </span>
+        </div>
+        <div className={styles.mobileStickyBarBtnWrap}>
+          <button
+            type="button"
+            className={`${styles.button} ${styles.primary} ${styles.stickyBtn}`}
+            onClick={handleDirectBook}
+            disabled={isDisabled}
+          >
+            <Ticket size={16} />
+            {isExpired ? "Terminé" : isFull ? "Complet" : "Réserver"}
+          </button>
+        </div>
+      </div>
+
+      {paymentModal}
+    </>
   );
 }

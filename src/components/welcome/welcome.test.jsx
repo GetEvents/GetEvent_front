@@ -40,6 +40,15 @@ vi.mock("../EventTypes", () => ({
   default: () => <section>Types d&apos;evenements</section>,
 }));
 
+// HowItWorks charge une police via next/font/google, indisponible sous Vitest.
+vi.mock("../HowItWorks", () => ({
+  default: () => <section>Comment ça marche ?</section>,
+}));
+
+vi.mock("@/components/welcome/FeaturedEventsSection", () => ({
+  default: () => <section id="featured-events">Événements à la une</section>,
+}));
+
 describe("WelcomePage", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -52,9 +61,10 @@ describe("WelcomePage", () => {
   it("affiche les appels a l'action principaux de la page d'accueil", async () => {
     const { container, unmount } = await render(<WelcomePage />);
 
-    expect(getByText(container, /Plateforme de gestion/)).toBeTruthy();
-    expect(getByText(container, /Billetterie intelligente/)).toBeTruthy();
-    expect(container.querySelector('a[href="/events/create"]')).toBeTruthy();
+    expect(getByText(container, /Vendez vos billets en ligne/)).toBeTruthy();
+    expect(getByText(container, /Créer mon événement/)).toBeTruthy();
+    expect(getByText(container, /Voir les événements/)).toBeTruthy();
+    expect(container.querySelector('a[href="/events/new"]')).toBeTruthy();
     expect(container.querySelector('a[href="/events"]')).toBeTruthy();
 
     await unmount();
@@ -63,7 +73,9 @@ describe("WelcomePage", () => {
   it("rend les sections de presentation du prototype", async () => {
     const { container, unmount } = await render(<WelcomePage />);
 
+    expect(container.querySelector("#featured-events")).toBeTruthy();
     expect(container.querySelector("#event-types")).toBeTruthy();
+    expect(container.querySelector("#how-it-works")).toBeTruthy();
     expect(container.querySelector("#features")).toBeTruthy();
     expect(container.querySelector("#impact")).toBeTruthy();
     expect(container.querySelector("#faq")).toBeTruthy();
