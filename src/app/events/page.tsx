@@ -53,6 +53,8 @@ import { useEvents } from "@/hooks/useEvents";
 import { useTicketsByUser } from "@/hooks/useParticipants";
 import { initMapAuto } from "@/utils/autocomplet";
 import { useGoogleMaps } from "@/hooks/useGoogleMaps";
+import { getCategoryLabel } from "@/lib/categories";
+import DarkBrowserChrome from "@/components/ui/DarkBrowserChrome";
 import style from "./style.module.scss";
 
 const EVENTS_PER_PAGE = 6;
@@ -782,6 +784,7 @@ function EventsContent() {
           !isAuthenticated ? style.withPublicNavbar : ""
         } ${isAuthenticated ? style.withMobileSidebar : ""}`}
       >
+        <DarkBrowserChrome />
         {/* ---- Haut de page immersif ---------------------------------- */}
         {/* Photo de fond : derrière tout le haut de la page. */}
         <div className={style.heroBackdrop} aria-hidden="true">
@@ -902,7 +905,7 @@ function EventsContent() {
                 )}
                 <Link
                   href={isAuthenticated ? "/tickets" : "/auth/login"}
-                  className={style.roundButton}
+                  className={`${style.roundButton} ${style.ticketsButton}`}
                   aria-label="Mes billets"
                   title="Mes billets"
                 >
@@ -1047,6 +1050,9 @@ function EventsContent() {
                           {dateBlock.weekday} {dateBlock.day} {dateBlock.month}
                         </span>
                       )}
+                      <span className={style.featuredCategory}>
+                        {getCategoryLabel(event.category)}
+                      </span>
                       {urgency && (
                         <span className={style.urgencyPill}>
                           <UrgencyIcon tone={urgency.tone} />
@@ -1056,9 +1062,6 @@ function EventsContent() {
                     </div>
 
                     <div className={style.featuredBottom}>
-                      <span className={style.featuredCategory}>
-                        {event.category || "Événement"}
-                      </span>
                       <h3 className={style.featuredName}>{event.title}</h3>
                       <div className={style.featuredMeta}>
                         <p className={style.featuredVenue}>

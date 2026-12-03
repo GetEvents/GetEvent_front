@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DarkBrowserChrome from "@/components/ui/DarkBrowserChrome";
 
 export const metadata: Metadata = {
   title: "Mes favoris - GetEvent",
@@ -10,5 +11,10 @@ export default function FavoritesLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return (
+    <>
+      <DarkBrowserChrome />
+      {children}
+    </>
+  );
 }
