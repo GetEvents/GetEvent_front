@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Compass, Home, Menu, Plus, TicketCheck, User, X } from "lucide-react";
+import DarkBrowserChrome from "@/components/ui/DarkBrowserChrome";
 import styles from "./NavBar.module.scss";
 
 const visitorBottomItems = [
@@ -95,6 +96,8 @@ export default function Navbar({ currentUser }) {
 
   return (
     <>
+      {/* Barre sombre fixée en haut : barre d'état de l'iPhone assortie. */}
+      <DarkBrowserChrome />
       <nav
         className={`${styles.navbar} ${isScrolled || !isHome ? styles.scrolled : ""}`}
       >

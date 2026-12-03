@@ -122,7 +122,7 @@ export default function Home() {
 
             <p className={styles.trustLine}>
               Chaque place reçoit son propre QR code, disponible dans votre
-              espace et envoyé par e-mail.
+              espace et envoyé par e‑mail.
             </p>
 
             {/* Filtres de découverte rapide intégrés au Hero */}

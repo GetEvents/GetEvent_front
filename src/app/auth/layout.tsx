@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { MessageCircle, QrCode, Smartphone } from "lucide-react";
+import DarkBrowserChrome from "@/components/ui/DarkBrowserChrome";
+import { HEADER_NIGHT } from "@/lib/theme-colors";
 import styles from "./layout.module.scss";
 
 // Catégories réelles de GetEvent, pour le bandeau défilant.
@@ -28,6 +30,8 @@ export default function AuthLayout({
 }) {
   return (
     <div className={styles.wrapper}>
+      {/* Bandeau sombre en haut sur mobile : barre d'état assortie. */}
+      <DarkBrowserChrome color={HEADER_NIGHT} />
       <aside className={styles.poster}>
         <Link href="/" className={styles.logo} aria-label="Accueil GetEvent">
           <Image

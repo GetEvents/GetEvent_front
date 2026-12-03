@@ -75,6 +75,9 @@
 // Visuel : l'affiche de l'événement (format cinéma compact).
 .events_image {
   position: relative;
+  // Largeur imposée : sans elle, max-height + aspect-ratio réduisent la
+  // largeur de l'image sur mobile (image plus étroite que la carte).
+  width: 100%;
   aspect-ratio: 16 / 9.5;
   max-height: 195px;
   border-radius: var(--ge-radius-card);
