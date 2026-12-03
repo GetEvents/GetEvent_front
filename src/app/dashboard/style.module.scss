@@ -3,6 +3,9 @@
   justify-content: center;
   width: 100%;
   min-height: 100vh;
+  // Fond propre : le fond du document passe au sombre (barre d'état
+  // assortie à l'en-tête, voir DarkBrowserChrome).
+  background: var(--ge-paper);
 }
 
 .container {

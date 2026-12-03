@@ -192,12 +192,24 @@ $line-strong: rgba(255, 255, 255, 0.2);
   inset: -15% 0;
   background-image:
     radial-gradient(2px 2px at 16% 68%, rgba(143, 210, 255, 0.65), transparent),
-    radial-gradient(2.5px 2.5px at 31% 52%, rgba(0, 179, 255, 0.55), transparent),
+    radial-gradient(
+      2.5px 2.5px at 31% 52%,
+      rgba(0, 179, 255, 0.55),
+      transparent
+    ),
     radial-gradient(2px 2px at 46% 74%, rgba(255, 255, 255, 0.5), transparent),
     radial-gradient(3px 3px at 58% 42%, rgba(0, 179, 255, 0.45), transparent),
     radial-gradient(2px 2px at 72% 64%, rgba(251, 191, 36, 0.55), transparent),
-    radial-gradient(2.5px 2.5px at 84% 55%, rgba(143, 210, 255, 0.5), transparent),
-    radial-gradient(1.5px 1.5px at 24% 38%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(
+      2.5px 2.5px at 84% 55%,
+      rgba(143, 210, 255, 0.5),
+      transparent
+    ),
+    radial-gradient(
+      1.5px 1.5px at 24% 38%,
+      rgba(255, 255, 255, 0.45),
+      transparent
+    ),
     radial-gradient(2px 2px at 64% 80%, rgba(251, 191, 36, 0.45), transparent);
   background-size: 100% 100%;
   mix-blend-mode: screen;
@@ -599,11 +611,15 @@ $line-strong: rgba(255, 255, 255, 0.2);
   border: 1px solid $line-strong;
   border-radius: 999px;
   box-shadow: 0 12px 20px -4px rgba(0, 0, 0, 0.35);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 
   &:focus-within {
     border-color: $accent;
-    box-shadow: 0 0 0 2px rgba(0, 168, 255, 0.2), 0 12px 20px -4px rgba(0, 0, 0, 0.45);
+    box-shadow:
+      0 0 0 2px rgba(0, 168, 255, 0.2),
+      0 12px 20px -4px rgba(0, 0, 0, 0.45);
   }
 
   input {
@@ -844,7 +860,7 @@ $line-strong: rgba(255, 255, 255, 0.2);
 .featuredCard {
   position: relative;
   flex: 0 0 17.5rem;
-  height: 14rem;
+  height: 12rem;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 1.5rem;
@@ -874,13 +890,13 @@ $line-strong: rgba(255, 255, 255, 0.2);
 
   @media (min-width: 640px) and (max-width: 1023px) {
     flex-basis: 20rem;
-    height: 15rem;
+    height: 13rem;
   }
 
   @media (min-width: 1024px) {
     // 3 cartes parfaites qui occupent exactement 100% de la largeur du conteneur 1240px
     flex: 0 0 calc((100% - 2.5rem) / 3);
-    height: 18.5rem;
+    height: 15.5rem;
   }
 }
 
@@ -902,13 +918,15 @@ $line-strong: rgba(255, 255, 255, 0.2);
 
 .featuredTop {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
-  left: 1rem;
+  top: 0.85rem;
+  right: 0.85rem;
+  left: 0.85rem;
+  // Date, catégorie et urgence sur une seule ligne : le bas de la carte ne
+  // garde que le titre, le lieu et le prix, sans chevauchement possible.
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  min-width: 0;
   z-index: 2;
 }
 
@@ -924,12 +942,14 @@ $line-strong: rgba(255, 255, 255, 0.2);
   text-transform: uppercase;
   white-space: nowrap;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  flex-shrink: 0;
 }
 
 .urgencyPill {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  flex-shrink: 0;
   margin-left: auto;
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
@@ -951,22 +971,23 @@ $line-strong: rgba(255, 255, 255, 0.2);
 }
 
 .featuredCategory {
-  display: inline-block;
-  padding: 0.2rem 0.55rem;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0.35rem 0.55rem;
   border-radius: 999px;
-  background: rgba(0, 179, 255, 0.18);
+  background: rgba(6, 9, 14, 0.55);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   border: 1px solid rgba(0, 179, 255, 0.35);
   color: #00b3ff;
   font-size: 0.6875rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 700;
   backdrop-filter: blur(8px);
 }
 
 .featuredName {
   display: -webkit-box;
-  margin: 0.35rem 0 0;
+  margin: 0;
   overflow: hidden;
   color: #ffffff;
   font-size: 1.125rem;
@@ -1306,7 +1327,9 @@ $line-strong: rgba(255, 255, 255, 0.2);
       0 0 50px rgba(0, 168, 255, 0.12);
     transform: scale(0.95);
     opacity: 0;
-    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+    transition:
+      transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.2s ease;
 
     .open & {
       transform: scale(1);
@@ -1598,5 +1621,25 @@ $line-strong: rgba(255, 255, 255, 0.2);
 
   .featuredImage {
     transition: none;
+  }
+}
+
+// En-tête sur mobile : bouton « Mes billets » masqué (la barre de navigation
+// du bas propose déjà « Billets ») et bouton « Créer » réduit à l'icône +.
+@media (max-width: 768px) {
+  .ticketsButton {
+    display: none;
+  }
+
+  // Bouton « Créer » : seulement l'icône +, en rond comme les autres boutons
+  // de l'en-tête (le lien garde son aria-label « Créer un événement »).
+  .createEventBtn {
+    justify-content: center;
+    width: 2.25rem;
+    padding: 0;
+  }
+
+  .createEventLabel {
+    display: none;
   }
 }

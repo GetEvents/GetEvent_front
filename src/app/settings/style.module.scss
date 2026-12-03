@@ -9,8 +9,10 @@
   background: var(--ge-paper);
   color: var(--ge-ink);
 
+  // Espace bas en padding (et non en marge) : le fond clair de la page
+  // reste visible jusqu'en bas, le fond du document étant sombre ici.
   @media (max-width: 768px) {
-    margin-bottom: 5rem;
+    padding-bottom: 5rem;
   }
 }
 

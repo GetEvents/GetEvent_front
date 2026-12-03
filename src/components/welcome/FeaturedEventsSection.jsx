@@ -95,11 +95,6 @@ export default function FeaturedEventsSection() {
       .slice(0, 3);
   }, [events, currentTime, selectedCity]);
 
-  const totalUpcomingCount = useMemo(() => {
-    if (!Array.isArray(events)) return 0;
-    return events.filter((event) => !isEventExpired(event, currentTime)).length;
-  }, [events, currentTime]);
-
   return (
     <section
       className={styles.featuredSection}
@@ -212,10 +207,7 @@ export default function FeaturedEventsSection() {
         {featuredEvents.length > 0 && (
           <div className={styles.mobileFooter}>
             <Link href="/events" className={styles.mobileViewAllBtn}>
-              <span>
-                Découvrir tous les événements{" "}
-                {totalUpcomingCount > 0 ? `(${totalUpcomingCount})` : ""}
-              </span>
+              <span>Découvrir tous les événements</span>
             </Link>
           </div>
         )}

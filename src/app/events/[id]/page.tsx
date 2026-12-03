@@ -33,6 +33,7 @@ import FavoriteButton from "@/components/ui/FavoriteButton";
 import { getEventReviews } from "@/actions/billetterie";
 import { getCalendarUrl } from "@/lib/calendar";
 import { getCategoryLabel } from "@/lib/categories";
+import DarkBrowserChrome from "@/components/ui/DarkBrowserChrome";
 import styles from "./style.module.scss";
 
 const formatLongDate = (value?: string | null) => {
@@ -258,6 +259,7 @@ export default async function EventDetailPage({
 
   return (
     <main className={styles.page}>
+      <DarkBrowserChrome />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

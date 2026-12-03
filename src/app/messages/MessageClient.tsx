@@ -451,12 +451,13 @@ export default function MessageClient({
     [canChat, currentUser, currentUserId, deliver, message, stopTypingNow],
   );
 
+  // Entrée envoie le message (ordinateur et mobile) ; Maj+Entrée ajoute une
+  // ligne. Pas d'envoi pendant une composition (accents, saisie prédictive).
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (
       event.key === "Enter" &&
       !event.shiftKey &&
-      typeof window !== "undefined" &&
-      window.matchMedia("(hover: hover)").matches
+      !event.nativeEvent.isComposing
     ) {
       event.preventDefault();
       formRef.current?.requestSubmit();
@@ -684,6 +685,7 @@ export default function MessageClient({
               onKeyDown={handleKeyDown}
               placeholder="Écrire un message…"
               aria-label="Votre message"
+              enterKeyHint="send"
               autoComplete="off"
               maxLength={2000}
               className={styles.composerTextarea}
