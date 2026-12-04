@@ -2,6 +2,67 @@
 
 Toutes les modifications importantes apportées à ce projet seront documentées dans ce fichier. Voir [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.17.0](https://github.com/GetEvents/GetEvent_front/compare/v0.16.0...v0.17.0) (2026-12-03)
+
+
+### Features
+
+* add messaging feature with event-specific chat functionality ([f7d9340](https://github.com/GetEvents/GetEvent_front/commit/f7d9340a4bd14cef5827d9a6146e264f20c03a25))
+* add messaging feature with event-specific chat functionality ([564a0ed](https://github.com/GetEvents/GetEvent_front/commit/564a0ed4e18dff347cbb3803b5c35c6a0d9432d7))
+* add notification events and enhance NotificationModal with improved UI and functionality ([ca985bf](https://github.com/GetEvents/GetEvent_front/commit/ca985bf2d979a2c764f570cd1fcc60cc37c07be9))
+* add support for online events with URL and status handling ([562f497](https://github.com/GetEvents/GetEvent_front/commit/562f497b955fd1539eac80055f2050b64bbb946e))
+* add TicketPurchaseModal component for event ticket purchasing ([301c883](https://github.com/GetEvents/GetEvent_front/commit/301c8839120cd4eeaff2787cc5b4b4c725b7b0d9))
+* ajouter des en-têtes de sécurité pour renforcer la protection des pages ([768437f](https://github.com/GetEvents/GetEvent_front/commit/768437f18c904f114684d756e1566dc425fd8f6c))
+* ajouter la gestion des billets de participation et améliorer l'… ([b6f20c6](https://github.com/GetEvents/GetEvent_front/commit/b6f20c610b27f38a111bc45e68ebcbc3db8c656d))
+* ajouter la gestion des billets de participation et améliorer l'affichage des événements ([2b9568e](https://github.com/GetEvents/GetEvent_front/commit/2b9568e850bc50e89b990c9ad63157875ad2242b))
+* ajouter la gestion des ventes de billets pour les organisateurs basés au Bénin ([28f4d0c](https://github.com/GetEvents/GetEvent_front/commit/28f4d0c1f7ec79d41aac293fbfa507c01d94afc7))
+* ajouter la logique pour masquer la barre latérale sur les pages de détails d'événements ([7825404](https://github.com/GetEvents/GetEvent_front/commit/7825404312e3ff218dadeb741a1f79b48f5a88b1))
+* ajouter la logique pour masquer la barre latérale sur les pages… ([897f9fe](https://github.com/GetEvents/GetEvent_front/commit/897f9fe77c4f48e68accc344c8cb1babb7f2dd53))
+* ajouter la transmission de l'adresse IP du client au backend et améliorer la gestion des en-têtes dans les appels API ([c874fc0](https://github.com/GetEvents/GetEvent_front/commit/c874fc0dba5f7bfbc861201175ecf46f57a6fb70))
+* ajouter le champ validatedAt au type ParticipationTicket et améliorer la logique de validation des billets ([e3391ca](https://github.com/GetEvents/GetEvent_front/commit/e3391ca2d9f7bb88ca79f3f8773e79d71b902af3))
+* ajouter un composant DarkBrowserChrome pour un en-tête sombre s… ([6e2f731](https://github.com/GetEvents/GetEvent_front/commit/6e2f73164c31ced8939163c77304cf481d0ad79b))
+* ajouter un composant DarkBrowserChrome pour un en-tête sombre sur mobile et intégrer des styles associés ([2e570bd](https://github.com/GetEvents/GetEvent_front/commit/2e570bdd903ae0aacc3b63621f313108ec7cb2a8))
+* ajouter un écran de démarrage et un indicateur de chargement; r… ([35bd6d5](https://github.com/GetEvents/GetEvent_front/commit/35bd6d5b3f9fd98b2971bc7015fe513755009b2a))
+* ajouter un écran de démarrage et un indicateur de chargement; refactoriser le style des onglets du tableau de bord et améliorer l'accessibilité ([c10d76e](https://github.com/GetEvents/GetEvent_front/commit/c10d76e568489589fa15230cc761631f918b152c))
+* ajouter un thème dynamique pour la barre de navigation et la barre latérale ([471284c](https://github.com/GetEvents/GetEvent_front/commit/471284c190f7e0c61638eb0e431b2497591471ff))
+* ajouter une dépendance pré-optimisée pour next/font/google dans la configuration de Vitest ([d7db4b4](https://github.com/GetEvents/GetEvent_front/commit/d7db4b43e4244b64ed38f51fba72ce2cc70b8126))
+* ajouter une page 404 personnalisée et améliorer l'affichage des événements ([b6029ac](https://github.com/GetEvents/GetEvent_front/commit/b6029ac0d11ff5bf941fd858ee0c6691ffd83f7b))
+* ajuster le style des pages pour améliorer l'affichage sur mobil… ([c8b50fc](https://github.com/GetEvents/GetEvent_front/commit/c8b50fcacea37b23c517b228470bf09154c0ac43))
+* ajuster le style des pages pour améliorer l'affichage sur mobile avec des marges et des coins arrondis ([6d7e9fa](https://github.com/GetEvents/GetEvent_front/commit/6d7e9faec56d72501ce4138ee198f27c55812761))
+* améliorer l'affichage des événements et la gestion des billets, ajouter des éléments de style pour une meilleure expérience utilisateur ([ce1a951](https://github.com/GetEvents/GetEvent_front/commit/ce1a951c209a3f186042b07f3845b92ff5e4962c))
+* améliorer la gestion de l'authentification et des redirections dans les pages d'événements et de connexion ([875748d](https://github.com/GetEvents/GetEvent_front/commit/875748d22cdde1e24a7364848a0c37f9a18d20c0))
+* **api:** add comprehensive API services for authentication, events, messages, notifications, participations, and payments ([efe90f4](https://github.com/GetEvents/GetEvent_front/commit/efe90f44b4760d01752c9288bf0f30b64fc732f6))
+* enhance event filtering and sorting options ([01e2e38](https://github.com/GetEvents/GetEvent_front/commit/01e2e38743b21758b9685a63408a21d5683f57f0))
+* enhance event filtering and sorting options ([4dcd71f](https://github.com/GetEvents/GetEvent_front/commit/4dcd71fbbcc049413a66c784b7b636f974a795f0))
+* enhance welcome page with new sections and visual elements ([85c9d62](https://github.com/GetEvents/GetEvent_front/commit/85c9d6283c337ee51829a13ba4c337da8a6be9e7))
+* enhance welcome page with new sections and visual elements ([4bf1573](https://github.com/GetEvents/GetEvent_front/commit/4bf1573990bf9dccbe418cd02629e7336e77947c))
+* implement new design system for the welcome page and authentica… ([728b0e8](https://github.com/GetEvents/GetEvent_front/commit/728b0e84d3f0f863fe1a5bf8f2a1fc821db15d5e))
+* implement new design system for the welcome page and authentication forms ([be43081](https://github.com/GetEvents/GetEvent_front/commit/be43081187768d98e36da239ed9a5cbe4a5e3e3b))
+* implement payment checkout modal with FedaPay integration ([8ebc893](https://github.com/GetEvents/GetEvent_front/commit/8ebc893e8fb2122e7f1e2da7989914d5e1969d88))
+* intégrer Font Awesome pour les icônes dans les composants ([30aef87](https://github.com/GetEvents/GetEvent_front/commit/30aef878d5737d94cefd91f92608bb6cf969a43d))
+* intégrer Font Awesome pour les icônes dans les composants ([be1f0dc](https://github.com/GetEvents/GetEvent_front/commit/be1f0dc8ab2106d145debc99e2e44755f8fbafbc))
+* refactor data fetching to use server-side caching and update image assets to WebP format ([da03fc4](https://github.com/GetEvents/GetEvent_front/commit/da03fc462569f5e64741b2d1f0ca25fbb5668214))
+* update FedaPay checkout to handle signed return URLs ([5c9248e](https://github.com/GetEvents/GetEvent_front/commit/5c9248ea7c69b7bad82d1cadbd604bed2ff3e228))
+
+
+### Bug Fixes
+
+* ajouter des types pour les paramètres de la fonction onConfirm dans TicketPurchaseModal ([19ed92b](https://github.com/GetEvents/GetEvent_front/commit/19ed92b068319c4d3fdb7642a3896670dd4cb024))
+* ajouter un espacement inférieur pour les conteneurs sur les écra… ([3518823](https://github.com/GetEvents/GetEvent_front/commit/3518823b153e5a8640adce82d6f7e3a56bf99020))
+* ajouter un espacement inférieur pour les conteneurs sur les écrans de petite taille ([5ecb036](https://github.com/GetEvents/GetEvent_front/commit/5ecb036cef1853ed8e60c9bc5eebe4fa2bf16b7a))
+* améliorer la gestion de l'authentification et du chargement des … ([8c400b7](https://github.com/GetEvents/GetEvent_front/commit/8c400b78c1b5cb30c527effd41008a018b79f1d2))
+* améliorer la gestion de l'authentification et du chargement des utilisateurs ([b419acf](https://github.com/GetEvents/GetEvent_front/commit/b419acf6f6af34cb097c9ff3f3925cf07a22bb96))
+* améliorer la gestion de la promesse de rafraîchissement du token d'authentification ([e3e174d](https://github.com/GetEvents/GetEvent_front/commit/e3e174d09ab2bc8c7e7203b0d8b1993057eb2dfa))
+* améliorer la gestion de la promesse de rafraîchissement du token… ([ddf5752](https://github.com/GetEvents/GetEvent_front/commit/ddf5752e9d326344dcffbd45efdb7c2a5de0035f))
+* améliorer la gestion du cache et des requêtes dans le service wo… ([acf96ae](https://github.com/GetEvents/GetEvent_front/commit/acf96ae59a733a64b9eb1f64a5cb52004217ca18))
+* améliorer la gestion du cache et des requêtes dans le service worker; ajouter un composant de chargement; mettre à jour le manifeste et les styles globaux ([b8a0ada](https://github.com/GetEvents/GetEvent_front/commit/b8a0adac73abbd2adeb6834c14e4284dbf08ee60))
+* mettre à jour les couleurs de fond et de thème dans le manifeste et le layout ([d49b367](https://github.com/GetEvents/GetEvent_front/commit/d49b36742e4cf44898af1bbcf24d21e1d8783650))
+* mettre à jour les couleurs de fond et de thème dans le manifeste… ([553fd71](https://github.com/GetEvents/GetEvent_front/commit/553fd71f9a4542da902843f1694c1cd5eed6b3e2))
+* refactor la gestion des requêtes de paiement et des remboursemen… ([78b292c](https://github.com/GetEvents/GetEvent_front/commit/78b292cc82c9d20ced3b9f3031f204a8077f1e60))
+* refactor la gestion des requêtes de paiement et des remboursements dans les hooks ([c12d0f6](https://github.com/GetEvents/GetEvent_front/commit/c12d0f6f4d45d3b23552c6bf386b5bf15565e4b0))
+* supprimer les couleurs de fond et de thème du manifeste ([81a4041](https://github.com/GetEvents/GetEvent_front/commit/81a404115917a6ed2a48e72ff6d27026e1f21e07))
+* supprimer les couleurs de fond et de thème du manifeste ([2c73def](https://github.com/GetEvents/GetEvent_front/commit/2c73def52117946f4130bb1c328b8f5267a5fb0b))
+
 ## [0.16.0](https://github.com/GetEvents/GetEvent_front/compare/v0.15.0...v0.16.0) (2026-09-07)
 
 
