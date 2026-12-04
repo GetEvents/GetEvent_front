@@ -542,7 +542,7 @@ $border-color: #e2e8f0;
       width: fit-content !important;
       max-width: calc(100vw - 1.25rem) !important;
       gap: 0.25rem !important;
-      padding: 0.4rem 0.65rem !important;
+      padding: 0.4rem 0.45rem !important;
       border: 1px solid rgba(255, 255, 255, 0.15) !important;
       border-radius: 9999px !important;
       background: rgba(15, 23, 42, 0.88) !important;
@@ -556,7 +556,10 @@ $border-color: #e2e8f0;
         flex-direction: row !important;
         align-items: center !important;
         justify-content: center !important;
-        gap: 0.25rem !important;
+        gap: 0.125rem !important;
+        // Peut rétrécir : jusqu'à 6 boutons (organisateur) doivent tenir dans
+        // la barre, elle-même limitée à la largeur de l'écran.
+        min-width: 0 !important;
 
         .mobileNavItem {
           display: flex !important;
@@ -564,9 +567,11 @@ $border-color: #e2e8f0;
           align-items: center !important;
           justify-content: center !important;
           gap: 3px !important;
-          padding: 4px 6px !important;
+          padding: 4px 3px !important;
           width: auto !important;
-          min-width: 52px !important;
+          // Bouton compressible (sinon 6 boutons débordent de la barre).
+          flex: 0 1 auto !important;
+          min-width: 0 !important;
           border-radius: 9999px !important;
           color: rgba(255, 255, 255, 0.85) !important;
           text-decoration: none !important;
@@ -581,6 +586,7 @@ $border-color: #e2e8f0;
             align-items: center !important;
             justify-content: center !important;
             width: 48px !important;
+            max-width: 100% !important;
             height: 30px !important;
             border-radius: 9999px !important;
             transition: all 0.2s ease !important;
@@ -595,14 +601,14 @@ $border-color: #e2e8f0;
 
           .mobileNavLabel {
             display: block !important;
-            font-size: 0.68rem !important;
+            font-size: 0.64rem !important;
             font-weight: 600 !important;
             color: rgba(255, 255, 255, 0.9) !important;
             line-height: 1.15 !important;
             text-align: center !important;
-            letter-spacing: 0.1px !important;
+            letter-spacing: 0 !important;
             white-space: nowrap !important;
-            max-width: 58px !important;
+            max-width: min(58px, 100%) !important;
             overflow: hidden !important;
             text-overflow: ellipsis !important;
           }
@@ -652,7 +658,7 @@ $border-color: #e2e8f0;
 
           .mobileNavItem {
             width: auto !important;
-            min-width: 46px !important;
+            min-width: 0 !important;
             padding: 3px 4px !important;
 
             .mobileNavIcon {
@@ -668,7 +674,7 @@ $border-color: #e2e8f0;
 
             .mobileNavLabel {
               font-size: 0.62rem !important;
-              max-width: 48px !important;
+              max-width: min(48px, 100%) !important;
             }
           }
         }

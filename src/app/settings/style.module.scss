@@ -8,18 +8,11 @@
   min-height: 100vh;
   background: var(--ge-paper);
   color: var(--ge-ink);
-
-  // Espace bas en padding (et non en marge) : le fond clair de la page
-  // reste visible jusqu'en bas, le fond du document étant sombre ici.
-  @media (max-width: 768px) {
-    padding-bottom: 5rem;
-  }
 }
 
 .container {
   width: 100%;
-  // En bas : place pour la barre de navigation mobile (fixe).
-  padding: 1.25rem 1rem 8rem;
+  padding: 1.25rem 1rem 6rem;
 
   @media (min-width: 768px) {
     padding: 2rem 1.5rem 4rem;

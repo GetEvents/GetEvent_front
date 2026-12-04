@@ -38,11 +38,11 @@ export const metadata = {
   appleWebApp: {
     capable: true,
     title: "GetEvent",
-    // Application installée (écran d'accueil) : barre d'état noire opaque,
-    // texte blanc, contenu affiché dessous. Avec « default », iOS posait un
-    // voile clair flou sur le haut des pages sombres. Réglage lu par iOS à
-    // l'installation : réinstaller l'application pour le voir.
-    statusBarStyle: "black",
+    // « default » (pas « black-translucent ») : iOS réserve la bande de la
+    // barre d'état et la remplit avec la couleur de la bande .status-strip
+    // ci-dessous. Réglage lu par iOS à l'installation : réinstaller
+    // l'application pour le voir.
+    statusBarStyle: "default",
   },
   icons: {
     icon: [
@@ -88,6 +88,10 @@ export default async function RootLayout({
         style={{ backgroundColor: "#ecedef" }}
         className={`${geistSans.variable} ${geistMono.variable} ${display.variable} antialiased`}
       >
+        {/* iOS 26 : sans élément fixe et coloré tout en haut, Safari floute
+            le haut de la page sous l'heure. Cette bande lui donne la couleur
+            à afficher, sans rien peindre (voir globals.css). */}
+        <div className="status-strip" aria-hidden="true" />
         <AuthProvider initialUser={currentUser}>
           <NotificationProvider>
             <Providers>
