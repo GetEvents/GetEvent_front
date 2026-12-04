@@ -83,7 +83,7 @@ export const eventMutations = {
           | {
               eventId: number;
               quantity?: number;
-              order?: Pick<TicketOrder, "items" | "attendees">;
+              order?: Pick<TicketOrder, "items" | "attendees" | "acceptTerms">;
             },
       ) => {
         if (typeof param === "number") return joinEvent(param, 1);

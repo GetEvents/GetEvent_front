@@ -108,6 +108,13 @@ export async function register(
     };
   }
 
+  if (getFormString(formData, "acceptTerms") !== "true") {
+    return {
+      error: true,
+      message: "Vous devez accepter les conditions générales.",
+    };
+  }
+
   if (user.role === "ORGANISATEUR" && (!user.numero || !user.pays)) {
     return {
       error: true,
@@ -133,6 +140,7 @@ export async function register(
   sendData.append("role", user.role);
   sendData.append("photo", photo);
   sendData.append("date_naissance", user.date_naissance);
+  sendData.append("acceptTerms", "true");
 
   try {
     const response = await auth.register(sendData);

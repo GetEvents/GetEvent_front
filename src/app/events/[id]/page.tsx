@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shareMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -93,11 +94,13 @@ export async function generateMetadata({
 
   if (!event) {
     return {
-      title: "Événement introuvable - GetEvent",
+      title: "Événement introuvable",
+      robots: { index: false, follow: false },
     };
   }
 
-  const title = `${event.title} - GetEvent`;
+  const title = event.title;
+  const shareTitle = `${event.title} | GetEvent`;
   const description =
     event.description?.slice(0, 160) ||
     "Découvrez et participez à cet événement sur GetEvent.";
@@ -105,18 +108,15 @@ export async function generateMetadata({
   return {
     title,
     description,
-    openGraph: {
-      title,
+    alternates: { canonical: `/events/${id}` },
+    ...shareMetadata({
+      title: shareTitle,
       description,
-      images: event.image ? [{ url: event.image }] : [],
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: event.image ? [event.image] : [],
-    },
+      path: `/events/${id}`,
+      image: event.image
+        ? { url: event.image, alt: `Affiche de l'événement ${event.title}` }
+        : undefined,
+    }),
   };
 }
 

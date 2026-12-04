@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser, getEventDetails } from "@/lib/server-data";
 import CreateEvent from "@/components/form/CreateEvent";
 import TicketTypesManager from "@/components/form/TicketTypesManager";
 import { canSellTickets } from "@/lib/payment-countries";
 import styles from "./style.module.scss";
+
+export const metadata: Metadata = {
+  title: "Modifier l'événement",
+  robots: { index: false, follow: false },
+};
 
 interface EditEventPageProps {
   params: Promise<{ id: string }>;

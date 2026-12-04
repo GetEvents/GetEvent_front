@@ -1,3 +1,4 @@
+import { shareMetadata } from "@/lib/seo";
 import { Archivo, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "react-phone-number-input/style.css";
@@ -30,10 +31,25 @@ const display = Archivo({
   display: "swap",
 });
 
+// URL publique du site : sert de base aux URL canoniques et Open Graph.
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://getevents.fr";
+
 export const metadata = {
-  title: "GetEvent - Plateforme de gestion d'événements",
+  metadataBase: new URL(SITE_URL),
+  // Chaque page donne son propre titre, complété par « | GetEvent ».
+  title: {
+    default: "GetEvent - Plateforme de gestion d'événements",
+    template: "%s | GetEvent",
+  },
   description:
     "Billetterie en ligne au Bénin : réservez vos places, payez par Mobile Money et recevez votre billet QR code.",
+  // Aperçu par défaut lors d'un partage (WhatsApp, Facebook, LinkedIn…).
+  ...shareMetadata({
+    title: "GetEvent - Plateforme de gestion d'événements",
+    description:
+      "Billetterie en ligne au Bénin : réservez vos places, payez par Mobile Money et recevez votre billet QR code.",
+    path: "/",
+  }),
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

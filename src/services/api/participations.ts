@@ -20,6 +20,7 @@ export const participations = {
     token,
     items,
     attendees,
+    acceptTerms,
   }: EventTokenParam) => {
     const body = {
       eventId: eventId,
@@ -27,6 +28,7 @@ export const participations = {
       // Types de billets choisis et noms des participants (facultatifs).
       ...(items?.length ? { items } : {}),
       ...(attendees?.length ? { attendees } : {}),
+      acceptTerms: acceptTerms === true,
     };
 
     return apiRequest("POST", "/participations/", {

@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
+import { shareMetadata } from "@/lib/seo";
 import { LegalPage, legalStyles as styles } from "../LegalPage";
 
 export const metadata: Metadata = {
-  title: "Politique de confidentialité | GetEvent",
+  title: "Politique de confidentialité",
+  alternates: { canonical: "/legal/privacy-policy" },
   description: "Comment GetEvent collecte, utilise et protège vos données.",
+  ...shareMetadata({
+    title: "Politique de confidentialité | GetEvent",
+    description: "Comment GetEvent collecte, utilise et protège vos données.",
+    path: "/legal/privacy-policy",
+  }),
 };
 
 export default function PrivacyPolicyPage() {

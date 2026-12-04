@@ -96,6 +96,8 @@ const Register = ({ id }) => {
   const [photoPreview, setPhotoPreview] = useState(null);
   const [step, setStep] = useState(1);
   const [dateError, setDateError] = useState("");
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [termsError, setTermsError] = useState("");
   const { notify } = useNotification();
   const countryOptions = useMemo(() => {
     const regionNames = new Intl.DisplayNames(["fr"], { type: "region" });
@@ -128,6 +130,13 @@ const Register = ({ id }) => {
 
   const handleSubmit = (event) => {
     event.preventDefault();
+
+    if (!id && !acceptTerms) {
+      setTermsError(
+        "Vous devez accepter les conditions générales pour créer un compte.",
+      );
+      return;
+    }
 
     if (organizerContactMissing) {
       notify(
@@ -185,6 +194,8 @@ const Register = ({ id }) => {
         formData.set(name, value);
       }
     });
+
+    if (!id) formData.set("acceptTerms", "true");
 
     mutation.mutate(formData, {
       onSuccess: (result) => {
@@ -367,6 +378,17 @@ const Register = ({ id }) => {
                   </svg>
                   Continuer avec Google
                 </button>
+                <p className={style.googleTerms}>
+                  En continuant avec Google, vous acceptez les{" "}
+                  <Link href="/legal/terms-of-use" target="_blank">
+                    conditions générales
+                  </Link>{" "}
+                  et la{" "}
+                  <Link href="/legal/privacy-policy" target="_blank">
+                    politique de confidentialité
+                  </Link>
+                  .
+                </p>
                 <div className={style.separator}>
                   <div className={style.separatorLine}></div>
                   <span className={style.separatorText}>OU</span>
@@ -593,6 +615,39 @@ const Register = ({ id }) => {
                           sélectionné ({expectedCallingCode}).
                         </p>
                       </div>
+                    )}
+                    <div className={style.termsField}>
+                      <input
+                        id="acceptTerms"
+                        name="acceptTerms"
+                        type="checkbox"
+                        checked={acceptTerms}
+                        onChange={(e) => {
+                          setAcceptTerms(e.target.checked);
+                          if (e.target.checked) setTermsError("");
+                        }}
+                        aria-invalid={Boolean(termsError)}
+                        aria-describedby={
+                          termsError ? "acceptTerms-error" : undefined
+                        }
+                        required
+                      />
+                      <label htmlFor="acceptTerms">
+                        J&apos;ai lu et j&apos;accepte les{" "}
+                        <Link href="/legal/terms-of-use" target="_blank">
+                          conditions générales
+                        </Link>{" "}
+                        et la{" "}
+                        <Link href="/legal/privacy-policy" target="_blank">
+                          politique de confidentialité
+                        </Link>
+                        .
+                      </label>
+                    </div>
+                    {termsError && (
+                      <p id="acceptTerms-error" className={style.fieldError}>
+                        {termsError}
+                      </p>
                     )}
                     <div className={style.stepActions}>
                       <button
