@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ecedef",
-  "theme_color": "#ecedef",
+  "theme_color": "#0b0d12",
   "icons": [
     {
       "src": "/flashicon.png",
