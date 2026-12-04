@@ -43,3 +43,23 @@ body {
     font-size: 16px !important;
   }
 }
+
+/* Haut de l'écran sur iPhone (iOS 26 et plus).
+   Safari floute le haut de la page sous l'heure, sauf s'il trouve tout en
+   haut un élément fixe, pleine largeur, d'au moins 11 px, avec une couleur
+   de fond : il remplit alors la barre d'état de cette couleur, sans flou.
+   Cette bande déclare la couleur mais ne peint rien (background-clip: text)
+   et laisse passer les touches. Sa couleur suit le haut de la page :
+   DarkBrowserChrome change --status-strip sur les pages sombres. */
+.status-strip {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2147483647;
+  height: 11px;
+  pointer-events: none;
+  background-color: var(--status-strip, #ecedef);
+  -webkit-background-clip: text;
+  background-clip: text;
+}

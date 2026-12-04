@@ -100,7 +100,6 @@ const Sidebar = ({ visible }) => {
         href: "/messages",
         title: "Messages",
         shortTitle: "Messages",
-        desktopOnly: true,
         icon: <MessageCircle size={22} aria-hidden="true" />,
       },
       {

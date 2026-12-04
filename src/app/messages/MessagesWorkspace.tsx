@@ -27,6 +27,7 @@ import {
   onConnectionStatusChange,
   onMessageReceived,
 } from "@/socket";
+import { useVisualViewportHeight } from "@/hooks/useVisualViewportHeight";
 import MessageClient from "./MessageClient";
 import styles from "./style.module.scss";
 
@@ -130,6 +131,9 @@ export default function MessagesWorkspace({
     // eslint-disable-next-line no-unused-vars
     notify: (msg: string, type?: string) => void;
   };
+  // Hauteur visible (clavier compris) : le fil ne laisse pas de vide entre
+  // le champ de saisie et le clavier sur iPhone.
+  useVisualViewportHeight();
   const [conversations, setConversations] =
     useState<ConversationItem[]>(initialConversations);
   const [searchQuery, setSearchQuery] = useState("");

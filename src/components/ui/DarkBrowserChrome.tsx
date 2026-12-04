@@ -26,6 +26,7 @@ function apply() {
       };
     }
     if (meta) meta.content = current.color;
+    root.style.setProperty("--status-strip", current.color);
     root.style.backgroundColor = current.color;
     body.style.backgroundColor = current.color;
     return;
@@ -33,6 +34,7 @@ function apply() {
 
   if (original) {
     if (meta && original.theme !== undefined) meta.content = original.theme;
+    root.style.removeProperty("--status-strip");
     root.style.backgroundColor = original.rootBg;
     body.style.backgroundColor = original.bodyBg;
     original = null;
