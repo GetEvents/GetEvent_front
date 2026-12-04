@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import TicketPurchaseModal from "./index";
 
 const baseEvent = {
@@ -11,6 +12,8 @@ const baseEvent = {
   paymentRequired: true,
   paymentPrice: 500,
   currency: "XOF",
+  // Types de billets fournis (aucun) : pas de chargement réseau en story.
+  ticketTypes: [],
 };
 
 const meta = {
@@ -18,6 +21,14 @@ const meta = {
   component: TicketPurchaseModal,
   tags: ["autodocs"],
   parameters: { layout: "fullscreen" },
+  // La fenêtre charge les types de billets avec React Query.
+  decorators: [
+    (Story) => (
+      <QueryClientProvider client={new QueryClient()}>
+        <Story />
+      </QueryClientProvider>
+    ),
+  ],
   args: {
     isOpen: true,
     isLoading: false,

@@ -20,3 +20,26 @@ body {
   font-family: Arial, Helvetica, sans-serif;
   min-height: 100vh;
 }
+
+/* Écrans tactiles : 16 px minimum dans les champs. En dessous, Safari
+   (iPhone, iPad) zoome sur la page au toucher d'un champ et reste zoomé
+   ensuite. Aucun champ du site ne dépasse 16 px : cette règle n'en
+   rétrécit aucun. Le bureau (souris) garde les tailles du design. */
+@media (pointer: coarse) {
+  input:not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="file"],
+    [type="color"],
+    [type="hidden"],
+    [type="submit"],
+    [type="button"],
+    [type="reset"],
+    [type="image"]
+  ),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
