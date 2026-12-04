@@ -16,7 +16,6 @@ import {
   Flame,
   GraduationCap,
   MapPin,
-  MessageCircle,
   Music,
   Plus,
   Search,
@@ -878,16 +877,6 @@ function EventsContent() {
                       <span className={style.createEventLabel}>Créer</span>
                     </Link>
                   )}
-                {isAuthenticated && (
-                  <Link
-                    href="/messages"
-                    className={style.roundButton}
-                    aria-label="Mes messages"
-                    title="Mes messages"
-                  >
-                    <MessageCircle size={16} aria-hidden="true" />
-                  </Link>
-                )}
                 {isAuthenticated && (
                   <button
                     type="button"

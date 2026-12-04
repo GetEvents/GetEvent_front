@@ -28,7 +28,9 @@ $line-strong: rgba(255, 255, 255, 0.15);
 
 .workspacePage {
   width: 100%;
-  min-height: 100dvh;
+  // Mobile : hauteur réellement visible (--visual-vh, clavier compris,
+  // posée par useVisualViewportHeight), sinon 100dvh.
+  min-height: var(--visual-vh, 100dvh);
   background: $bg;
   color: $text-main;
   display: flex;
@@ -48,7 +50,7 @@ $line-strong: rgba(255, 255, 255, 0.15);
   grid-template-columns: minmax(0, 1fr);
   width: 100%;
   max-width: 1280px;
-  height: 100dvh;
+  height: var(--visual-vh, 100dvh);
   margin: 0 auto;
   overflow: hidden;
   background: $surface;
@@ -965,6 +967,12 @@ $line-strong: rgba(255, 255, 255, 0.15);
   padding: 0.75rem 0.9rem calc(0.75rem + env(safe-area-inset-bottom));
   border-top: 1px solid $line;
   background: #0e131d;
+
+  // Clavier ouvert : il recouvre déjà la zone de la barre d'accueil, la marge
+  // de sécurité du bas creuserait un vide au-dessus du clavier.
+  :global(html[data-keyboard-open]) & {
+    padding-bottom: 0.75rem;
+  }
 }
 
 .errorMessage {
@@ -1067,5 +1075,75 @@ $line-strong: rgba(255, 255, 255, 0.15);
 @media (prefers-reduced-motion: reduce) {
   .typingDot {
     animation: none;
+  }
+}
+
+// ---- Écran d'attente (loading.tsx) -------------------------------------------
+
+.skeleton {
+  display: block;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.11) 50%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.skeletonBadge {
+  width: 5.5rem;
+  height: 1.5rem;
+}
+
+.skeletonSearch {
+  height: 2.6rem;
+  margin-top: 0.85rem;
+}
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.75rem;
+}
+
+.skeletonAvatar {
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.9rem;
+}
+
+.skeletonLines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.skeletonLine {
+  width: 70%;
+  height: 0.8rem;
+}
+
+.skeletonLineShort {
+  width: 45%;
+  height: 0.7rem;
+}
+
+@keyframes skeletonShimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
   }
 }

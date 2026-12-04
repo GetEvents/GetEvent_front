@@ -192,18 +192,13 @@ export default function NotificationModal({
         aria-modal="true"
         aria-labelledby="notifications-title"
       >
-        {/* ---- En-tête sombre ---- */}
+        {/* ---- En-tête ---- */}
         <header className={styles.header}>
+          <div className={styles.handle} aria-hidden="true" />
           <div className={styles.headerTop}>
-            <div>
-              <p className={styles.kicker}>
-                <Bell size={13} aria-hidden="true" />
-                Centre de notifications
-              </p>
-              <h2 id="notifications-title" className={styles.title}>
-                Notifications
-              </h2>
-            </div>
+            <h2 id="notifications-title" className={styles.title}>
+              Notifications
+            </h2>
             <button
               type="button"
               className={styles.closeBtn}
