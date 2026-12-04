@@ -38,7 +38,11 @@ export const metadata = {
   appleWebApp: {
     capable: true,
     title: "GetEvent",
-    statusBarStyle: "default",
+    // Application installée (écran d'accueil) : barre d'état noire opaque,
+    // texte blanc, contenu affiché dessous. Avec « default », iOS posait un
+    // voile clair flou sur le haut des pages sombres. Réglage lu par iOS à
+    // l'installation : réinstaller l'application pour le voir.
+    statusBarStyle: "black",
   },
   icons: {
     icon: [
