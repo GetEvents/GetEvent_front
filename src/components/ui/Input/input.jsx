@@ -23,6 +23,8 @@ export default function Input({
     }
   };
 
+  // Le libellé pointe vers le champ (id donné, sinon le nom du champ).
+  const inputId = id ?? name;
   const isPasswordField = type === "password";
   const inputType = isPasswordField && showPassword ? "text" : type;
 
@@ -30,7 +32,7 @@ export default function Input({
     <>
       <div className={style.parent}>
         {label && (
-          <label htmlFor={name} className="form-label" id={name}>
+          <label htmlFor={inputId} className="form-label">
             {label}
           </label>
         )}
@@ -39,7 +41,7 @@ export default function Input({
           <select
             {...inputProps}
             name={name}
-            id={id}
+            id={inputId}
             className="form-control"
             onChange={handleInputChange}
             required={required}
@@ -58,7 +60,7 @@ export default function Input({
             {...inputProps}
             className="form-control"
             name={name}
-            id={id}
+            id={inputId}
             placeholder={inputProps.placeholder ?? label}
             required={required}
             onChange={handleInputChange}
@@ -71,7 +73,7 @@ export default function Input({
               type={inputType}
               className="form-control"
               name={name}
-              id={id}
+              id={inputId}
               disabled={disabled}
               placeholder={inputProps.placeholder ?? label}
               required={required}

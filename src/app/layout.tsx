@@ -98,6 +98,17 @@ export default async function RootLayout({
       lang="fr"
       style={{ backgroundColor: "#ecedef", colorScheme: "light" }}
     >
+      <head>
+        {/* Mesure d'audience Umami : sans cookie ni donnée personnelle.
+            data-domains : seules les visites sur getevents.fr sont comptées
+            (pas le développement local ni les aperçus Netlify). */}
+        <script
+          defer
+          src="https://cloud.umami.is/script.js"
+          data-website-id="c4a15d4f-8766-44df-9462-c376507e331c"
+          data-domains="getevents.fr"
+        />
+      </head>
       <body
         style={{ backgroundColor: "#ecedef" }}
         className={`${geistSans.variable} ${geistMono.variable} ${display.variable} antialiased`}

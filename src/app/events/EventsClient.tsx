@@ -975,10 +975,13 @@ function EventsContent() {
         </div>
 
         {/* ---- À la une ------------------------------------------------ */}
-        {featuredEvents.length > 0 && (
+        {/* Pendant le chargement, des cartes vides réservent la place de la
+            sélection : la liste en dessous ne saute pas quand elle arrive. */}
+        {(featuredEvents.length > 0 || loading) && (
           <section
             className={`${style.container} ${style.featured}`}
             aria-labelledby="featured-title"
+            aria-busy={loading && featuredEvents.length === 0}
           >
             <div className={style.sectionHead}>
               <div className={style.featuredTitleRow}>
@@ -1012,6 +1015,14 @@ function EventsContent() {
             </div>
 
             <div ref={featuredRailRef} className={style.featuredRail}>
+              {featuredEvents.length === 0 &&
+                [0, 1, 2].map((key) => (
+                  <div
+                    key={key}
+                    className={`${style.featuredCard} ${style.featuredSkeleton}`}
+                    aria-hidden="true"
+                  />
+                ))}
               {featuredEvents.map((event, index) => {
                 const dateBlock = getDateBlock(event);
                 const urgency = getEventUrgency(event, currentTime);

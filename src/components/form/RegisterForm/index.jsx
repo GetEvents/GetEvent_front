@@ -1,5 +1,7 @@
 "use client";
 import Input from "@/components/ui/Input/input";
+import PasswordChecklist from "@/components/ui/PasswordChecklist";
+import { getPasswordError } from "@/lib/password";
 import Button from "@/components/ui/button/button";
 import { useMemo, useState, React } from "react";
 import countryList from "react-select-country-list";
@@ -269,8 +271,10 @@ const Register = ({ id }) => {
       return;
     }
 
-    if (defaultForm.password.length < 8) {
-      notify("Le mot de passe doit contenir au moins 8 caractères.", "error");
+    const passwordError = getPasswordError(defaultForm.password);
+    if (passwordError) {
+      notify(passwordError, "error");
+      document.getElementById("password")?.focus();
       return;
     }
 
@@ -515,6 +519,7 @@ const Register = ({ id }) => {
                           handleChange={handleChange}
                           autoComplete="new-password"
                           minLength={8}
+                          aria-describedby="register-password-rules"
                           required
                         />
                       </div>
@@ -531,6 +536,11 @@ const Register = ({ id }) => {
                         />
                       </div>
                     </div>
+                    <PasswordChecklist
+                      id="register-password-rules"
+                      password={defaultForm.password}
+                      confirmation={defaultForm.passwordConfime}
+                    />
                     <button
                       type="button"
                       onClick={nextStep}

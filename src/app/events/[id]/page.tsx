@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { shareMetadata } from "@/lib/seo";
+import { cloudinaryThumb } from "@/lib/cloudinary";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -272,7 +273,8 @@ export default async function EventDetailPage({
             src={event.image || "/events-hero-fallback.jpg"}
             alt=""
             fill
-            sizes="100vw"
+            // Fond flouté et presque transparent : une petite image suffit.
+            sizes="128px"
             className={styles.heroAmbientImg}
           />
           <div className={styles.heroAmbientOverlay} />
@@ -487,7 +489,7 @@ export default async function EventDetailPage({
                 style={
                   organizer?.photo
                     ? {
-                        backgroundImage: `url("${safeImage(organizer.photo)}")`,
+                        backgroundImage: `url("${safeImage(cloudinaryThumb(organizer.photo, 160))}")`,
                         backgroundPosition: "center",
                         backgroundSize: "cover",
                       }
@@ -588,7 +590,7 @@ export default async function EventDetailPage({
                                 style={
                                   ticket.user?.photo
                                     ? {
-                                        backgroundImage: `url("${safeImage(ticket.user.photo)}")`,
+                                        backgroundImage: `url("${safeImage(cloudinaryThumb(ticket.user.photo, 112))}")`,
                                         backgroundPosition: "center",
                                         backgroundSize: "cover",
                                       }

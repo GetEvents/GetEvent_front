@@ -1,5 +1,6 @@
 "use server";
 // import { fetchRestFull } from "../../services/fetchRestFull";
+import { getPasswordError } from "@/lib/password";
 import { auth } from "../../services/api";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -106,6 +107,11 @@ export async function register(
       error: true,
       message: "Veuillez remplir tous les champs.",
     };
+  }
+
+  const passwordError = getPasswordError(user.password);
+  if (passwordError) {
+    return { error: true, message: passwordError };
   }
 
   if (getFormString(formData, "acceptTerms") !== "true") {
@@ -285,11 +291,9 @@ export async function resetPassword(
     };
   }
 
-  if (password.length < 8) {
-    return {
-      error: true,
-      message: "Le mot de passe doit contenir au moins 8 caractères.",
-    };
+  const passwordError = getPasswordError(password);
+  if (passwordError) {
+    return { error: true, message: passwordError };
   }
 
   if (password !== passwordConfirmation) {
@@ -320,11 +324,9 @@ export async function resetPassword(
 export async function changeCurrentPassword(
   password: string,
 ): Promise<ActionResponse> {
-  if (password.length < 8) {
-    return {
-      error: true,
-      message: "Le mot de passe doit contenir au moins 8 caractères.",
-    };
+  const passwordError = getPasswordError(password);
+  if (passwordError) {
+    return { error: true, message: passwordError };
   }
 
   const cookieStore = await cookies();

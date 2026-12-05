@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 
 /** Adresse publique du site, sans barre finale. */
+// `process` n'existe pas dans les tests exécutés dans le navigateur ; Next.js
+// remplace de toute façon la variable par sa valeur au moment du build.
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://getevents.fr"
+  (typeof process !== "undefined" && process.env.NEXT_PUBLIC_SITE_URL) ||
+  "https://getevents.fr"
 ).replace(/\/+$/, "");
 
 /** Image d'aperçu par défaut (1200×630) affichée lors d'un partage du lien. */
