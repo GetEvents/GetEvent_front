@@ -13,7 +13,7 @@ export const DEFAULT_SHARE_IMAGE = {
   url: "/og-image.png",
   width: 1200,
   height: 630,
-  alt: "GetEvent, billetterie en ligne au Bénin : réservation, paiement Mobile Money et billet QR code",
+  alt: "GetEvent : créez votre événement et vendez vos billets en ligne, avec paiement Mobile Money et billets QR code",
 };
 
 type ShareImage = {
