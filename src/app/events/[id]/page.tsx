@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { shareMetadata } from "@/lib/seo";
+import { cloudinaryThumb } from "@/lib/cloudinary";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -93,11 +95,13 @@ export async function generateMetadata({
 
   if (!event) {
     return {
-      title: "Événement introuvable - GetEvent",
+      title: "Événement introuvable",
+      robots: { index: false, follow: false },
     };
   }
 
-  const title = `${event.title} - GetEvent`;
+  const title = event.title;
+  const shareTitle = `${event.title} | GetEvent`;
   const description =
     event.description?.slice(0, 160) ||
     "Découvrez et participez à cet événement sur GetEvent.";
@@ -105,18 +109,15 @@ export async function generateMetadata({
   return {
     title,
     description,
-    openGraph: {
-      title,
+    alternates: { canonical: `/events/${id}` },
+    ...shareMetadata({
+      title: shareTitle,
       description,
-      images: event.image ? [{ url: event.image }] : [],
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: event.image ? [event.image] : [],
-    },
+      path: `/events/${id}`,
+      image: event.image
+        ? { url: event.image, alt: `Affiche de l'événement ${event.title}` }
+        : undefined,
+    }),
   };
 }
 
@@ -272,7 +273,8 @@ export default async function EventDetailPage({
             src={event.image || "/events-hero-fallback.jpg"}
             alt=""
             fill
-            sizes="100vw"
+            // Fond flouté et presque transparent : une petite image suffit.
+            sizes="128px"
             className={styles.heroAmbientImg}
           />
           <div className={styles.heroAmbientOverlay} />
@@ -487,7 +489,7 @@ export default async function EventDetailPage({
                 style={
                   organizer?.photo
                     ? {
-                        backgroundImage: `url("${safeImage(organizer.photo)}")`,
+                        backgroundImage: `url("${safeImage(cloudinaryThumb(organizer.photo, 160))}")`,
                         backgroundPosition: "center",
                         backgroundSize: "cover",
                       }
@@ -588,7 +590,7 @@ export default async function EventDetailPage({
                                 style={
                                   ticket.user?.photo
                                     ? {
-                                        backgroundImage: `url("${safeImage(ticket.user.photo)}")`,
+                                        backgroundImage: `url("${safeImage(cloudinaryThumb(ticket.user.photo, 112))}")`,
                                         backgroundPosition: "center",
                                         backgroundSize: "cover",
                                       }

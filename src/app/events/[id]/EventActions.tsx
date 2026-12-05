@@ -87,6 +87,9 @@ export default function EventActions({
     },
   );
   const [attendeeNames, setAttendeeNames] = useState<string[]>([]);
+  // Conditions générales acceptées (réservation directe ; vérifié aussi
+  // par le serveur).
+  const [acceptTerms, setAcceptTerms] = useState(false);
 
   const joinMutation = useJoinEvent();
   const leaveMutation = useLeaveEvent();
@@ -113,7 +116,11 @@ export default function EventActions({
       {
         eventId,
         quantity,
-        order: { items: order.items, attendees: order.attendees },
+        order: {
+          items: order.items,
+          attendees: order.attendees,
+          acceptTerms: order.acceptTerms,
+        },
       },
       {
         onSuccess: (result) => {
@@ -398,6 +405,16 @@ export default function EventActions({
       );
       return;
     }
+    if (!acceptTerms) {
+      notify(
+        "Cochez la case d'acceptation des conditions générales pour continuer.",
+        "info",
+      );
+      const checkbox = document.getElementById("direct-accept-terms");
+      checkbox?.scrollIntoView({ behavior: "smooth", block: "center" });
+      checkbox?.focus({ preventScroll: true });
+      return;
+    }
     handleJoin(selectedQuantity, {
       items: hasTypes
         ? typeLines.map((l) => ({
@@ -409,6 +426,7 @@ export default function EventActions({
         ? names.map((n) => ({ name: n.trim() }))
         : undefined,
       total: totalPrice,
+      acceptTerms: true,
     });
   };
 
@@ -578,6 +596,25 @@ export default function EventActions({
             <span>Total</span>
             <strong>{formatPrice(totalPrice, currency)}</strong>
           </div>
+        </div>
+      )}
+
+      {!isExpired && !isFull && (
+        <div className={styles.termsField}>
+          <input
+            id="direct-accept-terms"
+            type="checkbox"
+            checked={acceptTerms}
+            onChange={(e) => setAcceptTerms(e.target.checked)}
+            disabled={isPending}
+          />
+          <label htmlFor="direct-accept-terms">
+            J&apos;accepte les{" "}
+            <Link href="/legal/terms-of-use" target="_blank">
+              conditions générales
+            </Link>
+            , notamment les règles d&apos;annulation et de remboursement.
+          </label>
         </div>
       )}
 

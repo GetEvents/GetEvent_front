@@ -16,6 +16,7 @@ import {
   CreditCard,
   ShieldCheck,
 } from "lucide-react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import styles from "./style.module.scss";
 import { getEventLocationLabel } from "@/lib/event-location";
@@ -44,6 +45,8 @@ export default function TicketPurchaseModal({
   const [typeQuantities, setTypeQuantities] = useState({});
   // Noms des participants (billets nominatifs), un par billet.
   const [attendeeNames, setAttendeeNames] = useState([]);
+  // Acceptation des conditions générales (vérifiée aussi par le serveur).
+  const [acceptTerms, setAcceptTerms] = useState(false);
 
   // Types de billets : fournis par la fiche, sinon chargés à l'ouverture
   // (cartes de la liste des événements).
@@ -143,7 +146,10 @@ export default function TicketPurchaseModal({
   };
 
   const canConfirm =
-    canBuy && selectedQuantity > 0 && (!needsNames || namesComplete);
+    canBuy &&
+    selectedQuantity > 0 &&
+    (!needsNames || namesComplete) &&
+    acceptTerms;
 
   const confirm = () =>
     onConfirm(selectedQuantity, {
@@ -157,6 +163,7 @@ export default function TicketPurchaseModal({
         ? names.map((name) => ({ name: name.trim() }))
         : undefined,
       total: totalPrice,
+      acceptTerms,
     });
 
   const handleIncrement = () => {
@@ -514,6 +521,24 @@ export default function TicketPurchaseModal({
               ? "Vos billets électroniques seront instantanément ajoutés à votre compte."
               : "Paiement 100% sécurisé via FedaPay (Mobile Money & Carte bancaire)."}
           </span>
+        </div>
+
+        {/* Acceptation des conditions générales */}
+        <div className={styles.termsField}>
+          <input
+            id="purchase-accept-terms"
+            type="checkbox"
+            checked={acceptTerms}
+            onChange={(e) => setAcceptTerms(e.target.checked)}
+            disabled={isLoading}
+          />
+          <label htmlFor="purchase-accept-terms">
+            J&apos;accepte les{" "}
+            <Link href="/legal/terms-of-use" target="_blank">
+              conditions générales
+            </Link>
+            , notamment les règles d&apos;annulation et de remboursement.
+          </label>
         </div>
 
         {/* Boutons d'action */}

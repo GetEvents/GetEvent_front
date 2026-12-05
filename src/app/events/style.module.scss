@@ -1645,3 +1645,10 @@ $line-strong: rgba(255, 255, 255, 0.2);
     display: none;
   }
 }
+
+// Carte « À la une » vide, affichée pendant le chargement.
+.featuredSkeleton {
+  box-shadow: none;
+  animation: pulse 1.6s ease-in-out infinite;
+  pointer-events: none;
+}

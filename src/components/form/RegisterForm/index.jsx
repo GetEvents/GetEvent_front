@@ -1,5 +1,7 @@
 "use client";
 import Input from "@/components/ui/Input/input";
+import PasswordChecklist from "@/components/ui/PasswordChecklist";
+import { getPasswordError } from "@/lib/password";
 import Button from "@/components/ui/button/button";
 import { useMemo, useState, React } from "react";
 import countryList from "react-select-country-list";
@@ -96,6 +98,8 @@ const Register = ({ id }) => {
   const [photoPreview, setPhotoPreview] = useState(null);
   const [step, setStep] = useState(1);
   const [dateError, setDateError] = useState("");
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [termsError, setTermsError] = useState("");
   const { notify } = useNotification();
   const countryOptions = useMemo(() => {
     const regionNames = new Intl.DisplayNames(["fr"], { type: "region" });
@@ -128,6 +132,13 @@ const Register = ({ id }) => {
 
   const handleSubmit = (event) => {
     event.preventDefault();
+
+    if (!id && !acceptTerms) {
+      setTermsError(
+        "Vous devez accepter les conditions générales pour créer un compte.",
+      );
+      return;
+    }
 
     if (organizerContactMissing) {
       notify(
@@ -185,6 +196,8 @@ const Register = ({ id }) => {
         formData.set(name, value);
       }
     });
+
+    if (!id) formData.set("acceptTerms", "true");
 
     mutation.mutate(formData, {
       onSuccess: (result) => {
@@ -258,8 +271,10 @@ const Register = ({ id }) => {
       return;
     }
 
-    if (defaultForm.password.length < 8) {
-      notify("Le mot de passe doit contenir au moins 8 caractères.", "error");
+    const passwordError = getPasswordError(defaultForm.password);
+    if (passwordError) {
+      notify(passwordError, "error");
+      document.getElementById("password")?.focus();
       return;
     }
 
@@ -329,7 +344,7 @@ const Register = ({ id }) => {
                   className={`${style.stepDot} ${step >= 2 ? style.active : ""}`}
                 ></span>
               </div>
-              <h2>{step === 1 ? "Commençons" : "Finalisation"}</h2>
+              <h1>{step === 1 ? "Commençons" : "Finalisation"}</h1>
               <p>
                 Étape {step} sur 2 :{" "}
                 {step === 1
@@ -367,6 +382,17 @@ const Register = ({ id }) => {
                   </svg>
                   Continuer avec Google
                 </button>
+                <p className={style.googleTerms}>
+                  En continuant avec Google, vous acceptez les{" "}
+                  <Link href="/legal/terms-of-use" target="_blank">
+                    conditions générales
+                  </Link>{" "}
+                  et la{" "}
+                  <Link href="/legal/privacy-policy" target="_blank">
+                    politique de confidentialité
+                  </Link>
+                  .
+                </p>
                 <div className={style.separator}>
                   <div className={style.separatorLine}></div>
                   <span className={style.separatorText}>OU</span>
@@ -493,6 +519,7 @@ const Register = ({ id }) => {
                           handleChange={handleChange}
                           autoComplete="new-password"
                           minLength={8}
+                          aria-describedby="register-password-rules"
                           required
                         />
                       </div>
@@ -509,6 +536,11 @@ const Register = ({ id }) => {
                         />
                       </div>
                     </div>
+                    <PasswordChecklist
+                      id="register-password-rules"
+                      password={defaultForm.password}
+                      confirmation={defaultForm.passwordConfime}
+                    />
                     <button
                       type="button"
                       onClick={nextStep}
@@ -593,6 +625,39 @@ const Register = ({ id }) => {
                           sélectionné ({expectedCallingCode}).
                         </p>
                       </div>
+                    )}
+                    <div className={style.termsField}>
+                      <input
+                        id="acceptTerms"
+                        name="acceptTerms"
+                        type="checkbox"
+                        checked={acceptTerms}
+                        onChange={(e) => {
+                          setAcceptTerms(e.target.checked);
+                          if (e.target.checked) setTermsError("");
+                        }}
+                        aria-invalid={Boolean(termsError)}
+                        aria-describedby={
+                          termsError ? "acceptTerms-error" : undefined
+                        }
+                        required
+                      />
+                      <label htmlFor="acceptTerms">
+                        J&apos;ai lu et j&apos;accepte les{" "}
+                        <Link href="/legal/terms-of-use" target="_blank">
+                          conditions générales
+                        </Link>{" "}
+                        et la{" "}
+                        <Link href="/legal/privacy-policy" target="_blank">
+                          politique de confidentialité
+                        </Link>
+                        .
+                      </label>
+                    </div>
+                    {termsError && (
+                      <p id="acceptTerms-error" className={style.fieldError}>
+                        {termsError}
+                      </p>
                     )}
                     <div className={style.stepActions}>
                       <button

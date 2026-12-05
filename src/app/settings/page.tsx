@@ -1,6 +1,8 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import PasswordChecklist from "@/components/ui/PasswordChecklist";
+import { getPasswordError } from "@/lib/password";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -114,6 +116,17 @@ export default function SettingsPage() {
     event.preventDefault();
 
     const newPassword = passwordState.newPassword.trim();
+
+    const passwordError = getPasswordError(newPassword);
+    if (passwordError) {
+      setPasswordState((currentState) => ({
+        ...currentState,
+        error: passwordError,
+        success: "",
+      }));
+      document.getElementById("new-password")?.focus();
+      return;
+    }
 
     if (newPassword !== passwordState.confirmPassword.trim()) {
       setPasswordState((currentState) => ({
@@ -301,6 +314,7 @@ export default function SettingsPage() {
                     minLength={8}
                     required
                     autoComplete="new-password"
+                    aria-describedby="settings-password-rules"
                     value={passwordState.newPassword}
                     onChange={(event) =>
                       setPasswordState((currentState) => ({
@@ -329,6 +343,11 @@ export default function SettingsPage() {
                     }
                   />
                 </div>
+                <PasswordChecklist
+                  id="settings-password-rules"
+                  password={passwordState.newPassword.trim()}
+                  confirmation={passwordState.confirmPassword.trim()}
+                />
                 <button
                   type="submit"
                   className={styles.btn_primary}

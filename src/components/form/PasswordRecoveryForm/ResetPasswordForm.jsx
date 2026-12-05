@@ -1,28 +1,50 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Input from "@/components/ui/Input/input";
+import PasswordChecklist from "@/components/ui/PasswordChecklist";
+import { getPasswordError } from "@/lib/password";
 import { useResetPassword } from "@/hooks/useAuthMutations";
 import styles from "./style.module.scss";
 
 export default function ResetPasswordForm({ token }) {
   const mutation = useResetPassword();
-  const state = mutation.data;
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [clientError, setClientError] = useState("");
+  const state = clientError
+    ? { error: true, message: clientError }
+    : mutation.data;
+
   const handleSubmit = (event) => {
     event.preventDefault();
+    const passwordError = getPasswordError(password);
+    if (passwordError) {
+      setClientError(passwordError);
+      document.getElementById("password")?.focus();
+      return;
+    }
+    if (password !== confirmation) {
+      setClientError("Les mots de passe ne correspondent pas.");
+      document.getElementById("passwordConfirmation")?.focus();
+      return;
+    }
+    setClientError("");
     mutation.mutate(new FormData(event.currentTarget));
   };
 
+  // Redirection vers la connexion après un changement réussi.
+  const result = mutation.data;
   useEffect(() => {
-    if (!state?.error && state?.redirect) {
+    if (!result?.error && result?.redirect) {
       const timeout = window.setTimeout(() => {
-        window.location.href = state.redirect;
+        window.location.href = result.redirect;
       }, 1500);
 
       return () => window.clearTimeout(timeout);
     }
-  }, [state]);
+  }, [result]);
 
   return (
     <div className={styles.container}>
@@ -32,7 +54,7 @@ export default function ResetPasswordForm({ token }) {
 
       <div className={styles.header}>
         <h1>Nouveau mot de passe</h1>
-        <p>Choisissez un mot de passe d’au moins 8 caractères.</p>
+        <p>Choisissez un nouveau mot de passe pour votre compte.</p>
       </div>
 
       <form onSubmit={handleSubmit} className={styles.form}>
@@ -44,6 +66,9 @@ export default function ResetPasswordForm({ token }) {
           type="password"
           autoComplete="new-password"
           minLength={8}
+          value={password}
+          handleChange={(event) => setPassword(event.target.value)}
+          aria-describedby="reset-password-rules"
           required
         />
         <Input
@@ -52,7 +77,14 @@ export default function ResetPasswordForm({ token }) {
           type="password"
           autoComplete="new-password"
           minLength={8}
+          value={confirmation}
+          handleChange={(event) => setConfirmation(event.target.value)}
           required
+        />
+        <PasswordChecklist
+          id="reset-password-rules"
+          password={password}
+          confirmation={confirmation}
         />
 
         {state?.message && (

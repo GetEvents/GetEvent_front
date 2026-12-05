@@ -3,7 +3,7 @@ import Link from "next/link";
 import styles from "./not-found.module.scss";
 
 export const metadata: Metadata = {
-  title: "Page introuvable - GetEvent",
+  title: "Page introuvable",
 };
 
 export default function NotFound() {

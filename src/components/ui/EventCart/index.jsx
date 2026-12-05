@@ -145,7 +145,11 @@ export default function EventCard({
       {
         eventId: event.id,
         quantity,
-        order: { items: order.items, attendees: order.attendees },
+        order: {
+          items: order.items,
+          attendees: order.attendees,
+          acceptTerms: order.acceptTerms,
+        },
       },
       {
         onSuccess: (result) => {
