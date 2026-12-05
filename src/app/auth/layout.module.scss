@@ -150,6 +150,9 @@
 // ---- Côté formulaire ---------------------------------------------------------
 
 .formSide {
+  // Sans min-width: 0, la colonne de la grille prend la largeur de son
+  // contenu et la page déborde sur les petits écrans (360 px).
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;

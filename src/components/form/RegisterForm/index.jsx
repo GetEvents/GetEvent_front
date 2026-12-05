@@ -344,7 +344,7 @@ const Register = ({ id }) => {
                   className={`${style.stepDot} ${step >= 2 ? style.active : ""}`}
                 ></span>
               </div>
-              <h2>{step === 1 ? "Commençons" : "Finalisation"}</h2>
+              <h1>{step === 1 ? "Commençons" : "Finalisation"}</h1>
               <p>
                 Étape {step} sur 2 :{" "}
                 {step === 1
