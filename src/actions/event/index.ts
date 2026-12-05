@@ -220,7 +220,7 @@ export async function deleteEvent(id: number): Promise<EventActionState> {
 export async function joinEvent(
   id: number,
   quantity: number = 1,
-  order: Pick<TicketOrder, "items" | "attendees"> = {},
+  order: Pick<TicketOrder, "items" | "attendees" | "acceptTerms"> = {},
 ): Promise<
   EventActionState & {
     paymentUrl?: string;
@@ -235,6 +235,7 @@ export async function joinEvent(
     token,
     items: order.items,
     attendees: order.attendees,
+    acceptTerms: order.acceptTerms,
   });
 
   if (!response.success) {

@@ -50,6 +50,15 @@
   opacity: 0.25px;
 }
 
+/* Le contenu occupe au moins un écran : pendant le chargement d'une page,
+   le pied de page reste sous la ligne de flottaison au lieu d'apparaître
+   en haut puis de sauter vers le bas (décalage de mise en page, CLS). */
+.container,
+.loginIsTrue {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
 .loginIsTrue {
   display: flex;
   flex-direction: row;

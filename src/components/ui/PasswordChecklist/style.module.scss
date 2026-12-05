@@ -1,0 +1,60 @@
+.checklist {
+  margin: -0.25rem 0 1rem;
+  font-size: 0.85rem;
+  line-height: 1.35;
+
+  ul {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    transition: color 0.2s ease;
+
+    svg {
+      flex-shrink: 0;
+    }
+  }
+}
+
+.title {
+  margin: 0 0 0.35rem;
+  color: #4b5160;
+  font-weight: 600;
+}
+
+// Contraste AA (≥ 4,5:1) sur fond blanc ou papier.
+.unmet {
+  color: #5b6170;
+}
+
+.met {
+  color: #15803d;
+  font-weight: 600;
+
+  svg {
+    border-radius: 50%;
+    background: rgba(21, 128, 61, 0.12);
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checklist li {
+    transition: none;
+  }
+}

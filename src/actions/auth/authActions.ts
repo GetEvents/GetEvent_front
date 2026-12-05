@@ -1,5 +1,6 @@
 "use server";
 // import { fetchRestFull } from "../../services/fetchRestFull";
+import { getPasswordError } from "@/lib/password";
 import { auth } from "../../services/api";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -108,6 +109,18 @@ export async function register(
     };
   }
 
+  const passwordError = getPasswordError(user.password);
+  if (passwordError) {
+    return { error: true, message: passwordError };
+  }
+
+  if (getFormString(formData, "acceptTerms") !== "true") {
+    return {
+      error: true,
+      message: "Vous devez accepter les conditions générales.",
+    };
+  }
+
   if (user.role === "ORGANISATEUR" && (!user.numero || !user.pays)) {
     return {
       error: true,
@@ -133,6 +146,7 @@ export async function register(
   sendData.append("role", user.role);
   sendData.append("photo", photo);
   sendData.append("date_naissance", user.date_naissance);
+  sendData.append("acceptTerms", "true");
 
   try {
     const response = await auth.register(sendData);
@@ -277,11 +291,9 @@ export async function resetPassword(
     };
   }
 
-  if (password.length < 8) {
-    return {
-      error: true,
-      message: "Le mot de passe doit contenir au moins 8 caractères.",
-    };
+  const passwordError = getPasswordError(password);
+  if (passwordError) {
+    return { error: true, message: passwordError };
   }
 
   if (password !== passwordConfirmation) {
@@ -312,11 +324,9 @@ export async function resetPassword(
 export async function changeCurrentPassword(
   password: string,
 ): Promise<ActionResponse> {
-  if (password.length < 8) {
-    return {
-      error: true,
-      message: "Le mot de passe doit contenir au moins 8 caractères.",
-    };
+  const passwordError = getPasswordError(password);
+  if (passwordError) {
+    return { error: true, message: passwordError };
   }
 
   const cookieStore = await cookies();

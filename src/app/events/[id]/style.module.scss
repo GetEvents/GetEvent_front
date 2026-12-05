@@ -1757,3 +1757,29 @@ $danger: #ef4444;
     text-overflow: ellipsis;
   }
 }
+
+// Acceptation des conditions générales (réservation directe)
+.termsField {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+
+  input {
+    flex-shrink: 0;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: 0.1rem;
+    cursor: pointer;
+  }
+
+  label {
+    cursor: pointer;
+  }
+
+  a {
+    text-decoration: underline;
+  }
+}

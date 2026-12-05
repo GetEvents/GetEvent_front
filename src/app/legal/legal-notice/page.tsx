@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
+import { shareMetadata } from "@/lib/seo";
 import { LegalPage, legalStyles as styles } from "../LegalPage";
 
 export const metadata: Metadata = {
-  title: "Mentions légales | GetEvent",
+  title: "Mentions légales",
+  alternates: { canonical: "/legal/legal-notice" },
   description: "Informations légales relatives à la plateforme GetEvent.",
+  ...shareMetadata({
+    title: "Mentions légales | GetEvent",
+    description: "Informations légales relatives à la plateforme GetEvent.",
+    path: "/legal/legal-notice",
+  }),
 };
 
 export default function LegalNoticePage() {

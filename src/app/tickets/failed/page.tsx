@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Loading from "@/components/ui/Loading";
 import ParticipationCallbackClient from "./ParticipationCallbackClient";
+
+export const metadata: Metadata = {
+  title: "Paiement non abouti",
+  robots: { index: false, follow: false },
+};
 
 export default function ParticipationCallbackPage() {
   return (

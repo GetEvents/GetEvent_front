@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
+import { shareMetadata } from "@/lib/seo";
 import { LegalPage, legalStyles as styles } from "../LegalPage";
 
 export const metadata: Metadata = {
-  title: "Conditions générales d’utilisation | GetEvent",
+  title: "Conditions générales d’utilisation",
+  alternates: { canonical: "/legal/terms-of-use" },
   description: "Règles d’utilisation de la plateforme GetEvent.",
+  ...shareMetadata({
+    title: "Conditions générales d’utilisation | GetEvent",
+    description: "Règles d’utilisation de la plateforme GetEvent.",
+    path: "/legal/terms-of-use",
+  }),
 };
 
 export default function TermsOfUsePage() {

@@ -62,6 +62,8 @@ export interface TicketOrder {
   attendees?: Array<{ name: string }>;
   /** Total affiché (le serveur recalcule le montant). */
   total?: number;
+  /** Conditions générales acceptées dans la fenêtre d'achat. */
+  acceptTerms?: boolean;
 }
 
 export interface EventMessage {

@@ -135,6 +135,44 @@
   font-weight: 700;
 }
 
+// Acceptation des conditions générales
+.termsField {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0.5rem 0 1rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+
+  input {
+    flex-shrink: 0;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: 0.1rem;
+    accent-color: var(--ge-blue, #1d4ed8);
+    cursor: pointer;
+  }
+
+  label {
+    cursor: pointer;
+  }
+
+  a {
+    text-decoration: underline;
+  }
+}
+
+.googleTerms {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: center;
+
+  a {
+    text-decoration: underline;
+  }
+}
+
 // Numéro de téléphone (react-phone-number-input)
 .phoneField {
   margin-bottom: 1rem;

@@ -64,6 +64,7 @@
   .formact {
     margin-bottom: 1.75rem;
 
+    h1,
     h2 {
       @include ds.display(clamp(1.9rem, 5vw, 2.8rem));
       margin: 0 0 0.6rem;

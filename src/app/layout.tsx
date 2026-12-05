@@ -1,3 +1,4 @@
+import { SITE_URL, shareMetadata } from "@/lib/seo";
 import { Archivo, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "react-phone-number-input/style.css";
@@ -31,9 +32,22 @@ const display = Archivo({
 });
 
 export const metadata = {
-  title: "GetEvent - Plateforme de gestion d'événements",
+  // Base des URL canoniques et Open Graph.
+  metadataBase: new URL(SITE_URL),
+  // Chaque page donne son propre titre, complété par « | GetEvent ».
+  title: {
+    default: "GetEvent - Plateforme de gestion d'événements",
+    template: "%s | GetEvent",
+  },
   description:
     "Billetterie en ligne au Bénin : réservez vos places, payez par Mobile Money et recevez votre billet QR code.",
+  // Aperçu par défaut lors d'un partage (WhatsApp, Facebook, LinkedIn…).
+  ...shareMetadata({
+    title: "GetEvent - Plateforme de gestion d'événements",
+    description:
+      "Billetterie en ligne au Bénin : réservez vos places, payez par Mobile Money et recevez votre billet QR code.",
+    path: "/",
+  }),
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -84,6 +98,17 @@ export default async function RootLayout({
       lang="fr"
       style={{ backgroundColor: "#ecedef", colorScheme: "light" }}
     >
+      <head>
+        {/* Mesure d'audience Umami : sans cookie ni donnée personnelle.
+            data-domains : seules les visites sur getevents.fr sont comptées
+            (pas le développement local ni les aperçus Netlify). */}
+        <script
+          defer
+          src="https://cloud.umami.is/script.js"
+          data-website-id="c4a15d4f-8766-44df-9462-c376507e331c"
+          data-domains="getevents.fr"
+        />
+      </head>
       <body
         style={{ backgroundColor: "#ecedef" }}
         className={`${geistSans.variable} ${geistMono.variable} ${display.variable} antialiased`}

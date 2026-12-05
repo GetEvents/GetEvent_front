@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
+import { shareMetadata } from "@/lib/seo";
 import { LegalPage, legalStyles as styles } from "../LegalPage";
 
 export const metadata: Metadata = {
-  title: "Politique de confidentialité | GetEvent",
+  title: "Politique de confidentialité",
+  alternates: { canonical: "/legal/privacy-policy" },
   description: "Comment GetEvent collecte, utilise et protège vos données.",
+  ...shareMetadata({
+    title: "Politique de confidentialité | GetEvent",
+    description: "Comment GetEvent collecte, utilise et protège vos données.",
+    path: "/legal/privacy-policy",
+  }),
 };
 
 export default function PrivacyPolicyPage() {
@@ -118,6 +125,7 @@ export default function PrivacyPolicyPage() {
           </li>
           <li>à Stripe ou FedaPay pour les paiements et reversements ;</li>
           <li>à Cloudinary pour l’hébergement des images ;</li>
+          <li>à Umami pour la mesure d’audience anonyme ;</li>
           <li>
             à Google pour la connexion choisie et les fonctions cartographiques
             ;
@@ -188,11 +196,17 @@ export default function PrivacyPolicyPage() {
           peut être conservé jusqu’à 30 jours.
         </p>
         <p>
+          Pour connaître la fréquentation du site, GetEvent utilise Umami, un
+          outil de mesure d’audience qui ne dépose aucun cookie et ne collecte
+          aucune donnée permettant de vous identifier : il compte les pages
+          vues, la page d’origine, le pays, le type d’appareil et de navigateur,
+          sans conserver votre adresse IP.
+        </p>
+        <p>
           Les services cartographiques ou de connexion Google peuvent déposer
           leurs propres traceurs lorsque vous utilisez ces fonctions. Si
-          GetEvent ajoute des outils de mesure d’audience, de publicité ou
-          d’autres traceurs non essentiels, un mécanisme de choix préalable
-          devra être présenté.
+          GetEvent ajoute des outils de publicité ou d’autres traceurs non
+          essentiels, un mécanisme de choix préalable sera présenté.
         </p>
       </section>
 

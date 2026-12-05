@@ -69,6 +69,7 @@ export interface EventTokenParam {
   quantity?: number;
   items?: Array<{ ticketTypeId: number; quantity: number }>;
   attendees?: Array<{ name: string }>;
+  acceptTerms?: boolean;
 }
 
 export interface QrCodeTokenParam {
@@ -88,6 +89,8 @@ export interface GetAllParams {
   location?: string;
   category?: string;
   filter?: string;
+  pageSize?: number;
+  upcoming?: boolean;
 }
 export interface NotificationParams {
   token: string;

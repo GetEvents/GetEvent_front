@@ -54,7 +54,7 @@ const Login = ({ redirectTo } = {}) => {
 
         {/* Titre et sous-titre */}
         <div className={style.formact}>
-          <h2>Bienvenue</h2>
+          <h1>Bienvenue</h1>
           <p>
             Connectez-vous pour accéder à votre espace et gérer vos événements
           </p>
