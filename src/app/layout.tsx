@@ -1,4 +1,4 @@
-import { shareMetadata } from "@/lib/seo";
+import { SITE_URL, shareMetadata } from "@/lib/seo";
 import { Archivo, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "react-phone-number-input/style.css";
@@ -31,10 +31,8 @@ const display = Archivo({
   display: "swap",
 });
 
-// URL publique du site : sert de base aux URL canoniques et Open Graph.
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://getevents.fr";
-
 export const metadata = {
+  // Base des URL canoniques et Open Graph.
   metadataBase: new URL(SITE_URL),
   // Chaque page donne son propre titre, complété par « | GetEvent ».
   title: {

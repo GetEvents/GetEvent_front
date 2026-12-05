@@ -104,6 +104,9 @@ export const events = {
     if (params.location) queryString.set("location", params.location);
     if (params.category) queryString.set("category", params.category);
     if (params.filter) queryString.set("filter", params.filter);
+    if (params.pageSize)
+      queryString.set("pageSize", params.pageSize.toString());
+    if (params.upcoming) queryString.set("upcoming", "true");
 
     return apiRequest("GET", `/events/getAllEvent?${queryString.toString()}`);
   },

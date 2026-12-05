@@ -89,6 +89,8 @@ export interface GetAllParams {
   location?: string;
   category?: string;
   filter?: string;
+  pageSize?: number;
+  upcoming?: boolean;
 }
 export interface NotificationParams {
   token: string;

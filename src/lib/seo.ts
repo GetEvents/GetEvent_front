@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
 
+/** Adresse publique du site, sans barre finale. */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://getevents.fr"
+).replace(/\/+$/, "");
+
 /** Image d'aperçu par défaut (1200×630) affichée lors d'un partage du lien. */
 export const DEFAULT_SHARE_IMAGE = {
   url: "/og-image.png",
