@@ -148,7 +148,7 @@ const formatProviderLabel = (provider?: string | null, isFree?: boolean) => {
   if (!provider) return "FedaPay";
   const normalized = provider.toUpperCase();
   if (normalized === "FEDAPAY") return "FedaPay";
-  if (normalized === "STRIPE") return "Carte bancaire (Stripe)";
+  if (normalized === "STRIPE") return "Carte bancaire";
   return provider;
 };
 

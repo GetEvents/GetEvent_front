@@ -1,6 +1,7 @@
 "use client";
 import styles from "./style.module.scss";
 import { getEventLocationLabel } from "@/lib/event-location";
+import { isEventExpired } from "@/lib/event-display";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState, React } from "react";
@@ -68,21 +69,6 @@ export default function EventCard({ count }) {
     }
   };
 
-  const isEventExpired = (event) => {
-    if (!event?.endDate) return false;
-
-    const endDate = new Date(event.endDate);
-    if (Number.isNaN(endDate.getTime())) return false;
-
-    const endDateTime = new Date(endDate);
-    if (event?.endTime) {
-      const [hours = "00", minutes = "00"] = String(event.endTime).split(":");
-      endDateTime.setHours(Number(hours) || 0, Number(minutes) || 0, 0, 0);
-    }
-
-    return endDateTime.getTime() < currentTime;
-  };
-
   var current_user = currentUser;
   const formatDate = (dateString) => {
     const date = new Date(dateString);
@@ -116,7 +102,7 @@ export default function EventCard({ count }) {
       ) : eventList != null && eventList.length > 0 ? (
         <div className={styles.events_schowdiv}>
           {eventList.map((event) => {
-            const eventExpired = isEventExpired(event);
+            const eventExpired = isEventExpired(event, currentTime);
             const expiredMessage = "Impossible: cet evenement est termine";
 
             return (

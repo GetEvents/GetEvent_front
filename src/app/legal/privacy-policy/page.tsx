@@ -123,7 +123,7 @@ export default function PrivacyPolicyPage() {
           <li>
             aux organisateurs pour gérer leurs événements et participants ;
           </li>
-          <li>à Stripe ou FedaPay pour les paiements et reversements ;</li>
+          <li>à FedaPay pour les paiements et reversements ;</li>
           <li>à Cloudinary pour l’hébergement des images ;</li>
           <li>à Umami pour la mesure d’audience anonyme ;</li>
           <li>

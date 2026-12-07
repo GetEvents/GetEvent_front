@@ -24,6 +24,11 @@ export function usePaymentCheckout() {
       setCheckout(null);
       if (outcome === "dismissed")
         notify("Paiement annulé : aucun billet n'a été réservé.", "info");
+      if (outcome === "failed")
+        notify(
+          "Paiement refusé : aucun billet n'a été émis. Vous pouvez recommencer l'achat.",
+          "error",
+        );
       if (outcome === "redirected")
         notify("Redirection vers le paiement...", "info");
     },

@@ -285,6 +285,250 @@
   @include ds.focus-ring;
 }
 
+// ---- Choix du moyen de paiement ---------------------------------------------
+
+.methodPicker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  padding: 1rem 1.2rem 0;
+
+  @media (max-width: 767px) {
+    padding: 0.8rem 0.9rem 0;
+  }
+}
+
+.methodOption {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.8rem 0.9rem;
+  border: 1.5px solid var(--ge-line);
+  border-radius: var(--ge-radius-control);
+  background: #ffffff;
+  color: var(--ge-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ge-ink-muted);
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  strong {
+    font-size: 0.92rem;
+    font-weight: 800;
+  }
+
+  small {
+    overflow: hidden;
+    color: var(--ge-ink-muted);
+    font-size: 0.76rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    border-color: var(--ge-blue);
+  }
+
+  @include ds.focus-ring;
+}
+
+.methodOptionActive {
+  border-color: var(--ge-blue);
+  background: rgba(0, 168, 255, 0.08);
+
+  svg {
+    color: var(--ge-blue);
+  }
+}
+
+// ---- Mobile Money ------------------------------------------------------------
+
+.momoPane {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.4rem 1.2rem 1.6rem;
+
+  @media (max-width: 767px) {
+    padding: 1.1rem 0.9rem 1.4rem;
+  }
+}
+
+.momoForm {
+  display: flex;
+  flex-direction: column;
+  max-width: 30rem;
+}
+
+.momoFieldset {
+  min-width: 0;
+  margin: 0 0 1.2rem;
+  padding: 0;
+  border: 0;
+}
+
+.fieldLabel {
+  @include ds.field-label;
+  display: block;
+  margin-bottom: 0.5rem;
+  padding: 0;
+}
+
+.operators {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.operator {
+  min-height: 3rem;
+  border: 1.5px solid var(--ge-line);
+  border-radius: var(--ge-radius-control);
+  background: #ffffff;
+  color: var(--ge-ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    color 150ms ease;
+
+  &:hover {
+    border-color: var(--ge-blue);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  @include ds.focus-ring;
+}
+
+.operatorActive {
+  border-color: var(--ge-ink);
+  background: var(--ge-ink);
+  color: #ffffff;
+
+  &:hover {
+    border-color: var(--ge-ink);
+  }
+}
+
+.phoneInput {
+  @include ds.field;
+  width: 100%;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+}
+
+.fieldHint {
+  margin: 0.45rem 0 0;
+  color: var(--ge-ink-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.formError {
+  margin: 0.9rem 0 0;
+  color: #b91c1c;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.payBtn {
+  @include ds.button(primary);
+  width: 100%;
+  min-height: 3.2rem;
+  margin-top: 1.3rem;
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.75;
+  }
+}
+
+.linkBtn {
+  padding: 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--ge-ink-muted);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ge-ink);
+  }
+
+  @include ds.focus-ring;
+}
+
+// Attente de la validation sur le téléphone, refus, délai dépassé.
+.momoStatus {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 100%;
+  max-width: 26rem;
+  margin: 0 auto;
+  text-align: center;
+
+  strong {
+    @include ds.display(1.35rem);
+  }
+
+  p {
+    margin: 0;
+    color: var(--ge-ink-muted);
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+}
+
+.momoStatusIcon {
+  color: var(--ge-blue);
+}
+
+.momoStatusIconError {
+  color: #dc2626;
+}
+
+.momoStatusActions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
+  width: 100%;
+
+  .payBtn {
+    margin-top: 0.6rem;
+  }
+}
+
 // Zone du formulaire : l'iframe de FedaPay remplit tout l'espace. Son fond
 // est semi-transparent (prévu pour sa propre fenêtre) : on met le fond sombre
 // du site derrière.

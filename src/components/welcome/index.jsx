@@ -1,14 +1,16 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Calendar, Flame, Music, Ticket } from "lucide-react";
+import { CalendarPlus, Search, Ticket } from "lucide-react";
 import FAQSection from "../FAQ";
 import FeaturesSection from "../Features";
-import ImpactSection from "../Impact";
-import EventTypesSection from "../EventTypes";
 import HowItWorksSection from "../HowItWorks";
+import PricingSection from "../Pricing";
+import { EVENT_CATEGORIES } from "@/lib/categories";
+import { BENIN_CITIES } from "@/lib/cities";
 import FeaturedEventsSection from "@/components/welcome/FeaturedEventsSection";
 import HeroVipPass from "@/components/welcome/HeroVipPass";
+import SearchSelect from "@/components/ui/SearchSelect";
 import styles from "./layout.module.scss";
 
 // Mots courts : en police d'affiche élargie, ils tiennent sur mobile.
@@ -21,24 +23,32 @@ const EVENT_TYPES = [
   "ateliers",
 ];
 
-const QUICK_DISCOVERY = [
-  { icon: Flame, label: "Tendances", href: "/events?filter=popular" },
-  { icon: Music, label: "Concerts & Soirées", href: "/events?category=music" },
-  { icon: Calendar, label: "Ce week-end", href: "/events?when=weekend" },
-  { icon: Ticket, label: "Entrée libre", href: "/events?free=true" },
+// Deux entrées : trouver un événement, ou préparer le sien sans compte.
+const PATHS = [
+  {
+    icon: Ticket,
+    title: "Je participe",
+    text: "Trouvez un événement près de chez vous, payez en Mobile Money et recevez votre billet QR.",
+    href: "/events",
+    action: "Voir les événements",
+  },
+  {
+    icon: CalendarPlus,
+    title: "J'organise",
+    text: "Préparez votre événement tout de suite, sans compte. Le compte n'est demandé qu'au moment de publier.",
+    href: "/events/new",
+    action: "Créer mon événement",
+  },
 ];
 
-const TICKER_ITEMS = [
-  "Réunions",
-  "Formations",
-  "Conférences",
-  "Séminaires",
-  "Networking",
-  "Cérémonies",
-  "Expositions",
-  "Concerts",
-  "Spectacles",
-  "Ateliers",
+// Options des listes de la recherche (« Toutes » = pas de filtre).
+const CITY_OPTIONS = [
+  { value: "", label: "Toutes" },
+  ...BENIN_CITIES.map((city) => ({ value: city, label: city })),
+];
+const CATEGORY_OPTIONS = [
+  { value: "", label: "Toutes" },
+  ...EVENT_CATEGORIES.map(({ value, label }) => ({ value, label })),
 ];
 
 export default function Home() {
@@ -111,33 +121,53 @@ export default function Home() {
               l&apos;entrée depuis votre téléphone.
             </p>
 
-            <div className={styles.ctaGroup}>
-              <Link href="/events/new" className={styles.primaryBtn}>
-                Créer mon événement
-              </Link>
-              <Link href="/events" className={styles.secondaryBtn}>
-                Voir les événements
-              </Link>
-            </div>
+            {/* Recherche : envoie vers /events avec les filtres (sans JS aussi). */}
+            <form action="/events" className={styles.search} role="search">
+              <label className={styles.searchField}>
+                <span>Quoi ?</span>
+                <input
+                  type="search"
+                  name="q"
+                  placeholder="Concert, atelier, match…"
+                  autoComplete="off"
+                />
+              </label>
+              <SearchSelect
+                name="city"
+                label="Ville"
+                options={CITY_OPTIONS}
+                className={styles.searchSelect}
+              />
+              <SearchSelect
+                name="category"
+                label="Catégorie"
+                options={CATEGORY_OPTIONS}
+                className={styles.searchSelect}
+              />
+              <button type="submit" className={styles.searchButton}>
+                <Search size={16} aria-hidden="true" />
+                Rechercher
+              </button>
+            </form>
 
             <p className={styles.trustLine}>
-              Chaque place reçoit son propre QR code, disponible dans votre
-              espace et envoyé par e‑mail.
+              Parcourez tout <strong>sans compte</strong> : on ne vous demande
+              de vous connecter qu&apos;au moment de réserver ou de publier.
             </p>
 
-            {/* Filtres de découverte rapide intégrés au Hero */}
-            <div className={styles.quickDiscovery}>
-              <span className={styles.quickDiscoveryLabel}>
-                Accès directs :
-              </span>
-              <div className={styles.quickPillsList}>
-                {QUICK_DISCOVERY.map(({ icon: Icon, label, href }) => (
-                  <Link key={label} href={href} className={styles.quickPill}>
-                    <Icon size={13} aria-hidden="true" />
-                    <span>{label}</span>
+            <div className={styles.paths}>
+              {PATHS.map(({ icon: Icon, title, text, href, action }) => (
+                <div key={title} className={styles.pathCard}>
+                  <p className={styles.pathTitle}>
+                    <Icon size={16} aria-hidden="true" />
+                    {title}
+                  </p>
+                  <p className={styles.pathText}>{text}</p>
+                  <Link href={href} className={styles.pathLink}>
+                    {action}
                   </Link>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -147,39 +177,21 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Bandeau d'ambiance défilant (style ticker HowItWorks) */}
-      <div className={styles.ticker} aria-hidden="true">
-        <div className={styles.tickerTrack}>
-          {[...TICKER_ITEMS, ...TICKER_ITEMS].map((word, index) => (
-            <span
-              key={`${word}-${index}`}
-              className={index % 2 ? styles.tickerOutline : styles.tickerSolid}
-            >
-              {word}
-            </span>
-          ))}
-        </div>
-      </div>
-
       {/* Section Événements à la une / Incontournables */}
       <FeaturedEventsSection />
 
       {/* Sections de contenu */}
       <div className={styles.contentSections}>
-        <section id="event-types">
-          <EventTypesSection />
-        </section>
-
         <section id="how-it-works">
           <HowItWorksSection />
         </section>
 
-        <section id="features">
-          <FeaturesSection />
+        <section id="pricing">
+          <PricingSection />
         </section>
 
-        <section id="impact">
-          <ImpactSection />
+        <section id="features">
+          <FeaturesSection />
         </section>
 
         <section id="faq">

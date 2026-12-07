@@ -227,6 +227,45 @@
   color: var(--ge-ink-muted);
 }
 
+// Bandeau du brouillon (gardé sur l'appareil, sans compte).
+.draftBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid rgba(0, 120, 200, 0.25);
+  border-radius: 0.75rem;
+  background: rgba(0, 168, 255, 0.08);
+  color: var(--ge-ink);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.draftDiscard {
+  flex-shrink: 0;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--ge-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ge-ink-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ge-ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ge-blue);
+    outline-offset: 2px;
+  }
+}
+
 .stepBody {
   display: flex;
   flex-direction: column;
@@ -958,19 +997,22 @@
   gap: 0.55rem;
 }
 
-.ticketInlineRow {
+.ticketInlineRow,
+.ticketHeadRow {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 3.2fr) minmax(0, 2.4fr) auto;
+  // Billet | Prix | Places | corbeille, sur une ligne même sur mobile.
+  grid-template-columns:
+    minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr)
+    2.5rem;
   align-items: center;
   gap: 0.5rem;
+}
 
-  @media (max-width: 640px) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-
-    > :first-child {
-      grid-column: 1 / -1;
-    }
-  }
+.ticketHeadRow {
+  @include ds.field-label;
+  display: grid;
+  margin: 0;
+  font-size: 0.72rem;
 }
 
 .ticketInlineInput {
@@ -1392,4 +1434,147 @@
   font-size: 0.74rem;
   font-weight: 700;
   white-space: nowrap;
+}
+
+// ---- Formulaire sur un écran -----------------------------------------------
+
+// Deux champs côte à côte, même sur mobile (date / heure, catégorie / places).
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  align-items: end;
+}
+
+// Capacité calculée à partir des billets (non modifiable ici).
+.capacityAuto {
+  @include ds.field;
+  display: flex;
+  align-items: center;
+  min-height: 3.3rem;
+  margin: 0;
+  background: var(--ge-paper);
+  color: var(--ge-ink-muted);
+  font-weight: 700;
+}
+
+.inlineCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  // Collée au champ lieu / lien juste en dessous.
+  margin-bottom: -0.6rem;
+  color: var(--ge-ink-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  input {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0;
+    accent-color: var(--ge-cyan);
+  }
+}
+
+// Détails facultatifs, repliés par défaut.
+.more {
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-card);
+  overflow: clip;
+}
+
+.moreToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.9rem 1.1rem;
+  border: 0;
+  background: var(--ge-paper);
+  color: var(--ge-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  > span {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  strong {
+    font-weight: 800;
+  }
+
+  small {
+    color: var(--ge-ink-muted);
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+
+  svg {
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+
+  @include ds.focus-ring;
+}
+
+.moreIconOpen {
+  transform: rotate(180deg);
+}
+
+.moreBody {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  padding: 1.25rem 1.1rem 1.4rem;
+  border-top: 1px solid var(--ge-line);
+
+  .descriptionInput {
+    min-height: 6rem;
+  }
+}
+
+.submitBar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--ge-line);
+
+  > button {
+    width: 100%;
+    min-height: 3.25rem;
+  }
+}
+
+.submitHint {
+  margin: 0;
+  color: var(--ge-ink-muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.previewNote {
+  margin: 0.85rem 0 0;
+  color: var(--ge-ink-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+// Le composant Input a sa propre marge basse : ici l'espacement vient des
+// gap, pour un formulaire plus compact.
+.stepBody > div,
+.pair > div,
+.moreBody > div,
+.stepBody :global(.pac_card) > div {
+  margin-bottom: 0;
+}
+
+.selectInput {
+  min-height: 50px;
 }

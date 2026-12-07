@@ -239,6 +239,39 @@ export default function EventActions({
       </>
     );
 
+  // ---- INSCRIT, ÉVÉNEMENT TERMINÉ -------------------------------------------
+  // Plus d'achat ni de désinscription (qui demanderait un remboursement).
+  if (isRegistered && isExpired)
+    return (
+      <>
+        <div className={styles.actionButtons}>
+          <Link
+            href="/tickets"
+            className={`${styles.button} ${styles.primary}`}
+          >
+            <Ticket size={17} aria-hidden="true" /> Voir mon billet
+          </Link>
+        </div>
+
+        <div className={styles.mobileStickyBar}>
+          <div className={styles.mobileStickyBarPrice}>
+            <span className={styles.stickyPriceLabel}>Événement terminé</span>
+            <span className={styles.stickyPriceValue}>
+              Inscrit <Check size={14} strokeWidth={3} aria-hidden="true" />
+            </span>
+          </div>
+          <div className={styles.mobileStickyBarBtnWrap}>
+            <Link
+              href="/tickets"
+              className={`${styles.button} ${styles.primary} ${styles.stickyBtn}`}
+            >
+              <Ticket size={16} aria-hidden="true" /> Mon billet
+            </Link>
+          </div>
+        </div>
+      </>
+    );
+
   // ---- VUE INSCRIT ----------------------------------------------------------
   if (isRegistered)
     return (

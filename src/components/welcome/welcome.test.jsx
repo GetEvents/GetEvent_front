@@ -32,14 +32,6 @@ vi.mock("../Features", () => ({
   default: () => <section>Fonctionnalites principales</section>,
 }));
 
-vi.mock("../Impact", () => ({
-  default: () => <section>Impact GetEvent</section>,
-}));
-
-vi.mock("../EventTypes", () => ({
-  default: () => <section>Types d&apos;evenements</section>,
-}));
-
 // HowItWorks charge une police via next/font/google, indisponible sous Vitest.
 vi.mock("../HowItWorks", () => ({
   default: () => <section>Comment ça marche ?</section>,
@@ -74,11 +66,29 @@ describe("WelcomePage", () => {
     const { container, unmount } = await render(<WelcomePage />);
 
     expect(container.querySelector("#featured-events")).toBeTruthy();
-    expect(container.querySelector("#event-types")).toBeTruthy();
     expect(container.querySelector("#how-it-works")).toBeTruthy();
     expect(container.querySelector("#features")).toBeTruthy();
-    expect(container.querySelector("#impact")).toBeTruthy();
     expect(container.querySelector("#faq")).toBeTruthy();
+
+    await unmount();
+  });
+
+  it("propose une recherche par mot-clé, ville et catégorie vers /events", async () => {
+    const { container, unmount } = await render(<WelcomePage />);
+
+    const form = container.querySelector('form[role="search"]');
+    expect(form?.getAttribute("action")).toBe("/events");
+    expect(form?.querySelector('input[name="q"]')).toBeTruthy();
+    // Listes stylées : la valeur part par un champ caché.
+    expect(
+      form?.querySelector('input[type="hidden"][name="city"]'),
+    ).toBeTruthy();
+    expect(
+      form?.querySelector('input[type="hidden"][name="category"]'),
+    ).toBeTruthy();
+    expect(
+      form?.querySelectorAll('button[aria-haspopup="listbox"]'),
+    ).toHaveLength(2);
 
     await unmount();
   });

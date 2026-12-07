@@ -270,6 +270,13 @@ export default function SettingsPage() {
                     </dd>
                   </div>
                   <div className={styles.paymentRow}>
+                    <dt>Retraits</dt>
+                    <dd>
+                      En Mobile Money, vers le numéro de votre profil, 24 h
+                      après la fin de chaque événement.
+                    </dd>
+                  </div>
+                  <div className={styles.paymentRow}>
                     <dt>Solde et retraits</dt>
                     <dd>
                       <Link href="/dashboard" className={styles.inlineLink}>
