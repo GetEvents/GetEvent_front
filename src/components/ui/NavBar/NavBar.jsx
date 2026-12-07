@@ -86,9 +86,9 @@ export default function Navbar({ currentUser }) {
   const navLinks = [
     { href: "/", label: "Accueil" },
     { href: "/events", label: "Événements" },
-    { href: "/#event-types", label: "Types" },
+    { href: "/#how-it-works", label: "Comment ça marche" },
+    { href: "/#pricing", label: "Tarifs" },
     { href: "/#features", label: "Fonctionnalités" },
-    { href: "/#impact", label: "Impact" },
     { href: "/#faq", label: "FAQ" },
   ];
 

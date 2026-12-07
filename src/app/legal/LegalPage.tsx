@@ -32,7 +32,7 @@ export function LegalPage({
         <article className={styles.article}>
           <h1 className={styles.title}>{title}</h1>
           <p className={styles.lead}>{lead}</p>
-          <p className={styles.updated}>Mise à jour : 23 juin 2026</p>
+          <p className={styles.updated}>Mise à jour : 7 décembre 2026</p>
           {children}
         </article>
       </div>

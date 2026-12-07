@@ -115,7 +115,9 @@ const buildClient = () => {
     success: true,
     balance: 31500,
     reservedBalance: 1500,
-    availableBalance: 30000,
+    availableBalance: 18600,
+    heldBalance: 11400,
+    nextReleaseAt: "2026-12-21T17:00:00.000Z",
     currency: "XOF",
   });
   client.setQueryData(paymentKeys.refunds("PENDING"), {

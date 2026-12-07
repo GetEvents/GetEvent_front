@@ -10,6 +10,12 @@ import { useLogin } from "@/hooks/useAuthMutations";
  * @param {{ redirectTo?: string }} props Page interne où revenir après connexion.
  */
 const Login = ({ redirectTo } = {}) => {
+  // Le lien vers l'inscription garde la page de retour (ex. brouillon).
+  const registerHref = redirectTo
+    ? `/auth/register?from=${encodeURIComponent(redirectTo)}${
+        redirectTo === "/events/new" ? "&role=ORGANISATEUR" : ""
+      }`
+    : "/auth/register";
   const loginMutation = useLogin();
   const { notify } = useNotification();
 
@@ -47,7 +53,7 @@ const Login = ({ redirectTo } = {}) => {
             </svg>
             Retour
           </Link>
-          <Link href="/auth/register" className={style.createAccountButton}>
+          <Link href={registerHref} className={style.createAccountButton}>
             Créez votre compte
           </Link>
         </div>
@@ -127,7 +133,7 @@ const Login = ({ redirectTo } = {}) => {
 
           <p className={style.registerLink}>
             Vous n&apos;avez pas de compte ?{" "}
-            <Link href="/auth/register">Inscrivez-vous</Link>
+            <Link href={registerHref}>Inscrivez-vous</Link>
           </p>
         </form>
       </div>

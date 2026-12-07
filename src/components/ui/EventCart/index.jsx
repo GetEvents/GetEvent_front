@@ -55,6 +55,29 @@ export function EventCardSkeleton({ count = 6 }) {
   );
 }
 
+// Jauge des places : restantes sur la capacité, visible avant de cliquer.
+const SeatsGauge = ({ event }) => {
+  const capacity = Number(event?.capacity) || 0;
+  const sold = Number(event?.soldCount);
+  if (capacity <= 0 || !Number.isFinite(sold)) return null;
+  const remaining = Math.max(0, capacity - sold);
+  const ratio = Math.min(1, sold / capacity);
+  const label =
+    remaining === 0
+      ? "Complet"
+      : ratio >= 0.8
+        ? `Plus que ${remaining} place${remaining > 1 ? "s" : ""}`
+        : `${remaining} places restantes sur ${capacity}`;
+  return (
+    <div className={`${styles.seats} ${ratio >= 0.8 ? styles.seatsLow : ""}`}>
+      <span className={styles.seatsBar} aria-hidden="true">
+        <span style={{ width: `${Math.round(ratio * 100)}%` }} />
+      </span>
+      <span className={styles.seatsLabel}>{label}</span>
+    </div>
+  );
+};
+
 export default function EventCard({
   message,
   eventList,
@@ -428,6 +451,8 @@ export default function EventCard({
                       <span>Organisé par {organizerName}</span>
                     </div>
                   )}
+
+                  <SeatsGauge event={event} />
                 </div>
 
                 {/* Pied de carte : Détails (Œil) & Action principale (Participer / Réserver / Déjà inscrit) */}

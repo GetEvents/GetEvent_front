@@ -15,6 +15,10 @@ const PROTECTED_ROUTES = [
 // Pages publiques situées sous une route protégée.
 const PUBLIC_EXCEPTIONS = ["/tickets/verify"];
 
+// Pages publiques exactes : le formulaire de création s'ouvre sans compte
+// (brouillon) ; ses sous-pages (retour de paiement, succès) restent protégées.
+const PUBLIC_EXACT = ["/events/new"];
+
 const GUEST_ONLY_ROUTES = ["/", "/auth/login", "/auth/register"];
 const REFRESH_SKEW_SECONDS = 60;
 
@@ -186,6 +190,7 @@ function redirectToLogin(request: NextRequest): NextResponse {
 const EDIT_EVENT_ROUTE = /^\/events\/[^/]+\/edit\/?$/;
 
 function isProtectedRoute(pathname: string): boolean {
+  if (PUBLIC_EXACT.includes(pathname.replace(/\/$/, ""))) return false;
   if (
     PUBLIC_EXCEPTIONS.some(
       (route) => pathname === route || pathname.startsWith(`${route}/`),

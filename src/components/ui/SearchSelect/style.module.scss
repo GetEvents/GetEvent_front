@@ -1,0 +1,127 @@
+// Liste déroulante de la recherche (fond sombre du hero, accent cyan).
+
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.label {
+  color: #94a3b8;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--ge-cyan, #00b3ff);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+}
+
+.value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: #94a3b8;
+  transition: transform 0.2s ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+  color: var(--ge-cyan, #00b3ff);
+}
+
+.list {
+  position: absolute;
+  top: calc(100% + 0.7rem);
+  right: -0.75rem;
+  left: -0.75rem;
+  z-index: 30;
+  min-width: 12rem;
+  max-height: min(18rem, 60vh);
+  margin: 0;
+  padding: 0.35rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.85rem;
+  background: #0f141d;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
+  animation: drop 0.14s ease-out;
+  // Défile au doigt ou à la molette, sans barre visible.
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  color: rgba(245, 245, 244, 0.88);
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.optionActive {
+  background: rgba(0, 179, 255, 0.12);
+  color: #ffffff;
+}
+
+.optionSelected {
+  color: var(--ge-cyan, #00b3ff);
+  font-weight: 700;
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list {
+    animation: none;
+  }
+
+  .chevron {
+    transition: none;
+  }
+}

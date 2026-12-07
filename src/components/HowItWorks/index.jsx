@@ -35,16 +35,16 @@ const journeys = [
     cta: { href: "/events/new", text: "Créer mon événement" },
     steps: [
       {
-        icon: UserPlus,
-        title: "Créez votre compte",
-        text: "Avec votre adresse e-mail ou votre compte Google.",
-        tags: ["Gratuit", "Google"],
+        icon: CalendarPlus,
+        title: "Préparez votre brouillon",
+        text: "Date, lieu, capacité et tarif, gratuit ou payant en XOF. Sans compte : le brouillon reste sur votre téléphone.",
+        tags: ["Sans compte", "XOF"],
       },
       {
-        icon: CalendarPlus,
+        icon: UserPlus,
         title: "Publiez l'événement",
-        text: "Date, lieu, capacité et tarif : gratuit ou payant en XOF.",
-        tags: ["Billetterie", "XOF"],
+        text: "Le compte organisateur n'est demandé qu'à ce moment-là. Votre page est alors en ligne.",
+        tags: ["Gratuit", "Billetterie"],
       },
       {
         icon: QrCode,
@@ -55,7 +55,7 @@ const journeys = [
       {
         icon: Wallet,
         title: "Encaissez vos ventes",
-        text: "Votre solde est versé via FedaPay, en Mobile Money.",
+        text: "Vos ventes sont retirables en Mobile Money 24 h après la fin de l'événement.",
         tags: ["FedaPay", "Mobile Money"],
       },
     ],

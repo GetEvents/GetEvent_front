@@ -4,6 +4,8 @@
 type EventLike = {
   startDate?: string | null;
   startTime?: string | null;
+  endDate?: string | null;
+  endTime?: string | null;
   capacity?: number | null;
   paymentRequired?: boolean | null;
   paymentPrice?: number | string | null;
@@ -32,6 +34,40 @@ export function getEventStart(event: EventLike): Date | null {
     date.setHours(Number(hours) || 0, Number(minutes) || 0, 0, 0);
   }
   return date;
+}
+
+/** Date de fin (avec l'heure si connue), ou null si absente ou invalide. */
+export function getEventEnd(event: EventLike): Date | null {
+  if (!event.endDate) return null;
+  const date = new Date(event.endDate);
+  if (Number.isNaN(date.getTime())) return null;
+  if (event.endTime && !event.endTime.includes("T")) {
+    const [hours = "0", minutes = "0"] = event.endTime.split(":");
+    date.setHours(Number(hours) || 0, Number(minutes) || 0, 0, 0);
+  }
+  return date;
+}
+
+/** L'événement est terminé (fin passée). */
+export function isEventExpired(event: EventLike, now = Date.now()) {
+  const end = getEventEnd(event);
+  return end ? end.getTime() < now : false;
+}
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * L'événement peut figurer dans les listes « à venir » : pas terminé, et
+ * pas déjà commencé s'il dure plus d'une journée (festival, salon…).
+ */
+export function isEventListable(event: EventLike, now = Date.now()) {
+  if (isEventExpired(event, now)) return false;
+  const start = getEventStart(event);
+  const end = getEventEnd(event);
+  if (start && end && start.getTime() <= now) {
+    return end.getTime() - start.getTime() <= ONE_DAY_MS;
+  }
+  return true;
 }
 
 const shortLabel = (date: Date, options: Intl.DateTimeFormatOptions) =>

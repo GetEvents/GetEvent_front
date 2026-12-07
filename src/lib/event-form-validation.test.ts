@@ -29,13 +29,17 @@ const opts = { isCreation: true, now: NOW };
 describe("étape 1 : informations générales", () => {
   it("liste tous les champs manquants", () => {
     expect(validateEventStep(1, {}, opts)).toBe(
-      "Complétez le titre, la catégorie, la description et l'affiche.",
+      "Complétez le titre et la catégorie.",
     );
   });
 
-  it("n'exige pas l'affiche en modification", () => {
+  it("n'exige ni affiche ni description", () => {
     expect(
-      validateEventStep(1, { ...GENERAL, hasImage: false }, { now: NOW }),
+      validateEventStep(
+        1,
+        { ...GENERAL, hasImage: false, description: "" },
+        opts,
+      ),
     ).toBeNull();
   });
 

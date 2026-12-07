@@ -33,7 +33,7 @@ export type EventFormValues = {
 export type EventStep = 1 | 2;
 
 type Options = {
-  /** Création : affiche obligatoire et début dans le futur. */
+  /** Création : début dans le futur. */
   isCreation?: boolean;
   /** Horloge injectable (tests). */
   now?: Date;
@@ -52,12 +52,12 @@ const missingMessage = (labels: string[]) =>
   labels.length ? `Complétez ${joinLabels(labels)}.` : null;
 
 /** Étape 1 : informations générales et billetterie. */
-function validateGeneral(values: EventFormValues, { isCreation }: Options) {
+function validateGeneral(values: EventFormValues) {
   const missing: string[] = [];
+  // Affiche et description sont facultatives (un visuel par défaut est
+  // affiché) : seul l'essentiel bloque la publication.
   if (!filled(values.title)) missing.push("le titre");
   if (!filled(values.category)) missing.push("la catégorie");
-  if (!filled(values.description)) missing.push("la description");
-  if (isCreation && !values.hasImage) missing.push("l'affiche");
   const missingError = missingMessage(missing);
   if (missingError) return missingError;
 
@@ -151,7 +151,7 @@ export function validateEventStep(
   options: Options = {},
 ): string | null {
   return step === 1
-    ? validateGeneral(values, options)
+    ? validateGeneral(values)
     : validateLogistics(values, options);
 }
 

@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { BENIN_CITIES } from "@/lib/cities";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -35,6 +36,8 @@ import {
   formatEventPrice,
   getDateBlock,
   getEventStart,
+  isEventExpired,
+  isEventListable,
   getEventUrgency,
   isAlmostFull,
   isFreeEvent,
@@ -74,19 +77,7 @@ const categories: { id: string; label: string; Icon: LucideIcon }[] = [
 ];
 
 // Villes du sélecteur (Bénin) : "" = toutes les villes.
-const cities = [
-  "",
-  "Cotonou",
-  "Porto-Novo",
-  "Abomey-Calavi",
-  "Ouidah",
-  "Parakou",
-  "Bohicon",
-  "Abomey",
-  "Lokossa",
-  "Natitingou",
-  "Djougou",
-];
+const cities = ["", ...BENIN_CITIES];
 
 type WhenFilter = "all" | "weekend" | "tonight";
 
@@ -117,18 +108,6 @@ interface Feedback {
   error: boolean;
   message: string;
 }
-
-const isEventExpired = (event: Event, now: number): boolean => {
-  if (!event?.endDate) return false;
-  const endDate = new Date(event.endDate);
-  if (Number.isNaN(endDate.getTime())) return false;
-  const endDateTime = new Date(endDate);
-  if (event?.endTime) {
-    const [hours = "00", minutes = "00"] = String(event.endTime).split(":");
-    endDateTime.setHours(Number(hours) || 0, Number(minutes) || 0, 0, 0);
-  }
-  return endDateTime.getTime() < now;
-};
 
 const resolveCategoryId = (val: string): string => {
   const normalized = val.toLowerCase().trim();
@@ -497,7 +476,8 @@ function EventsContent() {
 
   const upcomingEvents = useMemo(() => {
     return eventList.filter((event) => {
-      if (isEventExpired(event, currentTime)) return false;
+      // Terminé, ou déjà commencé sur plusieurs jours : retiré.
+      if (!isEventListable(event, currentTime)) return false;
       if (!isAuthenticated || !user?.id) return true;
       if (registeredEventIds.has(Number(event.id))) return false;
       if (Array.isArray(event.tickets)) {

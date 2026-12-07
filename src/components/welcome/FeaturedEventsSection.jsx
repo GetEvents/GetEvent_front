@@ -6,6 +6,7 @@ import { Check, ChevronDown, MapPin, Ticket } from "lucide-react";
 import EventCard, { EventCardSkeleton } from "@/components/ui/EventCart";
 import { useEvents } from "@/hooks/useEvents";
 import { AuthContext } from "@/context/AuthContext";
+import { isEventListable } from "@/lib/event-display";
 import styles from "./FeaturedEventsSection.module.scss";
 
 const CITIES = [
@@ -16,19 +17,6 @@ const CITIES = [
   { id: "Ouidah", label: "Ouidah", display: "à Ouidah" },
   { id: "Parakou", label: "Parakou", display: "à Parakou" },
 ];
-
-/** Vérifie si l'événement est déjà passé / terminé */
-const isEventExpired = (event, now) => {
-  if (!event?.endDate) return false;
-  const endDate = new Date(event.endDate);
-  if (Number.isNaN(endDate.getTime())) return false;
-  const endDateTime = new Date(endDate);
-  if (event?.endTime) {
-    const [hours = "00", minutes = "00"] = String(event.endTime).split(":");
-    endDateTime.setHours(Number(hours) || 0, Number(minutes) || 0, 0, 0);
-  }
-  return endDateTime.getTime() < now;
-};
 
 /** Récupère la date de début pour le tri chronologique */
 const getEventStart = (event) => {
@@ -73,7 +61,8 @@ export default function FeaturedEventsSection() {
     if (!Array.isArray(events)) return [];
 
     let upcoming = events.filter(
-      (event) => !isEventExpired(event, currentTime),
+      // Terminé, ou déjà commencé sur plusieurs jours : retiré.
+      (event) => isEventListable(event, currentTime),
     );
 
     if (selectedCity && selectedCity !== "all") {

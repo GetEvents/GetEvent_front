@@ -54,7 +54,7 @@ const faqItems = [
     id: 7,
     question: "Quand l'organisateur reçoit-il l'argent des ventes ?",
     answer:
-      "Chaque paiement confirmé crédite le solde de l'organisateur, qui peut demander un retrait vers son compte Mobile Money depuis son tableau de bord.",
+      "Chaque paiement confirmé crédite le solde de l'organisateur, commission de 5 % déduite. Les ventes d'un événement deviennent retirables 24 h après sa fin : l'organisateur demande alors le retrait vers son numéro Mobile Money depuis son tableau de bord. Ce délai permet de rembourser les participants si l'événement est annulé.",
     category: "Organisateurs",
   },
   {
