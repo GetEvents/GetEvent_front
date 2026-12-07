@@ -35,6 +35,7 @@ import FavoriteButton from "@/components/ui/FavoriteButton";
 import { getEventReviews } from "@/actions/billetterie";
 import { getCalendarUrl } from "@/lib/calendar";
 import { getCategoryLabel } from "@/lib/categories";
+import { isEventExpired } from "@/lib/event-display";
 import DarkBrowserChrome from "@/components/ui/DarkBrowserChrome";
 import styles from "./style.module.scss";
 
@@ -160,8 +161,9 @@ export default async function EventDetailPage({
   const remainingPercent = Math.max(0, 100 - filledPercent);
 
   const eventEnd = getEventEnd(event.endDate, event.endTime);
+  // Sans date de fin : terminé à la fin du jour de début.
   // eslint-disable-next-line react-hooks/purity
-  const isExpired = eventEnd ? eventEnd.getTime() < Date.now() : false;
+  const isExpired = isEventExpired(event, Date.now());
   const eventStart = getEventEnd(event.startDate, event.startTime);
   // eslint-disable-next-line react-hooks/purity
   const hasStarted = eventStart ? eventStart.getTime() <= Date.now() : false;

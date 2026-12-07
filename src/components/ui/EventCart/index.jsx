@@ -25,6 +25,7 @@ import TicketPurchaseModal from "../TicketPurchaseModal";
 import FavoriteButton from "../FavoriteButton";
 import styles from "./style.module.scss";
 import { getEventLocationLabel } from "@/lib/event-location";
+import { isEventExpired } from "@/lib/event-display";
 
 export function EventCardSkeleton({ count = 6 }) {
   return (
@@ -143,7 +144,7 @@ export default function EventCard({
       return;
     }
 
-    if (isEventExpired(event)) return;
+    if (isEventExpired(event, currentTime)) return;
 
     setPurchaseModalEvent(event);
     setIsPurchaseModalOpen(true);
@@ -222,21 +223,6 @@ export default function EventCard({
         },
       },
     );
-  };
-
-  const isEventExpired = (event) => {
-    if (!event?.endDate) return false;
-
-    const endDate = new Date(event.endDate);
-    if (Number.isNaN(endDate.getTime())) return false;
-
-    const endDateTime = new Date(endDate);
-    if (event?.endTime) {
-      const [hours = "00", minutes = "00"] = String(event.endTime).split(":");
-      endDateTime.setHours(Number(hours) || 0, Number(minutes) || 0, 0, 0);
-    }
-
-    return endDateTime.getTime() < currentTime;
   };
 
   const formatEventDate = (dateString) => {
@@ -331,7 +317,7 @@ export default function EventCard({
       ) : eventList != null && eventList.length > 0 ? (
         <div className={styles.events_schowdiv}>
           {eventList.map((event, index) => {
-            const eventExpired = isEventExpired(event);
+            const eventExpired = isEventExpired(event, currentTime);
             const expiredMessage = "Impossible : cet événement est terminé";
             const priceText = formatPrice(event);
             const isFree = priceText === "Gratuit";
@@ -492,6 +478,15 @@ export default function EventCard({
                       className={styles.ctaPrimaryBtn}
                     >
                       <span>Gérer</span>
+                    </Link>
+                  ) : isRegistered && eventExpired ? (
+                    <Link
+                      href="/tickets"
+                      className={`${styles.ctaPrimaryBtn} ${styles.registered}`}
+                      title="Événement terminé : retrouvez votre billet dans « Mes billets »"
+                    >
+                      <Check size={15} aria-hidden="true" />
+                      <span>Voir mon billet</span>
                     </Link>
                   ) : isRegistered ? (
                     <button

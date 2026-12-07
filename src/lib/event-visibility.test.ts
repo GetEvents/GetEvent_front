@@ -36,3 +36,12 @@ describe("isEventListable", () => {
     expect(isEventListable(ended, NOW)).toBe(false);
   });
 });
+
+describe("isEventExpired sans date de fin", () => {
+  it("termine l'événement à la fin de son jour de début", () => {
+    const sameDay = { startDate: "2026-12-17", startTime: "09:00" };
+    const yesterday = { startDate: "2026-12-16", startTime: "20:00" };
+    expect(isEventExpired(sameDay, NOW)).toBe(false);
+    expect(isEventExpired(yesterday, NOW)).toBe(true);
+  });
+});

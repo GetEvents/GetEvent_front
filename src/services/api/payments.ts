@@ -187,6 +187,47 @@ export const paymentsFedapay = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
   },
+
+  /**
+   * Envoyer la demande de paiement Mobile Money sur le téléphone de l'acheteur
+   */
+  sendMobileMoneyPayment: async ({
+    transactionId,
+    operator,
+    phone,
+    token,
+  }: {
+    transactionId: string;
+    operator: string;
+    phone: string;
+    token: string;
+  }) => {
+    return apiRequest(
+      "POST",
+      `/payments/fedapay/transactions/${encodeURIComponent(transactionId)}/mobile-money`,
+      {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: { operator, phone },
+      },
+    );
+  },
+
+  /**
+   * État d'un paiement (crée les billets une fois le paiement approuvé)
+   */
+  getPaymentStatus: async ({
+    transactionId,
+    token,
+  }: {
+    transactionId: string;
+    token: string;
+  }) => {
+    return apiRequest(
+      "GET",
+      `/payments/fedapay/transactions/${encodeURIComponent(transactionId)}/status`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+    );
+  },
 };
 
 // =====================================================

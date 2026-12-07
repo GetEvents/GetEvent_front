@@ -36,9 +36,17 @@ export function getEventStart(event: EventLike): Date | null {
   return date;
 }
 
-/** Date de fin (avec l'heure si connue), ou null si absente ou invalide. */
+/**
+ * Date de fin (avec l'heure si connue). Sans date de fin, l'événement se
+ * termine à la fin de son jour de début. Null si aucune date valide.
+ */
 export function getEventEnd(event: EventLike): Date | null {
-  if (!event.endDate) return null;
+  if (!event.endDate) {
+    const start = getEventStart(event);
+    if (!start) return null;
+    start.setHours(23, 59, 59, 999);
+    return start;
+  }
   const date = new Date(event.endDate);
   if (Number.isNaN(date.getTime())) return null;
   if (event.endTime && !event.endTime.includes("T")) {

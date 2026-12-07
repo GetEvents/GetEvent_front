@@ -163,6 +163,80 @@ export async function getOrganizerBalance(): Promise<OrganizerBalanceResult> {
   };
 }
 
+export type MobileMoneyOperator = "mtn" | "moov" | "celtiis";
+
+export type PaymentStatus = "PENDING" | "SUCCESS" | "FAILED";
+
+/** Envoie la demande de paiement Mobile Money sur le téléphone de l'acheteur. */
+export async function sendMobileMoneyPayment(
+  transactionId: number | string,
+  operator: MobileMoneyOperator,
+  phone: string,
+): Promise<{ success: boolean; message: string }> {
+  const token = await getToken();
+
+  if (!token) {
+    return {
+      success: false,
+      message: "Votre session a expiré. Reconnectez-vous pour payer.",
+    };
+  }
+
+  const response = await paymentsFedapay.sendMobileMoneyPayment({
+    transactionId: String(transactionId),
+    operator,
+    phone,
+    token,
+  });
+
+  if (!response.success) {
+    return {
+      success: false,
+      message:
+        response.error ||
+        "La demande n'a pas pu être envoyée. Vérifiez le numéro et réessayez.",
+    };
+  }
+
+  return { success: true, message: "Demande envoyée sur votre téléphone." };
+}
+
+/** État d'un paiement en cours (les billets sont créés une fois approuvé). */
+export async function getPaymentStatus(
+  transactionId: number | string,
+): Promise<{ success: boolean; status: PaymentStatus; message?: string }> {
+  const token = await getToken();
+
+  if (!token) {
+    return {
+      success: false,
+      status: "PENDING",
+      message: "Votre session a expiré.",
+    };
+  }
+
+  const response = await paymentsFedapay.getPaymentStatus({
+    transactionId: String(transactionId),
+    token,
+  });
+
+  if (!response.success) {
+    return {
+      success: false,
+      status: "PENDING",
+      message: response.error || "État du paiement indisponible.",
+    };
+  }
+
+  const payload = response.data as { data?: { status?: string } };
+  const status = payload.data?.status;
+
+  return {
+    success: true,
+    status: status === "SUCCESS" || status === "FAILED" ? status : "PENDING",
+  };
+}
+
 export async function requestPayout(amount: number): Promise<PayoutResult> {
   const token = await getToken();
 
