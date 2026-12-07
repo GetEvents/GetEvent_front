@@ -2,6 +2,49 @@
 
 Toutes les modifications importantes apportées à ce projet seront documentées dans ce fichier. Voir [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.21.0](https://github.com/GetEvents/GetEvent_front/compare/v0.20.0...v0.21.0) (2026-12-05)
+
+
+### Features
+
+* add messaging feature with event-specific chat functionality ([f7d9340](https://github.com/GetEvents/GetEvent_front/commit/f7d9340a4bd14cef5827d9a6146e264f20c03a25))
+* add messaging feature with event-specific chat functionality ([564a0ed](https://github.com/GetEvents/GetEvent_front/commit/564a0ed4e18dff347cbb3803b5c35c6a0d9432d7))
+* add notification events and enhance NotificationModal with improved UI and functionality ([ca985bf](https://github.com/GetEvents/GetEvent_front/commit/ca985bf2d979a2c764f570cd1fcc60cc37c07be9))
+* add support for online events with URL and status handling ([562f497](https://github.com/GetEvents/GetEvent_front/commit/562f497b955fd1539eac80055f2050b64bbb946e))
+* ajouter des en-têtes de sécurité pour renforcer la protection des pages ([768437f](https://github.com/GetEvents/GetEvent_front/commit/768437f18c904f114684d756e1566dc425fd8f6c))
+* ajouter la gestion des événements à venir et des paramètres de pagination dans l'API ; mise à jour des fichiers de configuration SEO et de robots ([68925c3](https://github.com/GetEvents/GetEvent_front/commit/68925c3e9e4ab4e4e3acc732b5e63eca78a6c7d1))
+* ajouter la gestion des ventes de billets pour les organisateurs basés au Bénin ([28f4d0c](https://github.com/GetEvents/GetEvent_front/commit/28f4d0c1f7ec79d41aac293fbfa507c01d94afc7))
+* ajouter la logique pour masquer la barre latérale sur les pages de détails d'événements ([7825404](https://github.com/GetEvents/GetEvent_front/commit/7825404312e3ff218dadeb741a1f79b48f5a88b1))
+* ajouter la logique pour masquer la barre latérale sur les pages… ([897f9fe](https://github.com/GetEvents/GetEvent_front/commit/897f9fe77c4f48e68accc344c8cb1babb7f2dd53))
+* ajouter la transmission de l'adresse IP du client au backend et améliorer la gestion des en-têtes dans les appels API ([c874fc0](https://github.com/GetEvents/GetEvent_front/commit/c874fc0dba5f7bfbc861201175ecf46f57a6fb70))
+* ajouter la vérification des mots de passe et améliorer l'expérience utilisateur lors de l'inscription et de la réinitialisation du mot de passe ; inclure un composant de liste de contrôle des mots de passe ([d77fe43](https://github.com/GetEvents/GetEvent_front/commit/d77fe43cd29509e9e9bc83e83f59d77300b8c72a))
+* ajouter un composant DarkBrowserChrome pour un en-tête sombre s… ([6e2f731](https://github.com/GetEvents/GetEvent_front/commit/6e2f73164c31ced8939163c77304cf481d0ad79b))
+* ajouter un composant DarkBrowserChrome pour un en-tête sombre sur mobile et intégrer des styles associés ([2e570bd](https://github.com/GetEvents/GetEvent_front/commit/2e570bdd903ae0aacc3b63621f313108ec7cb2a8))
+* ajouter un thème dynamique pour la barre de navigation et la barre latérale ([471284c](https://github.com/GetEvents/GetEvent_front/commit/471284c190f7e0c61638eb0e431b2497591471ff))
+* ajouter une dépendance pré-optimisée pour next/font/google dans la configuration de Vitest ([d7db4b4](https://github.com/GetEvents/GetEvent_front/commit/d7db4b43e4244b64ed38f51fba72ce2cc70b8126))
+* ajouter une page 404 personnalisée et améliorer l'affichage des événements ([b6029ac](https://github.com/GetEvents/GetEvent_front/commit/b6029ac0d11ff5bf941fd858ee0c6691ffd83f7b))
+* ajuster le comportement de la messagerie sur mobile et améliore… ([f9edf3f](https://github.com/GetEvents/GetEvent_front/commit/f9edf3f69814a406a16cbdab205a34be1a26b154))
+* ajuster le comportement de la messagerie sur mobile et améliorer la gestion de la hauteur du viewport lors de l'ouverture du clavier ([9eb9224](https://github.com/GetEvents/GetEvent_front/commit/9eb9224ef3e7149430e8a921e3ceaa69f5db78e9))
+* ajuster le style des pages pour améliorer l'affichage sur mobil… ([c8b50fc](https://github.com/GetEvents/GetEvent_front/commit/c8b50fcacea37b23c517b228470bf09154c0ac43))
+* ajuster le style des pages pour améliorer l'affichage sur mobile avec des marges et des coins arrondis ([6d7e9fa](https://github.com/GetEvents/GetEvent_front/commit/6d7e9faec56d72501ce4138ee198f27c55812761))
+* améliorer l'accessibilité des titres dans les formulaires d'authentification et ajuster le style de mise en page pour les petits écrans ([e3c3e66](https://github.com/GetEvents/GetEvent_front/commit/e3c3e6673b0fa925eb19d7c0e7416d9fbb068d92))
+* améliorer la gestion de l'authentification et des redirections dans les pages d'événements et de connexion ([875748d](https://github.com/GetEvents/GetEvent_front/commit/875748d22cdde1e24a7364848a0c37f9a18d20c0))
+* **api:** add comprehensive API services for authentication, events, messages, notifications, participations, and payments ([efe90f4](https://github.com/GetEvents/GetEvent_front/commit/efe90f44b4760d01752c9288bf0f30b64fc732f6))
+* enhance welcome page with new sections and visual elements ([85c9d62](https://github.com/GetEvents/GetEvent_front/commit/85c9d6283c337ee51829a13ba4c337da8a6be9e7))
+* enhance welcome page with new sections and visual elements ([4bf1573](https://github.com/GetEvents/GetEvent_front/commit/4bf1573990bf9dccbe418cd02629e7336e77947c))
+* implement new design system for the welcome page and authentica… ([728b0e8](https://github.com/GetEvents/GetEvent_front/commit/728b0e84d3f0f863fe1a5bf8f2a1fc821db15d5e))
+* implement new design system for the welcome page and authentication forms ([be43081](https://github.com/GetEvents/GetEvent_front/commit/be43081187768d98e36da239ed9a5cbe4a5e3e3b))
+* implement payment checkout modal with FedaPay integration ([8ebc893](https://github.com/GetEvents/GetEvent_front/commit/8ebc893e8fb2122e7f1e2da7989914d5e1969d88))
+* mettre à jour la couleur du thème dans le manifeste et ajuster … ([c499b92](https://github.com/GetEvents/GetEvent_front/commit/c499b924ea2c67b6041f442489db4cb0f331e53b))
+* mettre à jour la couleur du thème dans le manifeste et ajuster le style de la barre d'état pour l'application installée ([da68cb9](https://github.com/GetEvents/GetEvent_front/commit/da68cb9ee42beccaf142a2000cc41121cd4e40d6))
+* mettre à jour le texte alternatif de l'image de partage par déf… ([90a1cc7](https://github.com/GetEvents/GetEvent_front/commit/90a1cc7ab83d534904f340ad73a35c5ed50f743e))
+* mettre à jour le texte alternatif de l'image de partage par défaut pour améliorer le référencement ([3fb3f22](https://github.com/GetEvents/GetEvent_front/commit/3fb3f223f73defc8f172fe406212cfbc456a2355))
+* mise à jour des métadonnées et du référencement (SEO) de diverses pages ; ajout de l'acceptation des conditions d'utilisation lors de l'inscription et de l'achat de billets. ([d422e95](https://github.com/GetEvents/GetEvent_front/commit/d422e955f8640b982167d522139a2743fdeee8e7))
+* refactor data fetching to use server-side caching and update image assets to WebP format ([da03fc4](https://github.com/GetEvents/GetEvent_front/commit/da03fc462569f5e64741b2d1f0ca25fbb5668214))
+* refactor events and messages pages for improved loading experie… ([9ed43f0](https://github.com/GetEvents/GetEvent_front/commit/9ed43f0b573f15194cc4b4e337ebd02e34fb38f1))
+* refactor events and messages pages for improved loading experience and UI consistency ([2401ba9](https://github.com/GetEvents/GetEvent_front/commit/2401ba9a85fec47acd0f9cf36b541d0f398914f0))
+* update FedaPay checkout to handle signed return URLs ([5c9248e](https://github.com/GetEvents/GetEvent_front/commit/5c9248ea7c69b7bad82d1cadbd604bed2ff3e228))
+
 ## [0.20.0](https://github.com/GetEvents/GetEvent_front/compare/v0.19.0...v0.20.0) (2026-12-04)
 
 
