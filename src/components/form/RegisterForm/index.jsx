@@ -87,14 +87,25 @@ const PhoneNumberField = ({ value, country, onChange, required = false }) => (
   </div>
 );
 
-const Register = ({ id }) => {
+// redirectTo : page où revenir après l'inscription (ex. brouillon d'événement).
+// defaultRole : type de compte présélectionné (ex. ORGANISATEUR).
+/**
+ * @param {{ id: any, redirectTo?: string, defaultRole?: string }} props
+ */
+const Register = ({ id, redirectTo, defaultRole }) => {
   const { user } = useAuth();
   const registerMutation = useRegister();
   const updateProfileMutation = useUpdateProfile();
   const mutation = id ? updateProfileMutation : registerMutation;
   const [defaultForm, setDefaultForm] = useState(() =>
-    id ? getProfileForm(user) : emptyForm,
+    id
+      ? getProfileForm(user)
+      : { ...emptyForm, role: defaultRole || emptyForm.role },
   );
+  const loginHref = redirectTo
+    ? `/auth/login?from=${encodeURIComponent(redirectTo)}`
+    : "/auth/login";
+  const fromDraft = redirectTo === "/events/new";
   const [photoPreview, setPhotoPreview] = useState(null);
   const [step, setStep] = useState(1);
   const [dateError, setDateError] = useState("");
@@ -202,8 +213,8 @@ const Register = ({ id }) => {
     mutation.mutate(formData, {
       onSuccess: (result) => {
         notify(result.message, result.error ? "error" : "success");
-        if (!id && !result.error && result.redirect) {
-          window.location.href = result.redirect;
+        if (!id && !result.error && (redirectTo || result.redirect)) {
+          window.location.href = redirectTo || result.redirect;
         }
       },
       onError: () =>
@@ -326,7 +337,7 @@ const Register = ({ id }) => {
                 </svg>
                 Retour
               </Link>
-              <Link href="/auth/login" className={style.createAccountButton}>
+              <Link href={loginHref} className={style.createAccountButton}>
                 Se connecter
               </Link>
             </div>
@@ -345,6 +356,12 @@ const Register = ({ id }) => {
                 ></span>
               </div>
               <h1>{step === 1 ? "Commençons" : "Finalisation"}</h1>
+              {fromDraft && (
+                <p className={style.draftNote}>
+                  Votre brouillon est gardé sur cet appareil. Créez votre compte
+                  organisateur : vous le retrouverez prêt à publier.
+                </p>
+              )}
               <p>
                 Étape {step} sur 2 :{" "}
                 {step === 1
@@ -353,7 +370,9 @@ const Register = ({ id }) => {
               </p>
             </div>
 
-            {step === 1 && (
+            {/* Google crée un compte participant : masqué quand on vient
+                publier un brouillon (il faut un compte organisateur). */}
+            {step === 1 && !fromDraft && (
               <>
                 <button
                   type="button"
@@ -775,7 +794,7 @@ const Register = ({ id }) => {
 
           {!id && (
             <p className={style.loginLink}>
-              Déjà un compte ? <Link href="/auth/login">Connectez-vous</Link>
+              Déjà un compte ? <Link href={loginHref}>Connectez-vous</Link>
             </p>
           )}
         </form>

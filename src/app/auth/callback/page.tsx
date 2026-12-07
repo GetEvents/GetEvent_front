@@ -8,6 +8,7 @@ import { getUser, setTokenInCookie } from "@/actions/auth/authActions";
 import ButtonComponent from "@/components/ui/button/button";
 import Loading from "@/components/ui/Loading";
 import { useAuth } from "@/hooks/useAuth";
+import { hasPendingEventDraft } from "@/lib/event-draft";
 import styles from "./style.module.scss";
 
 function CallbackContent() {
@@ -60,7 +61,10 @@ function CallbackContent() {
         }
 
         // Rechargement propre pour vider le cache routeur et synchroniser le layout serveur
-        window.location.replace("/events");
+        // Brouillon d'événement en attente : retour au formulaire.
+        window.location.replace(
+          hasPendingEventDraft() ? "/events/new" : "/events",
+        );
       } catch {
         setError("Une erreur est survenue lors du traitement du callback");
         setIsLoading(false);

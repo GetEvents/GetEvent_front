@@ -94,10 +94,10 @@ export default function TermsOfUsePage() {
       <section className={styles.section}>
         <h2>5. Paiements et remboursements</h2>
         <p>
-          Les paiements sont exécutés par Stripe ou FedaPay. Leurs propres
-          conditions peuvent s’appliquer. GetEvent ne conserve pas les données
-          complètes de carte bancaire. Les prix et devises sont affichés avant
-          la confirmation de l’opération.
+          Les paiements sont exécutés par FedaPay. Ses propres conditions
+          peuvent s’appliquer. GetEvent ne conserve pas les données complètes de
+          carte bancaire. Les prix et devises sont affichés avant la
+          confirmation de l’opération.
         </p>
         <p>
           Sauf obligation légale contraire, les règles d’annulation et de

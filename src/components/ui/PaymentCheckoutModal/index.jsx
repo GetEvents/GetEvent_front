@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { openFedaPayCheckout } from "@/lib/fedapay-checkout";
+import MobileMoneyForm from "./MobileMoneyForm";
 import styles from "./style.module.scss";
 
 const emptySubscribe = () => () => {};
@@ -28,12 +29,14 @@ const formatAmount = (amount, currency) =>
 
 /**
  * Modale de paiement aux couleurs de GetEvent : récapitulatif de la commande
- * (bloc sombre) et formulaire FedaPay intégré à côté. Le contenu du formulaire
- * reste celui de FedaPay (iframe) ; tout ce qui l'entoure est à nous.
+ * (bloc sombre) et, à côté, le paiement :
+ *  - Mobile Money : opérateur et numéro saisis chez nous, la demande arrive
+ *    sur le téléphone de l'acheteur (MobileMoneyForm) ;
+ *  - carte bancaire : formulaire FedaPay intégré (iframe).
  *
- * `onClose(outcome)` : "dismissed" (fermé sans payer) ou "redirected" (repli
- * sur la page FedaPay). Après un paiement réussi, le navigateur part vers le
- * retour backend, qui crée les billets.
+ * `onClose(outcome)` : "dismissed" (fermé sans payer), "failed" (paiement
+ * Mobile Money refusé) ou "redirected" (repli sur la page FedaPay). Après un
+ * paiement réussi, le navigateur part vers la page de confirmation.
  */
 export default function PaymentCheckoutModal({ session, summary, onClose }) {
   const isMounted = useSyncExternalStore(
@@ -44,6 +47,9 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
   const embedRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const [status, setStatus] = useState("loading");
+  // Mobile Money se paie sur notre formulaire ; la carte, dans FedaPay.
+  const canUseMobileMoney = Boolean(session?.paymentTransactionId);
+  const [method, setMethod] = useState(canUseMobileMoney ? "momo" : "card");
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -60,7 +66,7 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
 
   // Monte le formulaire FedaPay dans le conteneur une fois la modale affichée.
   useEffect(() => {
-    if (!isMounted || !embedRef.current) return undefined;
+    if (!isMounted || method !== "card" || !embedRef.current) return undefined;
     let active = true;
     const containerEl = embedRef.current;
     let iframeLoaded = false;
@@ -105,11 +111,27 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
       }
       window.clearTimeout(slowTimer);
     };
-  }, [isMounted, session]);
+  }, [isMounted, method, session]);
 
   const handleOpenHostedFallback = () => {
     if (!session?.paymentUrl) return;
     window.location.assign(session.paymentUrl);
+  };
+
+  const handleChooseCard = () => {
+    if (method === "card") return;
+    setStatus("loading");
+    setMethod("card");
+  };
+
+  // Paiement approuvé : les billets sont créés, on affiche la confirmation.
+  const handleMobileMoneyPaid = () => {
+    setStatus("completed");
+    window.location.assign(
+      `/tickets/callback?status=success&transactionId=${encodeURIComponent(
+        String(session.paymentTransactionId),
+      )}`,
+    );
   };
 
   const isCompleted = status === "completed";
@@ -199,7 +221,7 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
               Opéré par FedaPay
             </span>
             <div className={styles.headerActions}>
-              {!isCompleted && session?.paymentUrl && (
+              {!isCompleted && method === "card" && session?.paymentUrl && (
                 <button
                   type="button"
                   className={styles.hostedLinkBtn}
@@ -222,46 +244,116 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
             </div>
           </header>
 
-          <div className={styles.embedFrame}>
-            {status === "loading" && (
-              <div className={styles.loader} aria-live="polite">
-                <Loader2 size={26} className={styles.spin} aria-hidden="true" />
-                <span>Chargement du paiement sécurisé…</span>
-              </div>
-            )}
-            <div ref={embedRef} className={styles.embed} />
+          {!isCompleted && canUseMobileMoney && (
+            <div
+              className={styles.methodPicker}
+              role="radiogroup"
+              aria-label="Moyen de paiement"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={method === "momo"}
+                className={`${styles.methodOption} ${
+                  method === "momo" ? styles.methodOptionActive : ""
+                }`}
+                onClick={() => setMethod("momo")}
+              >
+                <Smartphone size={20} aria-hidden="true" />
+                <span>
+                  <strong>Mobile Money</strong>
+                  <small>MTN, Moov, Celtiis</small>
+                </span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={method === "card"}
+                className={`${styles.methodOption} ${
+                  method === "card" ? styles.methodOptionActive : ""
+                }`}
+                onClick={handleChooseCard}
+              >
+                <CreditCard size={20} aria-hidden="true" />
+                <span>
+                  <strong>Carte bancaire</strong>
+                  <small>Visa, Mastercard</small>
+                </span>
+              </button>
+            </div>
+          )}
 
-            {status === "slow" && session?.paymentUrl && (
-              <div className={styles.fallbackOverlay} aria-live="polite">
-                <AlertTriangle
-                  size={28}
-                  className={styles.fallbackIcon}
-                  aria-hidden="true"
+          {method === "momo" ? (
+            <div className={styles.momoPane}>
+              {isCompleted ? (
+                <div className={styles.done} aria-live="polite">
+                  <Loader2
+                    size={30}
+                    className={styles.spin}
+                    aria-hidden="true"
+                  />
+                  <strong>Paiement reçu</strong>
+                  <span>Validation de vos billets en cours…</span>
+                </div>
+              ) : (
+                <MobileMoneyForm
+                  transactionId={session.paymentTransactionId}
+                  totalLabel={formatAmount(total, summary?.currency)}
+                  onPaid={handleMobileMoneyPaid}
+                  onRestart={() => onClose?.("failed")}
                 />
-                <strong>Le module intégré FedaPay tarde à répondre</strong>
-                <p>
-                  Continuez sans attendre sur la page de paiement sécurisée
-                  FedaPay : votre réservation reste active.
-                </p>
-                <button
-                  type="button"
-                  className={styles.fallbackBtn}
-                  onClick={handleOpenHostedFallback}
-                >
-                  <span>Ouvrir la page sécurisée FedaPay</span>
-                  <ExternalLink size={16} aria-hidden="true" />
-                </button>
-              </div>
-            )}
+              )}
+            </div>
+          ) : (
+            <div className={styles.embedFrame}>
+              {status === "loading" && (
+                <div className={styles.loader} aria-live="polite">
+                  <Loader2
+                    size={26}
+                    className={styles.spin}
+                    aria-hidden="true"
+                  />
+                  <span>Chargement du paiement sécurisé…</span>
+                </div>
+              )}
+              <div ref={embedRef} className={styles.embed} />
 
-            {isCompleted && (
-              <div className={styles.done} aria-live="polite">
-                <Loader2 size={30} className={styles.spin} aria-hidden="true" />
-                <strong>Paiement reçu</strong>
-                <span>Validation de vos billets en cours…</span>
-              </div>
-            )}
-          </div>
+              {status === "slow" && session?.paymentUrl && (
+                <div className={styles.fallbackOverlay} aria-live="polite">
+                  <AlertTriangle
+                    size={28}
+                    className={styles.fallbackIcon}
+                    aria-hidden="true"
+                  />
+                  <strong>Le module intégré FedaPay tarde à répondre</strong>
+                  <p>
+                    Continuez sans attendre sur la page de paiement sécurisée
+                    FedaPay : votre réservation reste active.
+                  </p>
+                  <button
+                    type="button"
+                    className={styles.fallbackBtn}
+                    onClick={handleOpenHostedFallback}
+                  >
+                    <span>Ouvrir la page sécurisée FedaPay</span>
+                    <ExternalLink size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              {isCompleted && (
+                <div className={styles.done} aria-live="polite">
+                  <Loader2
+                    size={30}
+                    className={styles.spin}
+                    aria-hidden="true"
+                  />
+                  <strong>Paiement reçu</strong>
+                  <span>Validation de vos billets en cours…</span>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </div>
     </div>,

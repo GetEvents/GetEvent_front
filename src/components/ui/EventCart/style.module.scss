@@ -230,6 +230,47 @@
   }
 }
 
+// ---- Jauge des places --------------------------------------------------------
+
+.seats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.65rem;
+}
+
+.seatsBar {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ge-cyan, #00b3ff);
+  }
+}
+
+.seatsLabel {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.76rem;
+}
+
+// Dernières places : jauge et texte en orange.
+.seatsLow {
+  .seatsBar span {
+    background: #f59e0b;
+  }
+
+  .seatsLabel {
+    color: #fbbf24;
+    font-weight: 700;
+  }
+}
+
 // ---- Actions -----------------------------------------------------------------
 
 .eventactin {

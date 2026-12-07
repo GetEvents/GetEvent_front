@@ -172,202 +172,160 @@
   line-height: 1.55;
 }
 
-.ctaGroup {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  margin-bottom: 1.75rem;
+.trustLine {
+  max-width: 34rem;
+  margin: 0.85rem 0 0;
+  color: var(--ge-night-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+
+  strong {
+    color: var(--ge-night-ink, #ffffff);
+  }
 }
 
-.primaryBtn {
+// ---- Recherche du hero (envoie vers /events) ---------------------------------
+
+.search {
+  // Au-dessus des cartes qui suivent : la liste ouverte déborde du bloc.
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  max-width: 44rem;
+  padding: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1rem;
+  background: rgba(10, 14, 22, 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+
+  @media (min-width: 720px) {
+    grid-template-columns: 1.4fr 1fr 1fr auto;
+    align-items: stretch;
+  }
+}
+
+.searchField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.7rem;
+  background: rgba(255, 255, 255, 0.06);
+  text-align: left;
+
+  span {
+    color: #94a3b8;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.92rem;
+    outline: none;
+
+    &::placeholder {
+      color: rgba(255, 255, 255, 0.45);
+    }
+  }
+
+  &:focus-within {
+    box-shadow: 0 0 0 2px var(--ge-cyan, #00b3ff);
+  }
+}
+
+// Champ « liste » (composant SearchSelect) : même cadre que les autres.
+.searchSelect {
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.7rem;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.searchButton {
   @include ds.button(accent, md);
-  padding: 0.72rem 1.2rem;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  border-radius: 12px;
+  gap: 0.45rem;
+  min-height: 2.9rem;
+  padding: 0.7rem 1.2rem;
+  border-radius: 0.7rem;
   background: linear-gradient(135deg, #00b3ff 0%, #0077b6 100%);
   color: #06090e;
-  box-shadow: 0 4px 16px rgba(0, 179, 255, 0.3);
-
-  svg {
-    transition: transform 0.2s ease;
-  }
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
 
   &:hover {
     background: linear-gradient(135deg, #2eccff 0%, #008ece 100%);
-    box-shadow: 0 6px 22px rgba(0, 179, 255, 0.45);
-    transform: translateY(-1px);
-
-    svg {
-      transform: translate(2px, -2px);
-    }
   }
 }
 
-.secondaryBtn {
-  @include ds.button(outline-light, md);
-  padding: 0.72rem 1.2rem;
-  font-size: 0.78rem;
+// ---- Deux entrées : je participe / j'organise --------------------------------
+
+.paths {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  max-width: 44rem;
+  margin-top: 1.5rem;
+  text-align: left;
+
+  @media (min-width: 640px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.pathCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.pathTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: #ffffff;
+  font-size: 1rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.25);
-    transform: translateY(-1px);
+  svg {
+    color: var(--ge-cyan, #00b3ff);
   }
 }
 
-.trustLine {
-  max-width: 34rem;
+.pathText {
   margin: 0;
   color: var(--ge-night-muted);
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   line-height: 1.5;
 }
 
-// ---- Découverte rapide dans le Hero -----------------------------------------
-
-.quickDiscovery {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 2rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-
-  @media (min-width: 640px) {
-    flex-direction: row;
-    align-items: center;
-  }
-}
-
-.quickDiscoveryLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: #94a3b8;
-  font-size: 0.75rem;
+.pathLink {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+  color: var(--ge-cyan, #00b3ff);
+  font-size: 0.88rem;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-
-  svg {
-    color: var(--ge-cyan);
-  }
-}
-
-.quickPillsList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.quickPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.8rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #e2e8f0;
-  font-size: 0.75rem;
-  font-weight: 700;
   text-decoration: none;
-  transition: all 0.2s ease;
-
-  svg {
-    color: var(--ge-cyan);
-    transition: transform 0.2s ease;
-  }
 
   &:hover {
-    border-color: rgba(0, 179, 255, 0.45);
-    background: rgba(0, 179, 255, 0.15);
-    color: #ffffff;
-    transform: translateY(-1px);
-
-    svg {
-      transform: scale(1.15);
-    }
-  }
-}
-
-// ---- Bandeau Défilant Événementiel (Ticker style HowItWorks) ----------------
-
-.ticker,
-.marqueeSection {
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-  padding: 1.1rem 0;
-  background: #090c12;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  white-space: nowrap;
-  user-select: none;
-  z-index: 10;
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 8%,
-    #000 92%,
-    transparent
-  );
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 8%,
-    #000 92%,
-    transparent
-  );
-}
-
-.tickerTrack,
-.marqueeTrack {
-  display: flex;
-  gap: 2.5rem;
-  width: max-content;
-  animation: ticker 32s linear infinite;
-  will-change: transform;
-
-  &:hover {
-    animation-play-state: paused;
-  }
-}
-
-.tickerSolid,
-.tickerOutline {
-  @include ds.display(clamp(1.6rem, 4vw, 2.6rem));
-  white-space: nowrap;
-}
-
-.tickerSolid {
-  color: var(--ge-night-ink, #ffffff);
-}
-
-.tickerOutline {
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(245, 245, 244, 0.55);
-}
-
-@keyframes ticker {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    // La liste est dupliquée : décaler de la moitié boucle sans à-coup.
-    transform: translateX(calc(-50% - 1.25rem));
+    text-decoration: underline;
   }
 }
 
@@ -454,21 +412,10 @@
   }
 
   .description,
-  .trustLine {
+  .trustLine,
+  .search,
+  .paths {
     margin-right: auto;
     margin-left: auto;
-  }
-
-  .ctaGroup {
-    justify-content: center;
-  }
-
-  .quickDiscovery {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .quickPillsList {
-    justify-content: center;
   }
 }

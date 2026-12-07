@@ -951,6 +951,8 @@ export default function Dashboard({ count = null }) {
       balance: balanceResult.balance ?? 0,
       reservedBalance: balanceResult.reservedBalance ?? 0,
       availableBalance: balanceResult.availableBalance ?? 0,
+      heldBalance: balanceResult.heldBalance ?? 0,
+      nextReleaseAt: balanceResult.nextReleaseAt ?? null,
       currency: balanceResult.currency || "XOF",
     };
   }, [balanceResult]);
@@ -1249,7 +1251,10 @@ export default function Dashboard({ count = null }) {
     if (amount > availableBalance) {
       setPayoutMessage({
         type: "error",
-        message: "Le solde disponible est insuffisant pour ce retrait.",
+        message:
+          Number(organizerBalance?.heldBalance ?? 0) > 0
+            ? "Ce montant dépasse votre solde disponible. Les ventes d'un événement deviennent retirables 24 h après sa fin."
+            : "Le solde disponible est insuffisant pour ce retrait.",
       });
       return;
     }
@@ -1419,6 +1424,26 @@ export default function Dashboard({ count = null }) {
                   </span>
                 )}
               </div>
+              {organizerBalance?.heldBalance > 0 && (
+                <p className={styles.payout_hint}>
+                  {new Intl.NumberFormat("fr-FR", {
+                    style: "currency",
+                    currency: organizerBalance.currency,
+                    maximumFractionDigits: 0,
+                  }).format(organizerBalance.heldBalance)}{" "}
+                  de ventes bloqués jusqu&apos;à 24 h après la fin de vos
+                  événements
+                  {organizerBalance.nextReleaseAt &&
+                    `. Prochain déblocage : ${new Intl.DateTimeFormat("fr-FR", {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      timeZone: "Africa/Porto-Novo",
+                    }).format(new Date(organizerBalance.nextReleaseAt))}`}
+                  .
+                </p>
+              )}
               {organizerBalance && (
                 <form
                   className={styles.payout_form}

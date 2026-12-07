@@ -79,9 +79,8 @@ export default function LegalNoticePage() {
         <p>
           L’API GetEvent est actuellement déployée au moyen de services fournis
           par <strong>Render</strong>. Les images sont stockées au moyen de
-          <strong> Cloudinary</strong>. Des services de paiement de
-          <strong> Stripe</strong> et <strong>FedaPay</strong> peuvent être
-          utilisés selon le pays et le type de transaction.
+          <strong> Cloudinary</strong>. Les paiements sont traités par
+          <strong> FedaPay</strong>.
         </p>
       </section>
 

@@ -13,15 +13,17 @@ interface PageProps {
 }
 export default async function CreateEventPage({ params }: PageProps) {
   const response = await getCurrentUser();
+  const user = response?.user;
 
-  if (!response?.user) redirect("/auth/login?from=/events/new");
-  if (!["ORGANISATEUR", "ADMIN"].includes(response.user.role)) {
+  // Sans compte : le formulaire s'ouvre en brouillon, gardé sur l'appareil.
+  // Le compte organisateur n'est demandé qu'au moment de publier.
+  if (user && !["ORGANISATEUR", "ADMIN"].includes(user.role)) {
     redirect("/events");
   }
   const { id } = await params;
   return (
     <main className={styles.page}>
-      <CreateEvent id={id} />
+      <CreateEvent id={id} guest={!user} />
     </main>
   );
 }
