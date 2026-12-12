@@ -62,7 +62,7 @@ export default function RealtimeNotifications({
         onNotificationReceived((notification: Notification) => {
           const text = [notification.title, notification.message]
             .filter(Boolean)
-            .join(" — ");
+            .join(" - ");
           notify(
             text,
             TOAST_TYPES.has(notification.type) ? notification.type : "info",

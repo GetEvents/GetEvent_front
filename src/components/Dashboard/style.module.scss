@@ -1,6 +1,6 @@
 @use "../../styles/design" as ds;
 
-// Tableau de bord organisateur / administrateur — design affiche :
+// Tableau de bord organisateur / administrateur - design affiche :
 // en-tête sombre, onglets segmentés, indicateurs en grande typo, cartes claires.
 
 // Pleine largeur : tous les éléments occupent l'espace disponible
@@ -631,7 +631,7 @@
 .participant_refund {
   margin: 0 0 1rem;
   padding: 0.75rem 0.9rem;
-  border-left: 3px solid var(--app-color-success, #10b981);
+  border: 1px solid rgba(16, 185, 129, 0.3);
   border-radius: var(--ge-radius-control);
   background: rgba(16, 185, 129, 0.08);
   color: #065f46;
@@ -641,7 +641,7 @@
 .refund_admin_error {
   margin: 0 0 1rem;
   padding: 0.75rem 0.9rem;
-  border-left: 3px solid var(--app-color-danger, #ef4444);
+  border: 1px solid rgba(239, 68, 68, 0.3);
   border-radius: var(--ge-radius-control);
   background: rgba(239, 68, 68, 0.08);
   color: #991b1b;
@@ -693,8 +693,7 @@
   gap: 0.85rem;
   min-width: 0;
   padding: 1.1rem;
-  border: 1px solid var(--ge-line);
-  border-left: 4px solid #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.45);
   border-radius: var(--ge-radius-card);
   background: var(--ge-paper-raised);
 
@@ -1033,7 +1032,7 @@
 .unsubscribe_notice {
   margin: 0;
   padding: 0.75rem 0.9rem;
-  border-left: 3px solid var(--app-color-warning, #f59e0b);
+  border: 1px solid rgba(245, 158, 11, 0.35);
   border-radius: var(--ge-radius-control);
   background: rgba(245, 158, 11, 0.1);
   color: #92400e;

@@ -965,7 +965,6 @@ function EventsContent() {
           >
             <div className={style.sectionHead}>
               <div className={style.featuredTitleRow}>
-                <span className={style.liveDot} aria-hidden="true" />
                 <h2 id="featured-title" className={style.featuredTitle}>
                   À la une
                 </h2>

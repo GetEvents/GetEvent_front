@@ -294,7 +294,7 @@ const Register = ({ id, redirectTo, defaultRole }) => {
       return;
     }
 
-    // Vérification d'âge minimale (accès de base) — affiche erreur inline
+    // Vérification d'âge minimale (accès de base) - affiche erreur inline
     const age = getAge(defaultForm.date_naissance);
     if (age === null) {
       setDateError("Veuillez fournir une date de naissance valide.");
