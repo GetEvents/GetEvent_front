@@ -1,7 +1,7 @@
 @use "../../../styles/design" as ds;
 @use "../../../styles/auth-form" as af;
 
-// Formulaire d'inscription (2 étapes) — styles communs dans
+// Formulaire d'inscription (2 étapes) - styles communs dans
 // src/styles/_auth-form.scss, spécificités ci-dessous.
 @include af.shell;
 

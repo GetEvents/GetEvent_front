@@ -1,6 +1,6 @@
 @use "../../styles/design" as ds;
 
-// Page d'accueil — design « affiche ».
+// Page d'accueil - design « affiche ».
 // Le hero est un bloc sombre ; les sections suivantes alternent clair / sombre.
 
 // Fond et image du hero : identiques à la version d'origine (carte arrondie,
@@ -113,15 +113,6 @@
   align-items: center;
   gap: 0.6rem;
   margin-bottom: 1.5rem;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ge-cyan);
-  box-shadow: 0 0 12px rgba(0, 179, 255, 0.8);
-  animation: pulse 2s ease-in-out infinite;
 }
 
 .heroTitle {
@@ -374,16 +365,6 @@
 
 // ---- Animations --------------------------------------------------------------
 
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
-  }
-}
-
 @keyframes cursorBlink {
   50% {
     opacity: 0;
@@ -391,7 +372,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dot,
   .typingCursor {
     animation: none;
   }

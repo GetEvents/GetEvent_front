@@ -529,7 +529,7 @@ export default function MessagesWorkspace({
                               </>
                             ) : (
                               <span className={styles.previewEmpty}>
-                                Aucun message — lancez la discussion
+                                Aucun message - lancez la discussion
                               </span>
                             )}
                           </span>

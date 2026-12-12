@@ -1,4 +1,4 @@
-// Page « Événements » — design billetterie & sorties : fond nuit, accent
+// Page « Événements » - design billetterie & sorties : fond nuit, accent
 // cyan, pilules arrondies, verre dépoli, affiches plein cadre.
 
 $bg: #0b0d12;
@@ -230,19 +230,6 @@ $line-strong: rgba(255, 255, 255, 0.2);
   );
 }
 
-.heroGlow {
-  position: absolute;
-  top: -2.5rem;
-  right: -2.5rem;
-  width: 14rem;
-  height: 14rem;
-  border-radius: 999px;
-  background: rgba(0, 168, 255, 0.25);
-  filter: blur(64px);
-  pointer-events: none;
-  animation: heroGlowPulse 8s ease-in-out infinite alternate;
-}
-
 @keyframes heroCameraDrift {
   0% {
     transform: scale(1.04) translate3d(0, 0, 0);
@@ -311,24 +298,12 @@ $line-strong: rgba(255, 255, 255, 0.2);
   }
 }
 
-@keyframes heroGlowPulse {
-  0% {
-    opacity: 0.65;
-    transform: scale(0.95);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .heroImage,
   .heroBeamLeft,
   .heroBeamRight,
   .heroStagePulse,
-  .heroBokeh,
-  .heroGlow {
+  .heroBokeh {
     animation: none;
   }
 }
@@ -774,15 +749,6 @@ $line-strong: rgba(255, 255, 255, 0.2);
   display: flex;
   align-items: center;
   gap: 0.65rem;
-}
-
-.liveDot {
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 999px;
-  background: $accent;
-  box-shadow: 0 0 10px rgba(0, 179, 255, 0.8);
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 @keyframes pulse {
@@ -1617,10 +1583,6 @@ $line-strong: rgba(255, 255, 255, 0.2);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .liveDot {
-    animation: none;
-  }
-
   .featuredImage {
     transition: none;
   }

@@ -1,4 +1,4 @@
-// Page « Mes favoris » — thème sombre immersif harmonisé avec Découvrir & Billets,
+// Page « Mes favoris » - thème sombre immersif harmonisé avec Découvrir & Billets,
 // relevé d'une touche corail/rose pour les coups de cœur.
 
 $bg: #0b0d12;
@@ -23,24 +23,6 @@ $line: rgba(255, 255, 255, 0.09);
   @media (min-width: 768px) {
     padding: 0 2rem 5rem;
   }
-}
-
-.ambient_glow {
-  position: absolute;
-  top: -6rem;
-  right: -3rem;
-  width: 30rem;
-  height: 22rem;
-  border-radius: 999px;
-  background: radial-gradient(
-    circle,
-    rgba(244, 63, 94, 0.14) 0%,
-    rgba(0, 168, 255, 0.1) 45%,
-    transparent 72%
-  );
-  filter: blur(55px);
-  pointer-events: none;
-  z-index: 0;
 }
 
 // ---- En-tête -----------------------------------------------------------------

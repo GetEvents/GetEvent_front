@@ -482,7 +482,7 @@ export default function TicketPurchaseModal({
             ) : (
               <div className={styles.priceRow}>
                 <span>Aucun billet sélectionné</span>
-                <span>—</span>
+                <span>-</span>
               </div>
             )
           ) : (

@@ -220,7 +220,7 @@ export default function ParticipationsPage() {
           <div className={style.header_text}>
             <h1 className={style.main_title}>Mes billets</h1>
             <p className={style.description}>
-              Vos billets QR code, toujours dans votre poche — même sans
+              Vos billets QR code, toujours dans votre poche - même sans
               connexion à l&apos;entrée.
             </p>
           </div>

@@ -1,6 +1,6 @@
 @use "../../../styles/design" as ds;
 
-// Formulaire de création / modification d'événement — design affiche :
+// Formulaire de création / modification d'événement - design affiche :
 // bandeau sombre avec le suivi des 3 étapes, carte claire pour le formulaire,
 // aperçu en direct façon billet (sombre, talon perforé).
 
@@ -190,15 +190,24 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.formColumn {
-  @include ds.card;
-  min-width: 0;
-  padding: 1.5rem 1.25rem;
-  border-radius: var(--ge-radius-panel);
+// Champs et aperçu gardés montés mais cachés pendant le récapitulatif.
+.isHidden {
+  display: none !important;
+}
 
-  @media (min-width: 768px) {
-    padding: 2.25rem;
+.submitActions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.6rem;
+
+  > button {
+    min-height: 3.25rem;
   }
+}
+
+// Colonne du formulaire : sans fond, les blocs sont des cartes séparées.
+.formColumn {
+  min-width: 0;
 }
 
 .form {
@@ -208,8 +217,114 @@
 }
 
 .stepHead {
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--ge-line);
+  padding: 0 0.25rem;
+}
+
+// ---- Blocs du formulaire -----------------------------------------------------
+
+.formCards {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.formCard {
+  @include ds.card;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  min-width: 0;
+  padding: 1.4rem 1.1rem;
+  border-radius: var(--ge-radius-panel);
+
+  @media (min-width: 768px) {
+    padding: 1.75rem 1.75rem 2rem;
+  }
+
+  > div {
+    margin-bottom: 0;
+  }
+}
+
+.formCardTitle {
+  @include ds.display(1.15rem);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+
+  span {
+    @include ds.outline-text(var(--ge-blue), 1px);
+    font-size: 1.05rem;
+  }
+}
+
+// Gratuit | Payant
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-control);
+  background: var(--ge-paper);
+
+  button {
+    min-height: 2.75rem;
+    border: 0;
+    border-radius: calc(var(--ge-radius-control) - 2px);
+    background: transparent;
+    color: var(--ge-ink-muted);
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition:
+      background 150ms ease,
+      color 150ms ease;
+
+    &:hover:not(:disabled) {
+      color: var(--ge-ink);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    @include ds.focus-ring;
+  }
+}
+
+.segmentActive {
+  background: #ffffff !important;
+  color: var(--ge-ink) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+}
+
+.capacityTotal {
+  margin: 0.75rem 0 0;
+  color: var(--ge-ink-muted);
+  font-size: 0.86rem;
+
+  strong {
+    color: var(--ge-ink);
+  }
+}
+
+// Lien discret dans une aide (« Retirer la fin »).
+.textBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ge-blue, #0284c7);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  @include ds.focus-ring;
 }
 
 .stepKicker {
@@ -296,6 +411,13 @@
 
 .fieldLabel {
   @include ds.field-label;
+
+  // Icône devant le libellé (Galerie, Programme) : sur la même ligne.
+  &:has(> svg) {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
 }
 
 .labelRow {
@@ -481,7 +603,7 @@
   gap: 0.6rem;
   margin: 0;
   padding: 0.8rem 0.9rem;
-  border-left: 3px solid var(--app-color-warning, #f59e0b);
+  border: 1px solid rgba(245, 158, 11, 0.35);
   border-radius: var(--ge-radius-control);
   background: rgba(245, 158, 11, 0.1);
   color: #92400e;
@@ -608,7 +730,7 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.9rem 1rem;
-  border-left: 3px solid var(--ge-cyan);
+  border: 1px solid rgba(0, 179, 255, 0.3);
   border-radius: var(--ge-radius-control);
   background: rgba(0, 179, 255, 0.08);
 
@@ -674,6 +796,9 @@
 
   dt {
     @include ds.label(var(--ge-ink-muted));
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
     margin-bottom: 0.2rem;
     font-size: 0.66rem;
   }
@@ -723,7 +848,7 @@
     gap: 0.45rem;
   }
 
-  // Mobile : boutons empilés sur toute la largeur — action principale
+  // Mobile : boutons empilés sur toute la largeur - action principale
   // (Suivant / Publier) en premier, « Précédent » dessous, puis l'étape.
   @media (max-width: 519px) {
     grid-template-columns: minmax(0, 1fr);
@@ -1539,16 +1664,36 @@
   }
 }
 
+// Barre d'action collée en bas de l'écran pendant la saisie.
 .submitBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--ge-line);
+  gap: 0.5rem;
+  padding: 0.85rem 1rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--ge-line);
+  border-radius: var(--ge-radius-panel);
+  background: var(--ge-paper-raised);
+  box-shadow: 0 -10px 30px -18px rgba(15, 23, 42, 0.35);
 
   > button {
     width: 100%;
     min-height: 3.25rem;
+  }
+}
+
+// Texte blanc sur bleu plus profond : contraste AA.
+.submitBar .ctaButton {
+  border-color: #0277b6;
+  background: #0277b6;
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    border-color: #01659b;
+    background: #01659b;
+    color: #ffffff;
   }
 }
 
