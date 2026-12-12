@@ -476,8 +476,6 @@ export default function ParticipationCallbackClient() {
       {/* Hero festif */}
       <section className={styles.hero} aria-live="polite">
         <div className={styles.heroBackdrop} aria-hidden="true">
-          <div className={styles.heroGlowCyan} />
-          <div className={styles.heroGlowAmber} />
           <div className={styles.starburst} />
           {CONFETTI_PIECES.map((piece, idx) => (
             <span

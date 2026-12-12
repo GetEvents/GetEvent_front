@@ -1,4 +1,4 @@
-// Page de confirmation post-paiement (/tickets/callback) — Dark Mode Nightlife
+// Page de confirmation post-paiement (/tickets/callback) - Dark Mode Nightlife
 
 $canvas: #0b0d12;
 $surface: #141821;
@@ -46,37 +46,6 @@ $danger: #ef4444;
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
-}
-
-.heroGlowCyan {
-  position: absolute;
-  top: -120px;
-  left: 50%;
-  width: 680px;
-  height: 420px;
-  transform: translateX(-55%);
-  border-radius: 999px;
-  background: radial-gradient(
-    closest-side,
-    rgba(0, 168, 255, 0.22),
-    transparent 70%
-  );
-  filter: blur(20px);
-}
-
-.heroGlowAmber {
-  position: absolute;
-  top: -60px;
-  right: 8%;
-  width: 420px;
-  height: 360px;
-  border-radius: 999px;
-  background: radial-gradient(
-    closest-side,
-    rgba(251, 191, 36, 0.14),
-    transparent 70%
-  );
-  filter: blur(24px);
 }
 
 .starburst {

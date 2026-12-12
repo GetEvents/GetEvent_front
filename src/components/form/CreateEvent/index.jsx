@@ -15,10 +15,8 @@ import {
   Images,
   ImageUp,
   ListOrdered,
-  LockOpen,
   MapPin,
   Plus,
-  Ticket,
   Trash2,
   TriangleAlert,
   UserCheck,
@@ -33,6 +31,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { canSellTickets } from "@/lib/payment-countries";
 import { CATEGORY_LABELS, EVENT_CATEGORIES } from "@/lib/categories";
 import { findInvalidEventStep } from "@/lib/event-form-validation";
+import { PLATFORM_FEE_PERCENT, splitSale } from "@/lib/fees";
 import {
   clearEventDraft,
   draftToImage,
@@ -57,6 +56,11 @@ const DEFAULT_TICKET_TYPES = [
 ];
 
 // Durée par défaut quand l'heure de fin n'est pas renseignée.
+// Affiche : formats acceptés par le back, poids limité par l'envoi (5 Mo).
+const POSTER_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const POSTER_ACCEPT = POSTER_TYPES.join(",");
+const POSTER_MAX_BYTES = 5 * 1024 * 1024;
+
 const DEFAULT_DURATION_HOURS = 3;
 
 // Formulaire de création / modification d'événement sur un seul écran :
@@ -80,6 +84,10 @@ const CreateEvent = ({ id, guest = false }) => {
 
   // Détails facultatifs repliés à la création, ouverts en modification.
   const [showDetails, setShowDetails] = useState(Boolean(id));
+  // Étape « Récapitulatif » : relecture avant la publication.
+  const [reviewing, setReviewing] = useState(false);
+  // Date et heure de fin : repliées tant qu'elles sont vides.
+  const [showEnd, setShowEnd] = useState(false);
   const [eventImage, setEventImage] = useState(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
   const imagePreviewUrlRef = useRef(null);
@@ -149,6 +157,20 @@ const CreateEvent = ({ id, guest = false }) => {
 
   // Nouvelle affiche choisie : elle rejoint le brouillon.
   const handleEventImagePick = async (file) => {
+    if (file && !POSTER_TYPES.includes(file.type)) {
+      notify(
+        "Affiche refusée : choisissez une image JPG, PNG ou WebP.",
+        "error",
+      );
+      return;
+    }
+    if (file && file.size > POSTER_MAX_BYTES) {
+      notify(
+        "Affiche trop lourde : 5 Mo maximum. Réduisez-la puis réessayez.",
+        "error",
+      );
+      return;
+    }
     handleEventImageChange(file);
     if (id) return;
     draftImageRef.current = file ? await imageToDraft(file) : null;
@@ -208,9 +230,17 @@ const CreateEvent = ({ id, guest = false }) => {
 
   const addTicketTypeRow = () => {
     if (ticketTypes.length >= 10) return;
+    // Le bouton dit « Ajouter un billet VIP » tant qu'il n'y a qu'un billet :
+    // la nouvelle ligne arrive donc déjà nommée « VIP ».
     setTicketTypes((prev) => [
       ...prev,
-      { name: "", description: "", price: "", quantity: "", maxPerOrder: 10 },
+      {
+        name: prev.length === 1 ? "VIP" : "",
+        description: "",
+        price: "",
+        quantity: "",
+        maxPerOrder: 10,
+      },
     ]);
   };
 
@@ -260,7 +290,11 @@ const CreateEvent = ({ id, guest = false }) => {
           setTicketTypes(draft.ticketTypes);
         }
         if (Array.isArray(draft.program)) setProgram(draft.program);
-        if (draft.form?.description || draft.image || draft.program?.length) {
+        if (
+          draft.form?.nominative ||
+          draft.form?.practicalInfo ||
+          draft.form?.refundPolicy
+        ) {
           setShowDetails(true);
         }
         if (draft.image) {
@@ -390,6 +424,15 @@ const CreateEvent = ({ id, guest = false }) => {
     }
   }, [eventQuery.data, id]);
 
+  const endVisible = showEnd || Boolean(form.endDate || form.endTime);
+  const clearEnd = () => {
+    setForm((prev) => ({ ...prev, endDate: "", endTime: "" }));
+    setShowEnd(false);
+  };
+  const isFreeEntry = ticketSalesBlocked || form.isFree;
+  const setTicketMode = (free) =>
+    setForm((prev) => ({ ...prev, isFree: free }));
+
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
     setForm((prevForm) => ({
@@ -460,6 +503,13 @@ const CreateEvent = ({ id, guest = false }) => {
       return;
     }
 
+    // Premier clic : récapitulatif à relire ; le second publie.
+    if (!reviewing) {
+      setReviewing(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
     // Sans compte : le brouillon est gardé, puis inscription. Le formulaire
     // le reprend au retour, prêt à publier.
     if (guest) {
@@ -482,7 +532,7 @@ const CreateEvent = ({ id, guest = false }) => {
           "info",
         );
       }
-      window.location.href = GUEST_PUBLISH_URL;
+      window.location.assign(GUEST_PUBLISH_URL);
       return;
     }
 
@@ -590,15 +640,26 @@ const CreateEvent = ({ id, guest = false }) => {
       })
     : "";
   const detailsCount = [
-    form.description.trim(),
-    imagePreviewUrl,
-    form.endDate && form.endTime,
-    cleanedProgram.length,
-    allGalleryPreviews.length,
     form.nominative,
     form.practicalInfo.trim(),
     form.refundPolicy.trim(),
   ].filter(Boolean).length;
+  const backToForm = () => {
+    setReviewing(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const displayDate = (value) => {
+    if (!value) return "";
+    const date = new Date(`${formatDate(value)}T00:00`);
+    return Number.isNaN(date.getTime())
+      ? ""
+      : date.toLocaleDateString("fr-FR", {
+          weekday: "short",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        });
+  };
   const submitLabel = pending
     ? "Enregistrement…"
     : id
@@ -641,20 +702,24 @@ const CreateEvent = ({ id, guest = false }) => {
         </p>
       </header>
 
-      <div className={style.layout}>
+      <div className={`${style.layout} ${reviewing ? style.layoutFull : ""}`}>
         {/* ---- Formulaire ---- */}
         <div className={style.formColumn}>
           <form className={style.form} onSubmit={handleSubmit} noValidate>
             <div className={style.stepHead}>
-              <h2 className={style.stepTitle}>Votre événement</h2>
+              <h2 className={style.stepTitle}>
+                {reviewing ? "Récapitulatif" : "Votre événement"}
+              </h2>
               <p className={style.stepText}>
-                {guest
-                  ? "Aucun compte ni e-mail demandé pour remplir ce formulaire."
-                  : "Les champs ci-dessous suffisent pour publier."}
+                {reviewing
+                  ? "Relisez avant de publier. Un détail à corriger ? Revenez au formulaire, rien n'est perdu."
+                  : guest
+                    ? "Aucun compte ni e-mail demandé pour remplir ce formulaire."
+                    : "Les champs ci-dessous suffisent pour publier."}
               </p>
             </div>
 
-            {useDraft && (guest || draftRestored) && (
+            {!reviewing && useDraft && (guest || draftRestored) && (
               <div className={style.draftBar} role="status">
                 <span>
                   {guest
@@ -673,19 +738,108 @@ const CreateEvent = ({ id, guest = false }) => {
               </div>
             )}
 
-            <div className={style.stepBody}>
-              <Input
-                label="Titre de l'événement"
-                type="text"
-                name="title"
-                placeholder="Ex : Soirée Jazz & Soul de Cotonou"
-                required
-                maxLength={100}
-                value={form.title}
-                handleChange={handleInputChange}
-              />
+            {/* Champs gardés montés pendant le récapitulatif (lieu Google). */}
+            <div
+              className={`${style.formCards} ${reviewing ? style.isHidden : ""}`}
+            >
+              <section className={style.formCard}>
+                <h3 className={style.formCardTitle}>
+                  <span>1</span> L&apos;essentiel
+                </h3>
+                <Input
+                  label="Titre de l'événement"
+                  type="text"
+                  name="title"
+                  placeholder="Ex : Soirée Jazz & Soul de Cotonou"
+                  required
+                  maxLength={100}
+                  value={form.title}
+                  handleChange={handleInputChange}
+                />
 
-              <div className={style.pair}>
+                <div>
+                  <label htmlFor="description" className={style.fieldLabel}>
+                    Description
+                  </label>
+                  <textarea
+                    id="description"
+                    name="description"
+                    className={style.descriptionInput}
+                    placeholder="Une ou deux phrases suffisent : artistes, ambiance, ce qu'il faut savoir avant de venir."
+                    value={form.description}
+                    onChange={handleInputChange}
+                    maxLength={10000}
+                    rows="4"
+                  />
+                </div>
+
+                <div>
+                  <span className={style.fieldLabel}>Affiche</span>
+                  <label
+                    htmlFor="imageInput"
+                    className={`${style.uploadZone} ${eventImage ? style.uploadZoneFilled : ""}`}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const file = e.dataTransfer.files[0];
+                      if (file) handleEventImagePick(file);
+                    }}
+                  >
+                    {eventImage ? (
+                      <div className={style.uploadFile}>
+                        {imagePreviewUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={imagePreviewUrl}
+                            alt="Aperçu de l'image choisie"
+                            className={style.uploadThumb}
+                          />
+                        )}
+                        <div className={style.uploadInfo}>
+                          <p className={style.fileName}>{eventImage.name}</p>
+                          <p className={style.fileSize}>
+                            {(eventImage.size / 1024).toFixed(0)} Ko
+                          </p>
+                          <button
+                            type="button"
+                            className={style.changeBtn}
+                            onClick={(e) => {
+                              // Évite le double déclenchement du label.
+                              e.preventDefault();
+                              document.getElementById("imageInput").click();
+                            }}
+                          >
+                            Changer l&apos;image
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className={style.uploadPrompt}>
+                        <span className={style.uploadIcon} aria-hidden="true">
+                          <ImageUp size={26} />
+                        </span>
+                        <p className={style.uploadText}>
+                          Glissez votre affiche ici ou touchez pour choisir
+                        </p>
+                        <p className={style.uploadSubtext}>
+                          Format portrait ou carré conseillé, en JPG, PNG ou
+                          WebP (5 Mo au plus).
+                        </p>
+                        <p className={style.uploadSubtext}>
+                          Sans affiche, un visuel par défaut est utilisé.
+                        </p>
+                      </div>
+                    )}
+                    <input
+                      id="imageInput"
+                      type="file"
+                      className={style.hiddenInput}
+                      accept={POSTER_ACCEPT}
+                      onChange={(e) => handleEventImagePick(e.target.files[0])}
+                    />
+                  </label>
+                </div>
+
                 <div>
                   <label htmlFor="category" className={style.fieldLabel}>
                     Catégorie
@@ -706,14 +860,278 @@ const CreateEvent = ({ id, guest = false }) => {
                     ))}
                   </select>
                 </div>
+              </section>
+
+              <section className={style.formCard}>
+                <h3 className={style.formCardTitle}>
+                  <span>2</span> Date et lieu
+                </h3>
+                <div className={style.pair}>
+                  <Input
+                    label="Date de début"
+                    type="date"
+                    name="startDate"
+                    required
+                    value={form.startDate}
+                    handleChange={handleInputChange}
+                  />
+                  <Input
+                    label="Heure de début"
+                    type="time"
+                    name="startTime"
+                    required
+                    value={form.startTime ? formatTime(form.startTime) : ""}
+                    handleChange={handleInputChange}
+                  />
+                </div>
+
+                {endVisible ? (
+                  <div>
+                    <div className={style.pair}>
+                      <Input
+                        label="Date de fin"
+                        type="date"
+                        name="endDate"
+                        value={form.endDate}
+                        handleChange={handleInputChange}
+                      />
+                      <Input
+                        label="Heure de fin"
+                        type="time"
+                        name="endTime"
+                        value={form.endTime ? formatTime(form.endTime) : ""}
+                        handleChange={handleInputChange}
+                      />
+                    </div>
+                    <p className={style.fieldHint}>
+                      Laissez vide : l&apos;événement finit{" "}
+                      {DEFAULT_DURATION_HOURS} h après le début.{" "}
+                      <button
+                        type="button"
+                        className={style.textBtn}
+                        onClick={clearEnd}
+                      >
+                        Retirer la fin
+                      </button>
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <button
+                      type="button"
+                      className={style.addInlineBtn}
+                      onClick={() => setShowEnd(true)}
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                      Ajouter une date ou une heure de fin
+                    </button>
+                    <p className={style.fieldHint}>
+                      Sinon, l&apos;événement finit {DEFAULT_DURATION_HOURS} h
+                      après le début.
+                    </p>
+                  </div>
+                )}
+
+                <label className={style.inlineCheck}>
+                  <input
+                    type="checkbox"
+                    name="isOnline"
+                    checked={form.isOnline}
+                    onChange={handleInputChange}
+                  />
+                  <Globe size={15} aria-hidden="true" />
+                  Événement en ligne (visio ou diffusion)
+                </label>
+
+                {form.isOnline ? (
+                  <div>
+                    <Input
+                      label="Lien de l'événement"
+                      type="url"
+                      name="onlineUrl"
+                      placeholder="https://meet.google.com/abc-defg-hij"
+                      required
+                      value={form.onlineUrl}
+                      handleChange={handleInputChange}
+                    />
+                    <p className={style.fieldHint}>
+                      Visible uniquement par les participants inscrits.
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <div className="pac_card" id="pac_card">
+                      <Input
+                        label="Lieu"
+                        type="text"
+                        name="location"
+                        placeholder="Salle, quartier, ville"
+                        id="pac_input"
+                        required
+                        value={form.location}
+                        handleChange={handleInputChange}
+                      />
+                    </div>
+                    <div id="maps" className="maps"></div>
+                    <div id="infowindow-content" className={style.mapInfo}>
+                      <span id="place-name" className="title"></span>
+                      <br />
+                      <span id="place-address"></span>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              <section className={style.formCard}>
+                <h3 className={style.formCardTitle}>
+                  <span>3</span> {id ? "Places" : "Billetterie et places"}
+                </h3>
+                {!id && (
+                  <div>
+                    <div
+                      className={style.segmented}
+                      role="radiogroup"
+                      aria-label="Type d'entrée"
+                      aria-describedby={
+                        ticketSalesBlocked ? "ticket-sales-blocked" : undefined
+                      }
+                    >
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={isFreeEntry}
+                        className={
+                          isFreeEntry ? style.segmentActive : undefined
+                        }
+                        onClick={() => setTicketMode(true)}
+                      >
+                        Gratuit
+                      </button>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={!isFreeEntry}
+                        className={
+                          !isFreeEntry ? style.segmentActive : undefined
+                        }
+                        onClick={() => setTicketMode(false)}
+                        disabled={ticketSalesBlocked}
+                      >
+                        Payant
+                      </button>
+                    </div>
+                    <p className={style.fieldHint}>
+                      {isFreeEntry
+                        ? "Entrée gratuite, billet QR offert."
+                        : "Billets payants via Mobile Money ou carte."}
+                    </p>
+                  </div>
+                )}
+
+                {!id && ticketSalesBlocked && (
+                  <div
+                    id="ticket-sales-blocked"
+                    className={style.salesCountryWarning}
+                    role="note"
+                  >
+                    <TriangleAlert aria-hidden="true" />
+                    <p>
+                      La vente de billets n&apos;est disponible que pour les
+                      organisateurs basés au Bénin. Vous pouvez créer un
+                      événement gratuit.
+                    </p>
+                  </div>
+                )}
 
                 {activeCustomTypes ? (
                   <div>
-                    <span className={style.fieldLabel}>Places</span>
-                    <p className={style.capacityAuto}>
-                      {customTypesTotalQty > 0
-                        ? `${customTypesTotalQty} places`
-                        : "Somme des billets"}
+                    <div className={style.ticketTypesCompact}>
+                      <div className={style.ticketHeadRow} aria-hidden="true">
+                        <span>Billet</span>
+                        <span>Prix (F)</span>
+                        <span>Places</span>
+                        <span />
+                      </div>
+
+                      <div className={style.ticketRowsList}>
+                        {ticketTypes.map((t, index) => (
+                          <div key={index} className={style.ticketInlineRow}>
+                            <input
+                              type="text"
+                              className={style.ticketInlineInput}
+                              placeholder="Standard, VIP…"
+                              aria-label="Nom du billet"
+                              value={t.name}
+                              maxLength={60}
+                              onChange={(e) =>
+                                updateTicketType(index, "name", e.target.value)
+                              }
+                            />
+                            <input
+                              type="number"
+                              min="0"
+                              step="100"
+                              inputMode="numeric"
+                              className={style.ticketInlineInput}
+                              placeholder="2000"
+                              aria-label="Prix en F CFA"
+                              value={t.price}
+                              onChange={(e) =>
+                                updateTicketType(index, "price", e.target.value)
+                              }
+                            />
+                            <input
+                              type="number"
+                              min="1"
+                              step="1"
+                              inputMode="numeric"
+                              className={style.ticketInlineInput}
+                              placeholder="100"
+                              aria-label="Nombre de places"
+                              value={t.quantity}
+                              onChange={(e) =>
+                                updateTicketType(
+                                  index,
+                                  "quantity",
+                                  e.target.value,
+                                )
+                              }
+                            />
+                            <button
+                              type="button"
+                              className={style.ticketTrashBtn}
+                              title="Retirer ce billet"
+                              aria-label="Retirer ce billet"
+                              disabled={ticketTypes.length <= 1}
+                              onClick={() => removeTicketTypeRow(index)}
+                            >
+                              <Trash2 size={16} aria-hidden="true" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+
+                      {ticketTypes.length < 10 && (
+                        <button
+                          type="button"
+                          className={style.addInlineBtn}
+                          onClick={addTicketTypeRow}
+                        >
+                          <Plus size={15} aria-hidden="true" />
+                          {ticketTypes.length === 1
+                            ? "Ajouter un billet VIP"
+                            : "Ajouter un billet"}
+                        </button>
+                      )}
+                    </div>
+                    <p className={style.capacityTotal}>
+                      Total :{" "}
+                      <strong>
+                        {customTypesTotalQty > 0
+                          ? `${customTypesTotalQty.toLocaleString("fr-FR")} places`
+                          : "-"}
+                      </strong>{" "}
+                      (somme des billets)
                     </p>
                   </div>
                 ) : (
@@ -729,603 +1147,532 @@ const CreateEvent = ({ id, guest = false }) => {
                     handleChange={handleInputChange}
                   />
                 )}
-              </div>
+              </section>
 
-              <div className={style.pair}>
-                <Input
-                  label="Date"
-                  type="date"
-                  name="startDate"
-                  required
-                  value={form.startDate}
-                  handleChange={handleInputChange}
-                />
-                <Input
-                  label="Heure de début"
-                  type="time"
-                  name="startTime"
-                  required
-                  value={form.startTime ? formatTime(form.startTime) : ""}
-                  handleChange={handleInputChange}
-                />
-              </div>
-
-              <label className={style.inlineCheck}>
-                <input
-                  type="checkbox"
-                  name="isOnline"
-                  checked={form.isOnline}
-                  onChange={handleInputChange}
-                />
-                <Globe size={15} aria-hidden="true" />
-                Événement en ligne (visio ou diffusion)
-              </label>
-
-              {form.isOnline ? (
-                <div>
-                  <Input
-                    label="Lien de l'événement"
-                    type="url"
-                    name="onlineUrl"
-                    placeholder="https://meet.google.com/abc-defg-hij"
-                    required
-                    value={form.onlineUrl}
-                    handleChange={handleInputChange}
-                  />
-                  <p className={style.fieldHint}>
-                    Visible uniquement par les participants inscrits.
-                  </p>
-                </div>
-              ) : (
-                <div>
-                  <div className="pac_card" id="pac_card">
-                    <Input
-                      label="Lieu"
-                      type="text"
-                      name="location"
-                      placeholder="Salle, quartier, ville"
-                      id="pac_input"
-                      required
-                      value={form.location}
-                      handleChange={handleInputChange}
-                    />
-                  </div>
-                  <div id="maps" className="maps"></div>
-                  <div id="infowindow-content" className={style.mapInfo}>
-                    <span id="place-name" className="title"></span>
-                    <br />
-                    <span id="place-address"></span>
-                  </div>
-                </div>
-              )}
-
-              {!id && (
-                <div className={style.optionRow}>
-                  <div className={style.optionText}>
-                    <h3 className={style.optionTitle}>
-                      <Ticket size={16} aria-hidden="true" />
-                      Billetterie
-                    </h3>
-                    <p className={style.optionHint}>
-                      {ticketSalesBlocked || form.isFree
-                        ? "Entrée gratuite, billet QR offert."
-                        : "Billets payants via Mobile Money ou carte."}
-                    </p>
-                  </div>
-                  <div className={style.switch}>
-                    <input
-                      type="checkbox"
-                      id="isFree"
-                      name="isFree"
-                      checked={ticketSalesBlocked || form.isFree}
-                      onChange={handleInputChange}
-                      disabled={ticketSalesBlocked}
-                      aria-describedby={
-                        ticketSalesBlocked ? "ticket-sales-blocked" : undefined
-                      }
-                      className={style.switchInput}
-                    />
-                    <label htmlFor="isFree" className={style.switchLabel}>
-                      <span className={style.switchText}>
-                        {ticketSalesBlocked || form.isFree
-                          ? "Gratuit"
-                          : "Payant"}
-                      </span>
-                      <span className={style.switchTrack} aria-hidden="true" />
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {!id && ticketSalesBlocked && (
-                <div
-                  id="ticket-sales-blocked"
-                  className={style.salesCountryWarning}
-                  role="note"
-                >
-                  <TriangleAlert aria-hidden="true" />
-                  <p>
-                    La vente de billets n&apos;est disponible que pour les
-                    organisateurs basés au Bénin. Vous pouvez créer un événement
-                    gratuit.
-                  </p>
-                </div>
-              )}
-
-              {activeCustomTypes && (
-                <div className={style.ticketTypesCompact}>
-                  <div className={style.ticketHeadRow} aria-hidden="true">
-                    <span>Billet</span>
-                    <span>Prix (F)</span>
-                    <span>Places</span>
-                    <span />
+              <section className={style.formCard}>
+                <h3 className={style.formCardTitle}>
+                  <span>4</span> Pour aller plus loin
+                </h3>
+                {/* Galerie photos supplémentaires (jusqu'à 4) */}
+                <div className={style.gallerySection}>
+                  <div className={style.labelRow}>
+                    <span className={style.fieldLabel}>
+                      <Images size={14} aria-hidden="true" /> Galerie photos (
+                      {allGalleryPreviews.length}/{MAX_GALLERY_PHOTOS})
+                    </span>
                   </div>
 
-                  <div className={style.ticketRowsList}>
-                    {ticketTypes.map((t, index) => (
-                      <div key={index} className={style.ticketInlineRow}>
-                        <input
-                          type="text"
-                          className={style.ticketInlineInput}
-                          placeholder="Standard, VIP…"
-                          aria-label="Nom du billet"
-                          value={t.name}
-                          maxLength={60}
-                          onChange={(e) =>
-                            updateTicketType(index, "name", e.target.value)
-                          }
-                        />
-                        <input
-                          type="number"
-                          min="0"
-                          step="100"
-                          inputMode="numeric"
-                          className={style.ticketInlineInput}
-                          placeholder="2000"
-                          aria-label="Prix en F CFA"
-                          value={t.price}
-                          onChange={(e) =>
-                            updateTicketType(index, "price", e.target.value)
-                          }
-                        />
-                        <input
-                          type="number"
-                          min="1"
-                          step="1"
-                          inputMode="numeric"
-                          className={style.ticketInlineInput}
-                          placeholder="100"
-                          aria-label="Nombre de places"
-                          value={t.quantity}
-                          onChange={(e) =>
-                            updateTicketType(index, "quantity", e.target.value)
-                          }
+                  <div className={style.galleryGrid}>
+                    {existingGallery.map((url) => (
+                      <div key={url} className={style.galleryItem}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={url}
+                          alt="Photo de galerie"
+                          className={style.galleryThumb}
                         />
                         <button
                           type="button"
-                          className={style.ticketTrashBtn}
-                          title="Retirer ce billet"
-                          aria-label="Retirer ce billet"
-                          disabled={ticketTypes.length <= 1}
-                          onClick={() => removeTicketTypeRow(index)}
+                          className={style.galleryRemoveBtn}
+                          onClick={() => handleRemoveExistingGallery(url)}
+                          aria-label="Retirer cette photo de la galerie"
                         >
-                          <Trash2 size={16} aria-hidden="true" />
+                          <X size={13} />
                         </button>
                       </div>
                     ))}
-                  </div>
 
-                  {ticketTypes.length < 10 && (
-                    <button
-                      type="button"
-                      className={style.addInlineBtn}
-                      onClick={addTicketTypeRow}
-                    >
-                      <Plus size={15} aria-hidden="true" />
-                      {ticketTypes.length === 1
-                        ? "Ajouter un billet VIP"
-                        : "Ajouter un billet"}
-                    </button>
-                  )}
-                </div>
-              )}
+                    {galleryFiles.map((item, idx) => (
+                      <div key={item.previewUrl} className={style.galleryItem}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.previewUrl}
+                          alt={`Photo ajoutée ${idx + 1}`}
+                          className={style.galleryThumb}
+                        />
+                        <button
+                          type="button"
+                          className={style.galleryRemoveBtn}
+                          onClick={() => handleRemoveNewGallery(idx)}
+                          aria-label="Retirer cette photo"
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    ))}
 
-              {/* ---- Détails facultatifs, repliés ---- */}
-              <div className={style.more}>
-                <button
-                  type="button"
-                  className={style.moreToggle}
-                  aria-expanded={showDetails}
-                  aria-controls="event-details"
-                  onClick={() => setShowDetails((open) => !open)}
-                >
-                  <span>
-                    <strong>Ajouter des détails</strong>
-                    <small>
-                      Facultatif : description, affiche, heure de fin,
-                      programme…
-                      {detailsCount > 0 &&
-                        ` (${detailsCount} renseigné${detailsCount > 1 ? "s" : ""})`}
-                    </small>
-                  </span>
-                  <ChevronDown
-                    size={18}
-                    aria-hidden="true"
-                    className={showDetails ? style.moreIconOpen : undefined}
-                  />
-                </button>
-
-                {showDetails && (
-                  <div id="event-details" className={style.moreBody}>
-                    <div>
-                      <label htmlFor="description" className={style.fieldLabel}>
-                        Description
-                      </label>
-                      <textarea
-                        id="description"
-                        name="description"
-                        className={style.descriptionInput}
-                        placeholder="Une ou deux phrases suffisent : artistes, ambiance, ce qu'il faut savoir avant de venir."
-                        value={form.description}
-                        onChange={handleInputChange}
-                        maxLength={10000}
-                        rows="4"
-                      />
-                    </div>
-
-                    <div>
-                      <span className={style.fieldLabel}>Affiche</span>
-                      <label
-                        htmlFor="imageInput"
-                        className={`${style.uploadZone} ${eventImage ? style.uploadZoneFilled : ""}`}
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          const file = e.dataTransfer.files[0];
-                          if (file) handleEventImagePick(file);
-                        }}
-                      >
-                        {eventImage ? (
-                          <div className={style.uploadFile}>
-                            {imagePreviewUrl && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={imagePreviewUrl}
-                                alt="Aperçu de l'image choisie"
-                                className={style.uploadThumb}
-                              />
-                            )}
-                            <div className={style.uploadInfo}>
-                              <p className={style.fileName}>
-                                {eventImage.name}
-                              </p>
-                              <p className={style.fileSize}>
-                                {(eventImage.size / 1024).toFixed(0)} Ko
-                              </p>
-                              <button
-                                type="button"
-                                className={style.changeBtn}
-                                onClick={(e) => {
-                                  // Évite le double déclenchement du label.
-                                  e.preventDefault();
-                                  document.getElementById("imageInput").click();
-                                }}
-                              >
-                                Changer l&apos;image
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className={style.uploadPrompt}>
-                            <span
-                              className={style.uploadIcon}
-                              aria-hidden="true"
-                            >
-                              <ImageUp size={26} />
-                            </span>
-                            <p className={style.uploadText}>
-                              Glissez votre affiche ici ou touchez pour choisir
-                            </p>
-                            <p className={style.uploadSubtext}>
-                              Sans affiche, un visuel par défaut est utilisé.
-                            </p>
-                          </div>
-                        )}
+                    {allGalleryPreviews.length < MAX_GALLERY_PHOTOS && (
+                      <label className={style.galleryAddTile}>
+                        <Plus size={20} aria-hidden="true" />
+                        <span>Ajouter</span>
                         <input
-                          id="imageInput"
                           type="file"
                           className={style.hiddenInput}
                           accept="image/*"
-                          onChange={(e) =>
-                            handleEventImagePick(e.target.files[0])
-                          }
+                          multiple
+                          onChange={(e) => {
+                            handleGalleryAdd(e.target.files);
+                            e.target.value = "";
+                          }}
                         />
                       </label>
-                    </div>
+                    )}
+                  </div>
+                </div>
 
-                    <div>
-                      <div className={style.pair}>
-                        <Input
-                          label="Date de fin"
-                          type="date"
-                          name="endDate"
-                          value={form.endDate}
-                          handleChange={handleInputChange}
-                        />
-                        <Input
-                          label="Heure de fin"
-                          type="time"
-                          name="endTime"
-                          value={form.endTime ? formatTime(form.endTime) : ""}
-                          handleChange={handleInputChange}
-                        />
-                      </div>
-                      <p className={style.fieldHint}>
-                        Laissez vide : l&apos;événement finit{" "}
-                        {DEFAULT_DURATION_HOURS} h après le début.
+                <div>
+                  <span className={style.fieldLabel}>
+                    <ListOrdered size={14} aria-hidden="true" /> Programme
+                  </span>
+                  <div className={style.programEditor}>
+                    {program.length === 0 ? (
+                      <p className={style.programEmpty}>
+                        Les moments clés (ouverture des portes, artistes,
+                        conférences…) s&apos;affichent dans un onglet Programme
+                        sur la fiche.
                       </p>
-                    </div>
-
-                    {/* Galerie photos supplémentaires (jusqu'à 4) */}
-                    <div className={style.gallerySection}>
-                      <div className={style.labelRow}>
-                        <span className={style.fieldLabel}>
-                          <Images size={14} aria-hidden="true" /> Galerie photos
-                          ({allGalleryPreviews.length}/{MAX_GALLERY_PHOTOS})
-                        </span>
+                    ) : (
+                      <div className={style.programList}>
+                        {program.map((step, index) => (
+                          <div key={index} className={style.programRow}>
+                            <div className={style.programRowGrid}>
+                              <label className={style.miniField}>
+                                <span>
+                                  <Clock size={12} aria-hidden="true" /> Heure
+                                </span>
+                                <input
+                                  type="time"
+                                  value={step.time}
+                                  onChange={(e) =>
+                                    updateProgramRow(
+                                      index,
+                                      "time",
+                                      e.target.value,
+                                    )
+                                  }
+                                />
+                              </label>
+                              <label className={style.miniField}>
+                                <span>Titre de l&apos;étape</span>
+                                <input
+                                  type="text"
+                                  value={step.title}
+                                  onChange={(e) =>
+                                    updateProgramRow(
+                                      index,
+                                      "title",
+                                      e.target.value,
+                                    )
+                                  }
+                                  placeholder="Ex. Ouverture des portes"
+                                  maxLength={120}
+                                />
+                              </label>
+                              <label
+                                className={`${style.miniField} ${style.miniFieldFull}`}
+                              >
+                                <span>Détail (facultatif)</span>
+                                <input
+                                  type="text"
+                                  value={step.description}
+                                  onChange={(e) =>
+                                    updateProgramRow(
+                                      index,
+                                      "description",
+                                      e.target.value,
+                                    )
+                                  }
+                                  placeholder="Accueil, contrôle QR code et installation"
+                                  maxLength={300}
+                                />
+                              </label>
+                            </div>
+                            <button
+                              type="button"
+                              className={style.removeIconBtn}
+                              onClick={() => removeProgramRow(index)}
+                              aria-label={`Supprimer l'étape ${index + 1}`}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        ))}
                       </div>
+                    )}
 
-                      <div className={style.galleryGrid}>
-                        {existingGallery.map((url) => (
-                          <div key={url} className={style.galleryItem}>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={url}
-                              alt="Photo de galerie"
-                              className={style.galleryThumb}
-                            />
-                            <button
-                              type="button"
-                              className={style.galleryRemoveBtn}
-                              onClick={() => handleRemoveExistingGallery(url)}
-                              aria-label="Retirer cette photo de la galerie"
-                            >
-                              <X size={13} />
-                            </button>
-                          </div>
-                        ))}
+                    {program.length < 20 && (
+                      <button
+                        type="button"
+                        className={style.addRowBtn}
+                        onClick={addProgramRow}
+                      >
+                        <Plus size={15} aria-hidden="true" />
+                        Ajouter une étape au programme
+                      </button>
+                    )}
+                  </div>
+                </div>
 
-                        {galleryFiles.map((item, idx) => (
-                          <div
-                            key={item.previewUrl}
-                            className={style.galleryItem}
+                {/* ---- Détails facultatifs, repliés ---- */}
+                <div className={style.more}>
+                  <button
+                    type="button"
+                    className={style.moreToggle}
+                    aria-expanded={showDetails}
+                    aria-controls="event-details"
+                    onClick={() => setShowDetails((open) => !open)}
+                  >
+                    <span>
+                      <strong>Ajouter des détails</strong>
+                      <small>
+                        Facultatif : billets nominatifs, infos pratiques,
+                        remboursement
+                        {detailsCount > 0 &&
+                          ` (${detailsCount} renseigné${detailsCount > 1 ? "s" : ""})`}
+                      </small>
+                    </span>
+                    <ChevronDown
+                      size={18}
+                      aria-hidden="true"
+                      className={showDetails ? style.moreIconOpen : undefined}
+                    />
+                  </button>
+
+                  {showDetails && (
+                    <div id="event-details" className={style.moreBody}>
+                      <div className={style.optionRow}>
+                        <div className={style.optionText}>
+                          <h3 className={style.optionTitle}>
+                            <UserCheck size={16} aria-hidden="true" />
+                            Billets nominatifs
+                          </h3>
+                          <p className={style.optionHint}>
+                            {form.nominative
+                              ? "Le nom de chaque participant est demandé à l'achat."
+                              : "Les billets ne portent pas de nom."}
+                          </p>
+                        </div>
+                        <div className={style.switch}>
+                          <input
+                            type="checkbox"
+                            id="nominative"
+                            name="nominative"
+                            checked={form.nominative}
+                            onChange={handleInputChange}
+                            className={style.switchInput}
+                          />
+                          <label
+                            htmlFor="nominative"
+                            className={style.switchLabel}
                           >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={item.previewUrl}
-                              alt={`Photo ajoutée ${idx + 1}`}
-                              className={style.galleryThumb}
-                            />
-                            <button
-                              type="button"
-                              className={style.galleryRemoveBtn}
-                              onClick={() => handleRemoveNewGallery(idx)}
-                              aria-label="Retirer cette photo"
-                            >
-                              <X size={13} />
-                            </button>
-                          </div>
-                        ))}
-
-                        {allGalleryPreviews.length < MAX_GALLERY_PHOTOS && (
-                          <label className={style.galleryAddTile}>
-                            <Plus size={20} aria-hidden="true" />
-                            <span>Ajouter</span>
-                            <input
-                              type="file"
-                              className={style.hiddenInput}
-                              accept="image/*"
-                              multiple
-                              onChange={(e) => {
-                                handleGalleryAdd(e.target.files);
-                                e.target.value = "";
-                              }}
+                            <span className={style.switchText}>
+                              {form.nominative ? "Oui" : "Non"}
+                            </span>
+                            <span
+                              className={style.switchTrack}
+                              aria-hidden="true"
                             />
                           </label>
-                        )}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="practicalInfo"
+                          className={style.fieldLabel}
+                        >
+                          Infos pratiques
+                        </label>
+                        <textarea
+                          id="practicalInfo"
+                          name="practicalInfo"
+                          className={style.descriptionInput}
+                          placeholder="Ouverture des portes, accès, parking, restauration, pièce d'identité…"
+                          value={form.practicalInfo}
+                          onChange={handleInputChange}
+                          maxLength={4000}
+                          rows="3"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="refundPolicy"
+                          className={style.fieldLabel}
+                        >
+                          Conditions et remboursement
+                        </label>
+                        <textarea
+                          id="refundPolicy"
+                          name="refundPolicy"
+                          className={style.descriptionInput}
+                          placeholder="Ex. : billets non remboursables sauf annulation de l'événement."
+                          value={form.refundPolicy}
+                          onChange={handleInputChange}
+                          maxLength={2000}
+                          rows="3"
+                        />
                       </div>
                     </div>
+                  )}
+                </div>
+              </section>
+            </div>
 
-                    <div>
-                      <span className={style.fieldLabel}>
-                        <ListOrdered size={14} aria-hidden="true" /> Programme
-                      </span>
-                      <div className={style.programEditor}>
-                        {program.length === 0 ? (
-                          <p className={style.programEmpty}>
-                            Les moments clés (ouverture des portes, artistes,
-                            conférences…) s&apos;affichent dans un onglet
-                            Programme sur la fiche.
-                          </p>
-                        ) : (
-                          <div className={style.programList}>
-                            {program.map((step, index) => (
-                              <div key={index} className={style.programRow}>
-                                <div className={style.programRowGrid}>
-                                  <label className={style.miniField}>
+            {reviewing && (
+              <div className={`${style.stepBody} ${style.formCard}`}>
+                <div className={style.recapGrid}>
+                  <section className={style.recapPanel}>
+                    <h3 className={style.recapPanelTitle}>L&apos;événement</h3>
+                    {imagePreviewUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={imagePreviewUrl}
+                        alt="Affiche de l'événement"
+                        className={style.recapImage}
+                      />
+                    )}
+                    {allGalleryPreviews.length > 0 && (
+                      <div className={style.recapGalleryRow}>
+                        {allGalleryPreviews.map((url, idx) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            key={url}
+                            src={url}
+                            alt={`Galerie ${idx + 1}`}
+                            className={style.recapGalleryThumb}
+                          />
+                        ))}
+                      </div>
+                    )}
+                    <dl className={style.recapList}>
+                      <div className={style.recapListFull}>
+                        <dt>Titre</dt>
+                        <dd>{form.title}</dd>
+                      </div>
+                      <div>
+                        <dt>Catégorie</dt>
+                        <dd>{categoryLabel || "Non choisie"}</dd>
+                      </div>
+                      <div>
+                        <dt>Places</dt>
+                        <dd>
+                          {capacityNumber > 0
+                            ? `${capacityNumber.toLocaleString("fr-FR")} places`
+                            : "Non renseigné"}
+                        </dd>
+                      </div>
+                      <div className={style.recapListFull}>
+                        <dt>Description</dt>
+                        <dd className={style.recapDescription}>
+                          {form.description.trim() || "Aucune description"}
+                        </dd>
+                      </div>
+                      {!imagePreviewUrl && (
+                        <div className={style.recapListFull}>
+                          <dt>Affiche</dt>
+                          <dd>Visuel par défaut</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </section>
+
+                  <section className={style.recapPanel}>
+                    <h3 className={style.recapPanelTitle}>Date et lieu</h3>
+                    <dl className={style.recapList}>
+                      <div>
+                        <dt>Début</dt>
+                        <dd>
+                          {displayDate(form.startDate)}
+                          {form.startTime
+                            ? ` à ${formatTime(form.startTime)}`
+                            : ""}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Fin</dt>
+                        <dd>
+                          {displayDate(form.endDate)}
+                          {form.endTime ? ` à ${formatTime(form.endTime)}` : ""}
+                        </dd>
+                      </div>
+                      {form.isOnline ? (
+                        <div className={style.recapListFull}>
+                          <dt>
+                            <Globe size={13} aria-hidden="true" /> En ligne
+                          </dt>
+                          <dd className={style.recapLink}>{form.onlineUrl}</dd>
+                        </div>
+                      ) : (
+                        <div className={style.recapListFull}>
+                          <dt>
+                            <MapPin size={13} aria-hidden="true" /> Lieu
+                          </dt>
+                          <dd>{form.location}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </section>
+
+                  <section className={style.recapPanel}>
+                    <h3 className={style.recapPanelTitle}>Billetterie</h3>
+                    <dl className={style.recapList}>
+                      <div className={style.recapListFull}>
+                        <dt>Billets</dt>
+                        {activeCustomTypes ? (
+                          <dd className={style.recapTypesWrap}>
+                            <ul className={style.recapTypesList}>
+                              {ticketTypes.map((type, index) => {
+                                const price = Number(type.price) || 0;
+                                return (
+                                  <li key={index}>
+                                    <strong>{type.name}</strong>
                                     <span>
-                                      <Clock size={12} aria-hidden="true" />{" "}
-                                      Heure
+                                      {price > 0
+                                        ? `${price.toLocaleString("fr-FR")} F · vous recevez ${splitSale(price).organizer.toLocaleString("fr-FR")} F`
+                                        : "Gratuit"}{" "}
+                                      · {type.quantity} places
                                     </span>
-                                    <input
-                                      type="time"
-                                      value={step.time}
-                                      onChange={(e) =>
-                                        updateProgramRow(
-                                          index,
-                                          "time",
-                                          e.target.value,
-                                        )
-                                      }
-                                    />
-                                  </label>
-                                  <label className={style.miniField}>
-                                    <span>Titre de l&apos;étape</span>
-                                    <input
-                                      type="text"
-                                      value={step.title}
-                                      onChange={(e) =>
-                                        updateProgramRow(
-                                          index,
-                                          "title",
-                                          e.target.value,
-                                        )
-                                      }
-                                      placeholder="Ex. Ouverture des portes"
-                                      maxLength={120}
-                                    />
-                                  </label>
-                                  <label
-                                    className={`${style.miniField} ${style.miniFieldFull}`}
-                                  >
-                                    <span>Détail (facultatif)</span>
-                                    <input
-                                      type="text"
-                                      value={step.description}
-                                      onChange={(e) =>
-                                        updateProgramRow(
-                                          index,
-                                          "description",
-                                          e.target.value,
-                                        )
-                                      }
-                                      placeholder="Accueil, contrôle QR code et installation"
-                                      maxLength={300}
-                                    />
-                                  </label>
-                                </div>
-                                <button
-                                  type="button"
-                                  className={style.removeIconBtn}
-                                  onClick={() => removeProgramRow(index)}
-                                  aria-label={`Supprimer l'étape ${index + 1}`}
-                                >
-                                  <Trash2 size={15} />
-                                </button>
-                              </div>
-                            ))}
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </dd>
+                        ) : (
+                          <dd className={style.recapPrice}>{priceLabel}</dd>
+                        )}
+                      </div>
+                      {activeCustomTypes && (
+                        <div className={style.recapListFull}>
+                          <dt>Commission</dt>
+                          <dd>
+                            {PLATFORM_FEE_PERCENT} % par billet vendu. Vos
+                            ventes sont retirables en Mobile Money 24 h après la
+                            fin de l&apos;événement.
+                          </dd>
+                        </div>
+                      )}
+                      <div className={style.recapListFull}>
+                        <dt>Billets nominatifs</dt>
+                        <dd>
+                          {form.nominative
+                            ? "Oui, nom demandé pour chaque participant"
+                            : "Non"}
+                        </dd>
+                      </div>
+                    </dl>
+                  </section>
+
+                  {(cleanedProgram.length > 0 ||
+                    form.practicalInfo.trim() ||
+                    form.refundPolicy.trim()) && (
+                    <section
+                      className={`${style.recapPanel} ${style.recapPanelWide}`}
+                    >
+                      <h3 className={style.recapPanelTitle}>
+                        Programme et informations
+                      </h3>
+                      <dl className={style.recapList}>
+                        {cleanedProgram.length > 0 && (
+                          <div className={style.recapListFull}>
+                            <dt>
+                              Programme ({cleanedProgram.length} étape
+                              {cleanedProgram.length > 1 ? "s" : ""})
+                            </dt>
+                            <dd className={style.recapTypesWrap}>
+                              <ol className={style.recapProgramList}>
+                                {cleanedProgram.map((step, index) => (
+                                  <li key={index}>
+                                    {step.time && (
+                                      <span className={style.recapProgramTime}>
+                                        {step.time}
+                                      </span>
+                                    )}
+                                    <div>
+                                      <strong>{step.title}</strong>
+                                      {step.description && (
+                                        <p>{step.description}</p>
+                                      )}
+                                    </div>
+                                  </li>
+                                ))}
+                              </ol>
+                            </dd>
                           </div>
                         )}
-
-                        {program.length < 20 && (
-                          <button
-                            type="button"
-                            className={style.addRowBtn}
-                            onClick={addProgramRow}
-                          >
-                            <Plus size={15} aria-hidden="true" />
-                            Ajouter une étape au programme
-                          </button>
+                        {form.practicalInfo.trim() && (
+                          <div className={style.recapListFull}>
+                            <dt>Infos pratiques</dt>
+                            <dd className={style.recapDescription}>
+                              {form.practicalInfo.trim()}
+                            </dd>
+                          </div>
                         )}
-                      </div>
-                    </div>
-
-                    <div className={style.optionRow}>
-                      <div className={style.optionText}>
-                        <h3 className={style.optionTitle}>
-                          <UserCheck size={16} aria-hidden="true" />
-                          Billets nominatifs
-                        </h3>
-                        <p className={style.optionHint}>
-                          {form.nominative
-                            ? "Le nom de chaque participant est demandé à l'achat."
-                            : "Les billets ne portent pas de nom."}
-                        </p>
-                      </div>
-                      <div className={style.switch}>
-                        <input
-                          type="checkbox"
-                          id="nominative"
-                          name="nominative"
-                          checked={form.nominative}
-                          onChange={handleInputChange}
-                          className={style.switchInput}
-                        />
-                        <label
-                          htmlFor="nominative"
-                          className={style.switchLabel}
-                        >
-                          <span className={style.switchText}>
-                            {form.nominative ? "Oui" : "Non"}
-                          </span>
-                          <span
-                            className={style.switchTrack}
-                            aria-hidden="true"
-                          />
-                        </label>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="practicalInfo"
-                        className={style.fieldLabel}
-                      >
-                        Infos pratiques
-                      </label>
-                      <textarea
-                        id="practicalInfo"
-                        name="practicalInfo"
-                        className={style.descriptionInput}
-                        placeholder="Ouverture des portes, accès, parking, restauration, pièce d'identité…"
-                        value={form.practicalInfo}
-                        onChange={handleInputChange}
-                        maxLength={4000}
-                        rows="3"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="refundPolicy"
-                        className={style.fieldLabel}
-                      >
-                        Conditions et remboursement
-                      </label>
-                      <textarea
-                        id="refundPolicy"
-                        name="refundPolicy"
-                        className={style.descriptionInput}
-                        placeholder="Ex. : billets non remboursables sauf annulation de l'événement."
-                        value={form.refundPolicy}
-                        onChange={handleInputChange}
-                        maxLength={2000}
-                        rows="3"
-                      />
-                    </div>
-                  </div>
-                )}
+                        {form.refundPolicy.trim() && (
+                          <div className={style.recapListFull}>
+                            <dt>Conditions et remboursement</dt>
+                            <dd className={style.recapDescription}>
+                              {form.refundPolicy.trim()}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    </section>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             <input type="hidden" name="id" value={event?.id ?? ""} />
 
             <div className={style.submitBar}>
-              <Button type="submit" variant="accent" disabled={pending}>
-                <Check size={18} aria-hidden="true" />
-                {submitLabel}
-              </Button>
+              {reviewing ? (
+                <div className={style.submitActions}>
+                  <Button
+                    type="button"
+                    variant="outline-dark"
+                    onClick={backToForm}
+                    disabled={pending}
+                  >
+                    <ArrowLeft size={16} aria-hidden="true" />
+                    Modifier
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="accent"
+                    className={style.ctaButton}
+                    disabled={pending}
+                  >
+                    <Check size={18} aria-hidden="true" />
+                    {submitLabel}
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  type="submit"
+                  variant="accent"
+                  className={style.ctaButton}
+                >
+                  <Eye size={18} aria-hidden="true" />
+                  Voir le récapitulatif
+                </Button>
+              )}
               <p className={style.submitHint}>
-                {id
-                  ? "Les participants voient les changements tout de suite."
-                  : "Vous pourrez modifier l'événement après sa publication."}
+                {!reviewing
+                  ? "Vous relirez tout avant de publier."
+                  : id
+                    ? "Les participants voient les changements tout de suite."
+                    : "Vous pourrez modifier l'événement après sa publication."}
               </p>
             </div>
           </form>
         </div>
 
-        {/* ---- Aperçu en direct ---- */}
-        <aside className={style.previewColumn} aria-label="Aperçu en direct">
+        {/* ---- Aperçu en direct (masqué pendant le récapitulatif) ---- */}
+        <aside
+          className={`${style.previewColumn} ${reviewing ? style.isHidden : ""}`}
+          aria-label="Aperçu en direct"
+        >
           <div className={style.preview}>
             <div className={style.previewVisual}>
               {imagePreviewUrl ? (
@@ -1367,7 +1714,7 @@ const CreateEvent = ({ id, guest = false }) => {
                             {formatTime(form.startTime)}
                             {/* Fin affichée seulement si saisie : la fin par
                                 défaut (+3 h) n'est qu'un repli à l'envoi. */}
-                            {form.endTime && ` — ${formatTime(form.endTime)}`}
+                            {form.endTime && ` - ${formatTime(form.endTime)}`}
                           </small>
                         )}
                       </>
@@ -1400,13 +1747,13 @@ const CreateEvent = ({ id, guest = false }) => {
               <div>
                 <span className={style.stubLabel}>Accès</span>
                 <span className={style.stubValue}>
-                  <LockOpen size={13} aria-hidden="true" /> Public
+                  <Globe size={13} aria-hidden="true" /> Public
                 </span>
               </div>
               <div>
                 <span className={style.stubLabel}>Places</span>
                 <span className={style.stubValue}>
-                  {capacityNumber > 0 ? capacityNumber : "—"}
+                  {capacityNumber > 0 ? capacityNumber : "-"}
                 </span>
               </div>
               {!id && (

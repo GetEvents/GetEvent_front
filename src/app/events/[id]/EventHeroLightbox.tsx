@@ -105,7 +105,7 @@ export default function EventHeroLightbox({
                 >
                   <Image
                     src={src}
-                    alt={`${title} — photo ${idx + 2}`}
+                    alt={`${title} - photo ${idx + 2}`}
                     fill
                     sizes="(max-width: 1024px) 0px, 280px"
                     className={styles.heroMediaImg}
