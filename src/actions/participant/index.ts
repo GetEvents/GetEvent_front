@@ -2,7 +2,7 @@
 import { cookies } from "next/headers";
 import { participations, paymentsFedapay } from "../../services/api";
 import { refreshAccessToken } from "@/actions/auth/authActions";
-import { ParticipantsApiResponse } from "../types/participation";
+import { Participant, ParticipantsApiResponse } from "../types/participation";
 
 const getToken = async (): Promise<string | null> => {
   const cookieStore = await cookies();
@@ -37,6 +37,25 @@ export async function getParticipantByEventId(
     return null!;
   }
 }
+/**
+ * Participants de tous les événements de l'organisateur connecté, en un seul
+ * appel (tableau de bord). Chaque billet porte son `eventId`.
+ */
+export async function getOrganizerParticipants(): Promise<
+  Participant[] | null
+> {
+  const token = await getToken();
+  if (!token) return null;
+  try {
+    const response = await participations.getForOrganizer(token);
+    if (!response.success) return null;
+    const body = response.data as { data?: Participant[] } | undefined;
+    return Array.isArray(body?.data) ? body.data : [];
+  } catch {
+    return null;
+  }
+}
+
 export async function getAllParticipantByUser() {
   const token = await getToken();
   if (!token) {

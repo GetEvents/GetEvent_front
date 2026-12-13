@@ -19,6 +19,7 @@ import DelectModal from "@/components/DelectModal";
 import TicketPurchaseModal from "@/components/ui/TicketPurchaseModal";
 import { useNotification } from "@/components/Notification/NotificationProvider";
 import { usePaymentCheckout } from "@/hooks/usePaymentCheckout";
+import InlineCheckout from "@/components/ui/PaymentCheckoutModal/InlineCheckout";
 import type { TicketOrder, TicketTypeOption } from "@/actions/types/event";
 import styles from "./style.module.scss";
 
@@ -159,6 +160,42 @@ export default function EventActions({
         },
       },
     );
+
+  // Crée la réservation payante et renvoie la session FedaPay pour le
+  // paiement intégré (sidebar ou modale d'ajout de places), ou null.
+  const reserveForPayment = async (quantity: number, order: TicketOrder) => {
+    try {
+      const result: any = await joinMutation.mutateAsync({
+        eventId,
+        quantity,
+
+        order: {
+          items: order.items,
+          attendees: order.attendees,
+          acceptTerms: order.acceptTerms,
+        },
+      });
+      if (result?.error) {
+        const isAlready = result.message
+          ?.toLowerCase()
+          .includes("déjà inscrit");
+        notify(
+          result.message || "Impossible de réserver vos billets.",
+          isAlready ? "info" : "error",
+        );
+        return null;
+      }
+      if (!result?.paymentUrl) {
+        notify(result?.message || "Réservation confirmée.", "success");
+        router.refresh();
+        return null;
+      }
+      return result;
+    } catch (err: any) {
+      notify(err?.message || "Impossible de réserver vos billets.", "error");
+      return null;
+    }
+  };
 
   const handleLeave = () => {
     if (!ticketId) return;
@@ -340,6 +377,7 @@ export default function EventActions({
           onConfirm={(qty: number, order: TicketOrder) =>
             handleJoin(qty, order)
           }
+          onPrepare={reserveForPayment}
           event={
             event || {
               id: eventId,
@@ -375,7 +413,18 @@ export default function EventActions({
       )
     : baseUnitPrice * selectedQuantity;
 
-  const orderIsFree = hasTypes ? totalPrice <= 0 : !paymentRequired;
+  // Aucun billet choisi : la commande n'est gratuite que si tous les types
+  // le sont (sinon on afficherait « Gratuit » pour un événement payant).
+  const orderIsFree = hasTypes
+    ? selectedQuantity > 0
+      ? totalPrice <= 0
+      : ticketTypes.every((t) => Number(t.price || 0) <= 0)
+    : !paymentRequired;
+  const totalLabel = orderIsFree
+    ? "Gratuit"
+    : `${Math.round(totalPrice).toLocaleString("fr-FR")} ${
+        currency === "XOF" ? "FCFA" : currency
+      }`;
   const needsNames = Boolean(event?.nominative) && selectedQuantity > 0;
   const names = Array.from(
     { length: needsNames ? selectedQuantity : 0 },
@@ -420,23 +469,24 @@ export default function EventActions({
     setSingleQty(next);
   };
 
-  const handleDirectBook = () => {
+  // Commande de la sidebar, ou null (avec un message) si elle est incomplète.
+  const buildDirectOrder = (): TicketOrder | null => {
     if (!isAuthenticated) {
       router.push(
         `/auth/login?from=${encodeURIComponent(`/events/${eventId}`)}`,
       );
-      return;
+      return null;
     }
     if (selectedQuantity <= 0) {
       notify("Sélectionnez au moins un billet pour continuer.", "info");
-      return;
+      return null;
     }
     if (needsNames && !namesComplete) {
       notify(
         "Renseignez le nom et prénom de chaque participant (billets nominatifs).",
         "info",
       );
-      return;
+      return null;
     }
     if (!acceptTerms) {
       notify(
@@ -446,9 +496,9 @@ export default function EventActions({
       const checkbox = document.getElementById("direct-accept-terms");
       checkbox?.scrollIntoView({ behavior: "smooth", block: "center" });
       checkbox?.focus({ preventScroll: true });
-      return;
+      return null;
     }
-    handleJoin(selectedQuantity, {
+    return {
       items: hasTypes
         ? typeLines.map((l) => ({
             ticketTypeId: l.type.id,
@@ -460,7 +510,27 @@ export default function EventActions({
         : undefined,
       total: totalPrice,
       acceptTerms: true,
-    });
+    };
+  };
+
+  // Réservation gratuite : bouton « Réserver gratuitement ».
+  const handleDirectBook = () => {
+    const order = buildDirectOrder();
+    if (order) handleJoin(selectedQuantity, order);
+  };
+
+  // Commande payante : crée la réservation au clic sur « Payer » et renvoie
+  // la session FedaPay pour le paiement affiché dans la page.
+  const prepareDirectPayment = async () => {
+    const order = buildDirectOrder();
+    if (!order) return null;
+    return reserveForPayment(selectedQuantity, order);
+  };
+
+  const scrollToCheckout = () => {
+    document
+      .getElementById("direct-checkout")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   const isDisabled = isPending || isExpired || isFull || selectedQuantity <= 0;
@@ -598,6 +668,10 @@ export default function EventActions({
         <div className={styles.nominativeBox}>
           <p className={styles.nominativeLabel}>
             Noms des participants (billets nominatifs)
+            <span className={styles.required} aria-hidden="true">
+              {" "}
+              *
+            </span>
           </p>
           {names.map((name, idx) => (
             <input
@@ -614,6 +688,7 @@ export default function EventActions({
               aria-label={`Nom et prénom du participant ${idx + 1}`}
               maxLength={120}
               disabled={isPending}
+              required
             />
           ))}
         </div>
@@ -623,11 +698,11 @@ export default function EventActions({
         <div className={styles.bookingTotals}>
           <div className={styles.bookingRow}>
             <span>Billets ({selectedQuantity})</span>
-            <span>{formatPrice(totalPrice, currency)}</span>
+            <span>{totalLabel}</span>
           </div>
           <div className={styles.bookingTotalRow}>
             <span>Total</span>
-            <strong>{formatPrice(totalPrice, currency)}</strong>
+            <strong>{totalLabel}</strong>
           </div>
         </div>
       )}
@@ -640,6 +715,7 @@ export default function EventActions({
             checked={acceptTerms}
             onChange={(e) => setAcceptTerms(e.target.checked)}
             disabled={isPending}
+            required
           />
           <label htmlFor="direct-accept-terms">
             J&apos;accepte les{" "}
@@ -647,29 +723,42 @@ export default function EventActions({
               conditions générales
             </Link>
             , notamment les règles d&apos;annulation et de remboursement.
+            <span className={styles.required} aria-hidden="true">
+              {" "}
+              *
+            </span>
           </label>
         </div>
       )}
 
-      <button
-        type="button"
-        className={`${styles.button} ${styles.primary} ${styles.bookCta}`}
-        onClick={handleDirectBook}
-        disabled={isDisabled}
-      >
-        <Ticket size={18} aria-hidden="true" />
-        <span>
-          {isPending
-            ? "Préparation..."
-            : isExpired
-              ? "Événement terminé"
-              : isFull
-                ? "Événement complet"
-                : orderIsFree
-                  ? "Réserver gratuitement"
-                  : "Réserver mes billets"}
-        </span>
-      </button>
+      {!orderIsFree && !isExpired && !isFull ? (
+        <InlineCheckout
+          // Nouvelle réservation si la commande change après un essai.
+          key={`${selectedQuantity}-${JSON.stringify(typeQuantities)}`}
+          id="direct-checkout"
+          prepare={prepareDirectPayment}
+          totalLabel={totalLabel}
+          disabled={isDisabled}
+        />
+      ) : (
+        <button
+          type="button"
+          className={`${styles.button} ${styles.primary} ${styles.bookCta}`}
+          onClick={handleDirectBook}
+          disabled={isDisabled}
+        >
+          <Ticket size={18} aria-hidden="true" />
+          <span>
+            {isPending
+              ? "Préparation..."
+              : isExpired
+                ? "Événement terminé"
+                : isFull
+                  ? "Événement complet"
+                  : "Réserver gratuitement"}
+          </span>
+        </button>
+      )}
 
       {!orderIsFree && !isExpired && !isFull && (
         <div className={styles.paymentTrust}>
@@ -696,19 +785,23 @@ export default function EventActions({
               ? `${selectedQuantity} billet${selectedQuantity > 1 ? "s" : ""}`
               : "Tarif"}
           </span>
-          <span className={styles.stickyPriceValue}>
-            {formatPrice(totalPrice, currency)}
-          </span>
+          <span className={styles.stickyPriceValue}>{totalLabel}</span>
         </div>
         <div className={styles.mobileStickyBarBtnWrap}>
           <button
             type="button"
             className={`${styles.button} ${styles.primary} ${styles.stickyBtn}`}
-            onClick={handleDirectBook}
+            onClick={orderIsFree ? handleDirectBook : scrollToCheckout}
             disabled={isDisabled}
           >
             <Ticket size={16} />
-            {isExpired ? "Terminé" : isFull ? "Complet" : "Réserver"}
+            {isExpired
+              ? "Terminé"
+              : isFull
+                ? "Complet"
+                : orderIsFree
+                  ? "Réserver"
+                  : "Payer"}
           </button>
         </div>
       </div>

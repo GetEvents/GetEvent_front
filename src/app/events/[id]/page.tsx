@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { shareMetadata } from "@/lib/seo";
+import { SITE_URL, shareMetadata } from "@/lib/seo";
 import { cloudinaryThumb } from "@/lib/cloudinary";
 import Image from "next/image";
 import Link from "next/link";
@@ -82,6 +82,25 @@ const getEventEnd = (date?: string | null, time?: string | null) => {
     end.setHours(Number(hours), Number(minutes), 0, 0);
   }
   return end;
+};
+
+// Code pays ISO à deux lettres attendu par Google ; sinon le nom tel quel.
+const COUNTRY_CODES: Record<string, string> = {
+  benin: "BJ",
+  france: "FR",
+  togo: "TG",
+  "cote d'ivoire": "CI",
+  senegal: "SN",
+};
+
+const countryCode = (name?: string) => {
+  if (!name) return undefined;
+  const key = name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace("’", "'")
+    .toLowerCase();
+  return COUNTRY_CODES[key] || name;
 };
 
 interface EventDetailPageProps {
@@ -216,14 +235,18 @@ export default async function EventDetailPage({
   ].slice(0, 4);
 
   // Données structurées JSON-LD (schema.org/Event) pour le SEO
+  const eventUrl = `${SITE_URL}/events/${event.id}`;
   const ticketTypes = event.ticketTypes || [];
   const offers =
     ticketTypes.length > 0
       ? ticketTypes.map((t) => ({
           "@type": "Offer",
           name: t.name,
+          url: eventUrl,
           price: Number(t.price) || 0,
           priceCurrency: event.currency || "XOF",
+          // Date de mise en vente : création du type de billet.
+          validFrom: t.createdAt || event.createdAt || undefined,
           availability:
             t.remaining > 0
               ? "https://schema.org/InStock"
@@ -232,14 +255,32 @@ export default async function EventDetailPage({
       : [
           {
             "@type": "Offer",
+            url: eventUrl,
             price: isFree ? 0 : Number(event.paymentPrice) || 0,
             priceCurrency: event.currency || "XOF",
+            // Date de mise en vente : publication de l'événement.
+            validFrom: event.createdAt || undefined,
             availability:
               remainingPlaces > 0
                 ? "https://schema.org/InStock"
                 : "https://schema.org/SoldOut",
           },
         ];
+  // « Lieu, Ville, Pays » : les deux dernières parties donnent la ville et le pays.
+  const addressParts = locationLabel.split(",").map((part) => part.trim());
+  const postalAddress = {
+    "@type": "PostalAddress",
+    streetAddress: locationLabel,
+    addressLocality: addressParts.length >= 2 ? addressParts.at(-2) : undefined,
+    addressCountry: countryCode(
+      addressParts.length >= 2 ? addressParts.at(-1) : undefined,
+    ),
+  };
+  const organizerSchema = {
+    "@type": "Person",
+    name: organizerName,
+    url: eventUrl,
+  };
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -253,10 +294,16 @@ export default async function EventDetailPage({
       ? "https://schema.org/OnlineEventAttendanceMode"
       : "https://schema.org/OfflineEventAttendanceMode",
     location: online
-      ? { "@type": "VirtualLocation", name: "Événement en ligne" }
-      : { "@type": "Place", name: locationLabel },
+      ? {
+          "@type": "VirtualLocation",
+          name: "Événement en ligne",
+          url: eventUrl,
+        }
+      : { "@type": "Place", name: locationLabel, address: postalAddress },
     image: event.image ? [event.image] : undefined,
-    organizer: { "@type": "Organization", name: organizerName },
+    organizer: organizerSchema,
+    // Aucun champ « artiste » : l'organisateur sert d'intervenant.
+    performer: organizerSchema,
     offers,
   };
 

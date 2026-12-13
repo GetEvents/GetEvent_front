@@ -67,4 +67,59 @@ describe("TicketPurchaseModal", () => {
 
     await unmount();
   });
+
+  it("n'affiche pas « Chargement des billets » pour un événement à prix unique de la liste", async () => {
+    const { unmount } = await render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TicketPurchaseModal
+          isOpen
+          onClose={() => {}}
+          onConfirm={() => {}}
+          // Carte de la liste : pas de ticketTypes, prix unique.
+          event={{ ...event, ticketTypes: undefined, hasTicketTypes: false }}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(document.body.textContent).not.toContain("Chargement des billets");
+    expect(findPayButton()).toBeTruthy();
+    await unmount();
+  });
+
+  it("n'affiche pas « Gratuit » tant qu'aucun billet payant n'est choisi", async () => {
+    const { unmount } = await render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TicketPurchaseModal
+          isOpen
+          onClose={() => {}}
+          onConfirm={() => {}}
+          event={{
+            ...event,
+            ticketTypes: [
+              {
+                id: 1,
+                name: "Balcon",
+                price: 4000,
+                remaining: 10,
+                maxPerOrder: 10,
+                quantity: 10,
+              },
+              {
+                id: 2,
+                name: "Orchestre",
+                price: 8000,
+                remaining: 10,
+                maxPerOrder: 10,
+                quantity: 10,
+              },
+            ],
+          }}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(document.body.textContent).not.toContain("Gratuit");
+    expect(document.body.textContent).toContain("0 XOF");
+    await unmount();
+  });
 });

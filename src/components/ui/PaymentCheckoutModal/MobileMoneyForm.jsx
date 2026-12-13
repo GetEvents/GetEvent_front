@@ -1,14 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Loader2, Smartphone } from "lucide-react";
+import { AlertTriangle, Check, Loader2, Smartphone } from "lucide-react";
 import { getPaymentStatus, sendMobileMoneyPayment } from "@/actions/payment";
 import styles from "./style.module.scss";
 
 export const OPERATORS = [
-  { id: "mtn", label: "MTN" },
-  { id: "moov", label: "Moov" },
-  { id: "celtiis", label: "Celtiis" },
+  { id: "mtn", label: "MTN", logo: "/operators/mtn.webp", color: "#ffcb05" },
+  { id: "moov", label: "Moov", logo: "/operators/moov.webp", color: "#0066b3" },
+  {
+    id: "celtiis",
+    label: "Celtiis",
+    logo: "/operators/celtiis.webp",
+    color: "#1d3a72",
+  },
 ];
 
 const POLL_INTERVAL_MS = 3000;
@@ -30,11 +35,15 @@ export const formatPhone = (value) =>
 
 /**
  * Paiement Mobile Money sur GetEvent : opérateur + numéro, puis attente de la
- * validation sur le téléphone. `onPaid` est appelé une fois le paiement
- * approuvé (les billets sont alors créés côté serveur).
+ * validation sur le téléphone. `onPaid(transactionId)` est appelé une fois le
+ * paiement approuvé (les billets sont alors créés côté serveur).
+ *
+ * Sans `transactionId`, `prepare()` crée la réservation au clic sur « Payer »
+ * et renvoie l'id de la transaction (ou null si la commande est invalide).
  */
 export default function MobileMoneyForm({
   transactionId,
+  prepare,
   totalLabel,
   onPaid,
   onRestart,
@@ -47,6 +56,11 @@ export default function MobileMoneyForm({
   const polls = useRef(0);
   const active = useRef(true);
   const onPaidRef = useRef(onPaid);
+  const txId = useRef(transactionId || null);
+
+  useEffect(() => {
+    if (transactionId) txId.current = transactionId;
+  }, [transactionId]);
 
   useEffect(() => {
     onPaidRef.current = onPaid;
@@ -65,11 +79,11 @@ export default function MobileMoneyForm({
     const check = async () => {
       if (!active.current) return;
       polls.current += 1;
-      const result = await getPaymentStatus(transactionId);
+      const result = await getPaymentStatus(txId.current);
       if (!active.current) return;
 
       if (result.status === "SUCCESS") {
-        onPaidRef.current?.();
+        onPaidRef.current?.(txId.current);
       } else if (result.status === "FAILED") {
         setStep("failed");
       } else if (polls.current >= MAX_POLLS) {
@@ -83,7 +97,7 @@ export default function MobileMoneyForm({
     polls.current = 0;
     setStep("waiting");
     pollTimer.current = window.setTimeout(check, POLL_INTERVAL_MS);
-  }, [transactionId]);
+  }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -100,8 +114,17 @@ export default function MobileMoneyForm({
 
     setError("");
     setStep("sending");
+    if (!txId.current && prepare) {
+      const preparedId = await prepare();
+      if (!active.current) return;
+      if (!preparedId) {
+        setStep("form");
+        return;
+      }
+      txId.current = preparedId;
+    }
     const result = await sendMobileMoneyPayment(
-      transactionId,
+      txId.current,
       operator,
       phoneDigits(phone),
     );
@@ -188,14 +211,26 @@ export default function MobileMoneyForm({
   return (
     <form className={styles.momoForm} onSubmit={handleSubmit} noValidate>
       <fieldset className={styles.momoFieldset} disabled={isSending}>
-        <legend className={styles.fieldLabel}>Opérateur</legend>
-        <div className={styles.operators} role="radiogroup">
+        <legend className={styles.fieldLabel}>
+          Opérateur
+          <span className={styles.required} aria-hidden="true">
+            *
+          </span>
+        </legend>
+        <div
+          className={styles.operators}
+          role="radiogroup"
+          aria-label="Opérateur"
+          aria-required="true"
+        >
           {OPERATORS.map((item) => (
             <button
               key={item.id}
               type="button"
               role="radio"
               aria-checked={operator === item.id}
+              aria-label={item.label}
+              style={{ backgroundColor: item.color }}
               className={`${styles.operator} ${
                 operator === item.id ? styles.operatorActive : ""
               }`}
@@ -204,7 +239,13 @@ export default function MobileMoneyForm({
                 setError("");
               }}
             >
-              {item.label}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={item.logo} alt="" className={styles.operatorLogo} />
+              {operator === item.id && (
+                <span className={styles.operatorCheck} aria-hidden="true">
+                  <Check size={12} strokeWidth={3} />
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -212,23 +253,45 @@ export default function MobileMoneyForm({
 
       <label className={styles.fieldLabel} htmlFor="momo-phone">
         Numéro Mobile Money
+        <span className={styles.required} aria-hidden="true">
+          *
+        </span>
       </label>
-      <input
-        id="momo-phone"
-        className={styles.phoneInput}
-        type="tel"
-        inputMode="numeric"
-        autoComplete="tel-national"
-        placeholder="01 90 00 00 00"
-        value={formatPhone(phone)}
-        onChange={(event) => {
-          setPhone(phoneDigits(event.target.value));
-          setError("");
-        }}
-        disabled={isSending}
-        aria-describedby="momo-phone-hint"
-        aria-invalid={Boolean(error) || undefined}
-      />
+      <div
+        className={`${styles.phoneField} ${
+          phoneDigits(phone).length === 10 ? styles.phoneFieldValid : ""
+        }`}
+      >
+        <span className={styles.phonePrefix} aria-hidden="true">
+          <Smartphone size={16} />
+          +229
+        </span>
+        <input
+          id="momo-phone"
+          className={styles.phoneInput}
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel-national"
+          placeholder="01 90 00 00 00"
+          value={formatPhone(phone)}
+          onChange={(event) => {
+            setPhone(phoneDigits(event.target.value));
+            setError("");
+          }}
+          disabled={isSending}
+          aria-describedby="momo-phone-hint"
+          aria-invalid={Boolean(error) || undefined}
+          required
+        />
+        {phoneDigits(phone).length === 10 && (
+          <Check
+            size={18}
+            strokeWidth={3}
+            className={styles.phoneOk}
+            aria-hidden="true"
+          />
+        )}
+      </div>
       <p id="momo-phone-hint" className={styles.fieldHint}>
         Numéro à 10 chiffres. Vous recevrez une demande de validation sur ce
         téléphone.

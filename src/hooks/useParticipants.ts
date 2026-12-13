@@ -12,6 +12,7 @@ import {
   delectParticipant,
   getAllParticipantByUser,
   getParticipantByEventId,
+  getOrganizerParticipants,
   getParticipantId,
   isRegistered,
   unsubscribeParticipant,
@@ -29,6 +30,7 @@ export const participantKeys = {
   byUser: () => [...participantKeys.all, "by-user"] as const,
   byEvent: (eventId: number) =>
     [...participantKeys.all, "by-event", eventId] as const,
+  organizer: () => [...participantKeys.all, "organizer"] as const,
   detail: (eventId: number) =>
     [...participantKeys.all, "detail", eventId] as const,
   registration: (eventId: number) =>
@@ -40,6 +42,13 @@ export const participantQueries = {
     queryOptions({
       queryKey: participantKeys.byUser(),
       queryFn: getAllParticipantByUser,
+    }),
+
+  // Tous les participants des événements de l'organisateur (tableau de bord).
+  organizer: () =>
+    queryOptions({
+      queryKey: participantKeys.organizer(),
+      queryFn: getOrganizerParticipants,
     }),
 
   byEvent: (eventId: number) =>

@@ -69,8 +69,11 @@ export default function PushNotificationManager({
       return;
     }
 
+    // Le service worker reste nécessaire en développement : c'est lui qui
+    // reçoit les notifications push. Sur localhost, il ne met rien en cache
+    // (voir public/sw.js) pour ne pas servir du vieux code.
     navigator.serviceWorker
-      .register("/sw.js")
+      .register("/sw.js", { updateViaCache: "none" })
       .then((reg) => {
         registrationRef.current = reg;
 
