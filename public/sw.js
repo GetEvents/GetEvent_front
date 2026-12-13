@@ -1,4 +1,37 @@
-const CACHE_NAME = "getevent-pwa-v1";
+// v2 : purge les pages privées mises en cache par la v1.
+const CACHE_NAME = "getevent-pwa-v2";
+
+// En développement (localhost), les fichiers JS gardent le même nom alors
+// que leur contenu change : on ne met rien en cache, on garde seulement les
+// notifications push.
+const IS_DEV_HOST = ["localhost", "127.0.0.1", "[::1]"].includes(
+  self.location.hostname,
+);
+
+// Pages propres à l'utilisateur connecté : jamais mises en cache (appareil
+// partagé) et jamais remplacées par une copie d'un autre compte.
+const PRIVATE_PATHS = [
+  "/dashboard",
+  "/tickets",
+  "/settings",
+  "/messages",
+  "/favorites",
+  "/auth",
+];
+
+// Réponse de secours quand le réseau échoue et que rien n'est en cache :
+// respondWith() exige toujours une Response (sinon « Failed to convert
+// value to 'Response' » et la page tombe en erreur réseau).
+const offlineResponse = () =>
+  new Response(
+    "<!doctype html><meta charset=utf-8><title>Hors connexion</title>" +
+      '<p style="font-family:sans-serif;padding:2rem">Vous êtes hors connexion. ' +
+      "Vérifiez votre réseau puis rechargez la page.</p>",
+    {
+      status: 503,
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    },
+  );
 const STATIC_ASSETS = ["/", "/manifest.webmanifest", "/flashicon.png"];
 
 // 1. Installation : mise en cache immédiate des assets de démarrage
@@ -20,7 +53,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys.map((key) => {
-            if (key !== CACHE_NAME) {
+            if (IS_DEV_HOST || key !== CACHE_NAME) {
               return caches.delete(key);
             }
           }),
@@ -32,6 +65,7 @@ self.addEventListener("activate", (event) => {
 
 // 3. Gestion des requêtes réseau (Fetch)
 self.addEventListener("fetch", (event) => {
+  if (IS_DEV_HOST) return;
   const { request } = event;
 
   // Ignorer les requêtes non-GET et les appels API / Socket
@@ -45,6 +79,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   const url = new URL(request.url);
+
+  // Autres domaines (Cloudinary, Google Maps, backend…) : le navigateur les
+  // gère lui-même, sans passer par notre cache.
+  if (url.origin !== self.location.origin) return;
 
   // A. Assets statiques (JS, CSS, images, polices) : Cache-First avec rafraîchissement en tâche de fond (Stale-While-Revalidate)
   const isStaticAsset =
@@ -65,7 +103,7 @@ self.addEventListener("fetch", (event) => {
             }
             return networkResponse;
           })
-          .catch(() => cachedResponse);
+          .catch(() => cachedResponse || Response.error());
 
         return cachedResponse || fetchPromise;
       }),
@@ -75,10 +113,18 @@ self.addEventListener("fetch", (event) => {
 
   // B. Pages HTML / Navigations : Network-First avec fallback cache
   if (request.mode === "navigate") {
+    const isPrivate = PRIVATE_PATHS.some(
+      (path) => url.pathname === path || url.pathname.startsWith(`${path}/`),
+    );
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
+          if (
+            !isPrivate &&
+            networkResponse &&
+            networkResponse.status === 200 &&
+            !networkResponse.redirected
+          ) {
             const responseToCache = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => {
               cache.put(request, responseToCache);
@@ -86,15 +132,24 @@ self.addEventListener("fetch", (event) => {
           }
           return networkResponse;
         })
-        .catch(() =>
-          caches.match(request).then((cached) => cached || caches.match("/")),
-        ),
+        .catch(async () => {
+          if (isPrivate) return offlineResponse();
+          return (
+            (await caches.match(request)) ||
+            (await caches.match("/")) ||
+            offlineResponse()
+          );
+        }),
     );
     return;
   }
 
   // C. Autres requêtes : réseau direct avec fallback cache
-  event.respondWith(fetch(request).catch(() => caches.match(request)));
+  event.respondWith(
+    fetch(request).catch(async () => {
+      return (await caches.match(request)) || Response.error();
+    }),
+  );
 });
 
 // 4. Écoute des notifications Push

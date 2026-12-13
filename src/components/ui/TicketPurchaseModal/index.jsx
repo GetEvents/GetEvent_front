@@ -21,6 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import styles from "./style.module.scss";
 import { getEventLocationLabel } from "@/lib/event-location";
 import { getTicketTypes } from "@/actions/billetterie";
+import InlineCheckout from "../PaymentCheckoutModal/InlineCheckout";
 
 const emptySubscribe = () => () => {};
 
@@ -31,6 +32,7 @@ export default function TicketPurchaseModal({
   isOpen,
   onClose,
   onConfirm,
+  onPrepare,
   event,
   isLoading = false,
   alreadyRegisteredCount = 0,
@@ -47,6 +49,8 @@ export default function TicketPurchaseModal({
   const [attendeeNames, setAttendeeNames] = useState([]);
   // Acceptation des conditions générales (vérifiée aussi par le serveur).
   const [acceptTerms, setAcceptTerms] = useState(false);
+  // Message affiché au-dessus du paiement intégré (commande incomplète).
+  const [prepareError, setPrepareError] = useState("");
 
   // Types de billets : fournis par la fiche, sinon chargés à l'ouverture
   // (cartes de la liste des événements).
@@ -64,7 +68,10 @@ export default function TicketPurchaseModal({
   });
   const ticketTypes = providedTypes || typesQuery.data || [];
   const hasTypes = ticketTypes.length > 0;
-  const loadingTypes = !providedTypes && typesQuery.isPending && isOpen;
+  // `isLoading` et non `isPending` : une requête désactivée (événement à
+  // prix unique, sans types de billets) reste « pending » pour toujours et
+  // laisserait « Chargement des billets… » affiché.
+  const loadingTypes = !providedTypes && typesQuery.isLoading && isOpen;
 
   useEffect(() => {
     if (isOpen) {
@@ -118,7 +125,12 @@ export default function TicketPurchaseModal({
     ? typesQuantity
     : Math.max(1, Math.min(quantity, maxPlaces || 1));
   const totalPrice = hasTypes ? typesTotal : unitPrice * selectedQuantity;
-  const orderIsFree = hasTypes ? typesTotal === 0 : isFree;
+  // Aucun billet choisi : gratuit seulement si tous les types le sont.
+  const orderIsFree = hasTypes
+    ? selectedQuantity > 0
+      ? typesTotal === 0
+      : ticketTypes.every((type) => Number(type.price || 0) <= 0)
+    : isFree;
 
   const changeTypeQuantity = (type, delta) => {
     const current = typeQuantities[type.id] || 0;
@@ -145,26 +157,50 @@ export default function TicketPurchaseModal({
     setAttendeeNames(next);
   };
 
+  const showInlineCheckout =
+    Boolean(onPrepare) && !orderIsFree && selectedQuantity > 0;
+
   const canConfirm =
     canBuy &&
     selectedQuantity > 0 &&
     (!needsNames || namesComplete) &&
     acceptTerms;
 
-  const confirm = () =>
-    onConfirm(selectedQuantity, {
-      items: hasTypes
-        ? typeLines.map((line) => ({
-            ticketTypeId: line.type.id,
-            quantity: line.quantity,
-          }))
-        : undefined,
-      attendees: needsNames
-        ? names.map((name) => ({ name: name.trim() }))
-        : undefined,
-      total: totalPrice,
-      acceptTerms,
-    });
+  const buildOrder = () => ({
+    items: hasTypes
+      ? typeLines.map((line) => ({
+          ticketTypeId: line.type.id,
+          quantity: line.quantity,
+        }))
+      : undefined,
+    attendees: needsNames
+      ? names.map((name) => ({ name: name.trim() }))
+      : undefined,
+    total: totalPrice,
+    acceptTerms,
+  });
+
+  const confirm = () => onConfirm(selectedQuantity, buildOrder());
+
+  // Paiement intégré : la réservation est créée au clic sur « Payer ».
+  const prepareInlinePayment = async () => {
+    if (selectedQuantity <= 0) {
+      setPrepareError("Choisissez au moins un billet.");
+      return null;
+    }
+    if (needsNames && !namesComplete) {
+      setPrepareError("Renseignez le nom et prénom de chaque participant.");
+      return null;
+    }
+    if (!acceptTerms) {
+      setPrepareError(
+        "Cochez la case d'acceptation des conditions générales pour continuer.",
+      );
+      return null;
+    }
+    setPrepareError("");
+    return onPrepare(selectedQuantity, buildOrder());
+  };
 
   const handleIncrement = () => {
     if (selectedQuantity < maxPlaces) setQuantity(selectedQuantity + 1);
@@ -529,8 +565,12 @@ export default function TicketPurchaseModal({
             id="purchase-accept-terms"
             type="checkbox"
             checked={acceptTerms}
-            onChange={(e) => setAcceptTerms(e.target.checked)}
+            onChange={(e) => {
+              setAcceptTerms(e.target.checked);
+              setPrepareError("");
+            }}
             disabled={isLoading}
+            required
           />
           <label htmlFor="purchase-accept-terms">
             J&apos;accepte les{" "}
@@ -538,8 +578,30 @@ export default function TicketPurchaseModal({
               conditions générales
             </Link>
             , notamment les règles d&apos;annulation et de remboursement.
+            <span className={styles.required} aria-hidden="true">
+              {" "}
+              *
+            </span>
           </label>
         </div>
+
+        {/* Paiement intégré : choix du moyen de paiement puis « Payer ». */}
+        {showInlineCheckout && (
+          <>
+            {prepareError && (
+              <p className={styles.prepareError} role="alert">
+                {prepareError}
+              </p>
+            )}
+            <InlineCheckout
+              key={`${selectedQuantity}-${JSON.stringify(typeQuantities)}`}
+              tone="light"
+              prepare={prepareInlinePayment}
+              totalLabel={`${totalPrice.toLocaleString("fr-FR")} ${currency}`}
+              disabled={!canBuy || selectedQuantity <= 0}
+            />
+          </>
+        )}
 
         {/* Boutons d'action */}
         <div className={styles.footerActions}>
@@ -552,32 +614,34 @@ export default function TicketPurchaseModal({
             Annuler
           </button>
 
-          <button
-            type="button"
-            className={styles.confirmButton}
-            onClick={confirm}
-            disabled={isLoading || !canConfirm}
-          >
-            {isLoading ? (
-              <span>Traitement en cours...</span>
-            ) : hasTypes && selectedQuantity === 0 ? (
-              <span>Choisissez vos billets</span>
-            ) : orderIsFree ? (
-              <span>
-                Valider{" "}
-                {selectedQuantity > 1
-                  ? `les ${selectedQuantity} places`
-                  : "la place"}
-              </span>
-            ) : (
-              <>
-                <CreditCard size={18} />
+          {!showInlineCheckout && (
+            <button
+              type="button"
+              className={styles.confirmButton}
+              onClick={confirm}
+              disabled={isLoading || !canConfirm}
+            >
+              {isLoading ? (
+                <span>Traitement en cours...</span>
+              ) : hasTypes && selectedQuantity === 0 ? (
+                <span>Choisissez vos billets</span>
+              ) : orderIsFree ? (
                 <span>
-                  Payer {totalPrice.toLocaleString("fr-FR")} {currency}
+                  Valider{" "}
+                  {selectedQuantity > 1
+                    ? `les ${selectedQuantity} places`
+                    : "la place"}
                 </span>
-              </>
-            )}
-          </button>
+              ) : (
+                <>
+                  <CreditCard size={18} />
+                  <span>
+                    Payer {totalPrice.toLocaleString("fr-FR")} {currency}
+                  </span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

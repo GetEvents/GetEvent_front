@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
-import { useQuery, useQueries, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import styles from "./style.module.scss";
 import { getEventLocationLabel } from "@/lib/event-location";
 import Link from "next/link";
@@ -929,17 +929,38 @@ export default function Dashboard({ count = null }) {
         : [];
   }, [eventsRes]);
 
-  // 2. Requêtes des participants par événement avec useQueries
-  const participantsQueries = useQueries({
-    queries: eventsList.map((ev) => ({
-      ...participantQueries.byEvent(Number(ev.id)),
-      enabled: canFetch && Boolean(ev.id),
-      staleTime: 60 * 1000,
-    })),
+  // 2. Participants de TOUS les événements en un seul appel (avant : un appel
+  // par événement, exécutés l'un après l'autre, soit ~20 s pour 25
+  // événements). On les range ensuite par événement, au même format
+  // qu'avant ({ participant: { data } }) pour le reste du calcul.
+  const {
+    data: organizerParticipants,
+    isLoading: organizerParticipantsLoading,
+  } = useQuery({
+    ...participantQueries.organizer(),
+    enabled: canFetch && eventsList.length > 0,
+    staleTime: 60 * 1000,
   });
 
+  const participantsQueries = useMemo(() => {
+    const byEvent = new Map();
+    for (const ticket of organizerParticipants || []) {
+      const key = Number(ticket.eventId);
+      if (!byEvent.has(key)) byEvent.set(key, []);
+      byEvent.get(key).push(ticket);
+    }
+    return eventsList.map((ev) => ({
+      data: organizerParticipants
+        ? {
+            error: false,
+            participant: { data: byEvent.get(Number(ev.id)) || [] },
+          }
+        : undefined,
+    }));
+  }, [eventsList, organizerParticipants]);
+
   const participantsLoading =
-    eventsList.length > 0 && participantsQueries.some((q) => q.isLoading);
+    eventsList.length > 0 && organizerParticipantsLoading;
 
   // 3. Solde de l'organisateur via useQuery
   const { data: balanceResult, isLoading: balanceLoading } =
@@ -1182,6 +1203,9 @@ export default function Dashboard({ count = null }) {
 
       void queryClient.invalidateQueries({
         queryKey: participantKeys.byEvent(Number(removedEventId)),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: participantKeys.organizer(),
       });
       void queryClient.invalidateQueries({
         queryKey: participantKeys.byUser(),

@@ -160,6 +160,46 @@ export default function EventCard({
   // intégré). Après paiement, le navigateur part vers le retour backend.
   const { startPayment, paymentModal } = usePaymentCheckout();
 
+  // Paiement intégré à la modale : crée la réservation au clic sur « Payer »
+  // et renvoie la session FedaPay (ou null en cas d'erreur).
+  const handlePreparePurchase = async (quantity, order = {}) => {
+    if (!purchaseModalEvent) return null;
+    const event = purchaseModalEvent;
+    setJoiningEventId(event.id);
+    try {
+      const result = await joinEventMutation.mutateAsync({
+        eventId: event.id,
+        quantity,
+        order: {
+          items: order.items,
+          attendees: order.attendees,
+          acceptTerms: order.acceptTerms,
+        },
+      });
+      if (result?.error) {
+        const isAlready =
+          typeof result.message === "string" &&
+          result.message.toLowerCase().includes("déjà inscrit");
+        notify(
+          result.message || "Impossible de réserver vos billets.",
+          isAlready ? "info" : "error",
+        );
+        return null;
+      }
+      if (!result?.paymentUrl) {
+        notify(result?.message || "Réservation confirmée.", "success");
+        router.refresh();
+        return null;
+      }
+      return result;
+    } catch (err) {
+      notify(err?.message || "Impossible de réserver vos billets.", "error");
+      return null;
+    } finally {
+      setJoiningEventId(null);
+    }
+  };
+
   const handleConfirmPurchase = (quantity, order = {}) => {
     if (!purchaseModalEvent) return;
 
@@ -583,6 +623,7 @@ export default function EventCard({
         isOpen={isPurchaseModalOpen}
         onClose={closePurchaseModal}
         onConfirm={handleConfirmPurchase}
+        onPrepare={handlePreparePurchase}
         event={purchaseModalEvent}
         isLoading={Boolean(joiningEventId)}
         alreadyRegisteredCount={
