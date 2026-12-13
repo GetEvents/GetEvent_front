@@ -1758,6 +1758,12 @@ $danger: #ef4444;
   }
 }
 
+// Champ obligatoire : astérisque rouge.
+.required {
+  color: #f87171;
+  font-weight: 800;
+}
+
 // Acceptation des conditions générales (réservation directe)
 .termsField {
   display: flex;

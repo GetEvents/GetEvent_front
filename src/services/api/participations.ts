@@ -67,6 +67,17 @@ export const participations = {
    * Récupérer les participants d'un événement
    * @param {number} eventId
    */
+  /**
+   * Participants de tous les événements de l'organisateur connecté
+   */
+  getForOrganizer: async (token: string) => {
+    return apiRequest("GET", "/participations/organizer", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  },
+
   getByEvent: async ({ eventId, token }: EventTokenParam) => {
     return apiRequest(
       "GET",

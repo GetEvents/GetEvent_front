@@ -512,3 +512,19 @@
   color: var(--ge-ink-muted);
   font-size: 0.875rem;
 }
+
+// Champ obligatoire et message du paiement intégré.
+.required {
+  color: #dc2626;
+  font-weight: 800;
+}
+
+.prepareError {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--ge-radius-control);
+  background: rgba(220, 38, 38, 0.08);
+  color: #b91c1c;
+  font-size: 0.86rem;
+  font-weight: 700;
+}

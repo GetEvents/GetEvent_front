@@ -27,7 +27,7 @@ const renderForm = (props = {}) =>
 
 const operator = (container, label) =>
   [...container.querySelectorAll('[role="radio"]')].find(
-    (button) => button.textContent === label,
+    (button) => button.getAttribute("aria-label") === label,
   );
 
 describe("numéro Mobile Money", () => {

@@ -37,6 +37,8 @@ export interface TicketTypeOption {
   price: number;
   maxPerOrder: number;
   salesEndAt?: string | null;
+  /** Date de création : sert de date de mise en vente (SEO). */
+  createdAt?: string | null;
   quantity: number;
   remaining: number;
 }
@@ -91,6 +93,8 @@ export interface Event {
   gallery?: string[];
   /** Programme horaire structuré. */
   program?: EventProgramItem[] | null;
+  /** Date de publication : sert de date de mise en vente (SEO). */
+  createdAt?: string | null;
   startDate?: string | null;
   startTime?: string | null;
   endDate?: string | null;
