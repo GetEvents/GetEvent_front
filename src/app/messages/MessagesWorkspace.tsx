@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -140,6 +141,10 @@ export default function MessagesWorkspace({
   useVisualViewportHeight();
   const [conversations, setConversations] =
     useState<ConversationItem[]>(initialConversations);
+  const conversationsRef = useRef(conversations);
+  useEffect(() => {
+    conversationsRef.current = conversations;
+  }, [conversations]);
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [connectionStatus, setConnectionStatus] =
@@ -193,7 +198,15 @@ export default function MessagesWorkspace({
       } catch {
         map = {};
       }
-      map[String(eventId)] = Date.now();
+      // Au moins la date du dernier message reçu : l'horloge du téléphone peut
+      // retarder sur celle du serveur, qui date les messages.
+      const latest = conversationsRef.current
+        .find((c) => c.id === eventId)
+        ?.messages.reduce((max, m) => {
+          const ts = new Date(m.createdAt).getTime();
+          return Number.isNaN(ts) ? max : Math.max(max, ts);
+        }, 0);
+      map[String(eventId)] = Math.max(Date.now(), latest ?? 0);
       writeStorageJson(readStorageKey, map);
     },
     [readStorageKey],
@@ -288,8 +301,9 @@ export default function MessagesWorkspace({
   const getUnreadCount = useCallback(
     (conv: ConversationItem): number => {
       if (conv.id === activeId && mobileShowThread) return 0;
+      // Conversation jamais ouverte : tous les messages des autres sont non
+      // lus (avant, elle comptait 0 et l'onglet « Non lues » restait vide).
       const lastRead = readMap[String(conv.id)] ?? 0;
-      if (!lastRead) return 0;
       return conv.messages.filter((m) => {
         if (String(m.senderId) === String(currentUser.id)) return false;
         const ts = new Date(m.createdAt).getTime();
