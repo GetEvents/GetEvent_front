@@ -2,6 +2,34 @@
 
 Toutes les modifications importantes apportées à ce projet seront documentées dans ce fichier. Voir [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.25.0](https://github.com/GetEvents/GetEvent_front/compare/v0.24.0...v0.25.0) (2026-12-17)
+
+
+### Features
+
+* add required field indicator and improve payment process ([972d0e6](https://github.com/GetEvents/GetEvent_front/commit/972d0e617a3331dcc398598457cda1267d74f86b))
+* add required field indicator and improve payment process ([dfd522c](https://github.com/GetEvents/GetEvent_front/commit/dfd522c72502882f3c922a0a264d479c1d65e51c))
+* add SearchSelect component for city and category filtering in event search ([59cd9c6](https://github.com/GetEvents/GetEvent_front/commit/59cd9c6bd05d047a4aa22e83daec9684435cb3c9))
+* ajouter la gestion des événements à venir et des paramètres de pagination dans l'API ; mise à jour des fichiers de configuration SEO et de robots ([68925c3](https://github.com/GetEvents/GetEvent_front/commit/68925c3e9e4ab4e4e3acc732b5e63eca78a6c7d1))
+* ajouter la vérification des mots de passe et améliorer l'expérience utilisateur lors de l'inscription et de la réinitialisation du mot de passe ; inclure un composant de liste de contrôle des mots de passe ([d77fe43](https://github.com/GetEvents/GetEvent_front/commit/d77fe43cd29509e9e9bc83e83f59d77300b8c72a))
+* ajouter un composant DarkBrowserChrome pour un en-tête sombre s… ([6e2f731](https://github.com/GetEvents/GetEvent_front/commit/6e2f73164c31ced8939163c77304cf481d0ad79b))
+* ajouter un composant DarkBrowserChrome pour un en-tête sombre sur mobile et intégrer des styles associés ([2e570bd](https://github.com/GetEvents/GetEvent_front/commit/2e570bdd903ae0aacc3b63621f313108ec7cb2a8))
+* ajouter un thème dynamique pour la barre de navigation et la barre latérale ([471284c](https://github.com/GetEvents/GetEvent_front/commit/471284c190f7e0c61638eb0e431b2497591471ff))
+* ajouter une dépendance pré-optimisée pour next/font/google dans la configuration de Vitest ([d7db4b4](https://github.com/GetEvents/GetEvent_front/commit/d7db4b43e4244b64ed38f51fba72ce2cc70b8126))
+* ajuster le comportement de la messagerie sur mobile et améliore… ([f9edf3f](https://github.com/GetEvents/GetEvent_front/commit/f9edf3f69814a406a16cbdab205a34be1a26b154))
+* ajuster le comportement de la messagerie sur mobile et améliorer la gestion de la hauteur du viewport lors de l'ouverture du clavier ([9eb9224](https://github.com/GetEvents/GetEvent_front/commit/9eb9224ef3e7149430e8a921e3ceaa69f5db78e9))
+* améliorer l'accessibilité des titres dans les formulaires d'authentification et ajuster le style de mise en page pour les petits écrans ([e3c3e66](https://github.com/GetEvents/GetEvent_front/commit/e3c3e6673b0fa925eb19d7c0e7416d9fbb068d92))
+* **message:** ajouter la gestion des notifications sourdes pour les … ([76193b9](https://github.com/GetEvents/GetEvent_front/commit/76193b92293277ba2e0437f0657b45fe8348e4fc))
+* **message:** ajouter la gestion des notifications sourdes pour les discussions ([9097dae](https://github.com/GetEvents/GetEvent_front/commit/9097daec9c194741d860f99c37a5f91ddab356c4))
+* mettre à jour la couleur du thème dans le manifeste et ajuster … ([c499b92](https://github.com/GetEvents/GetEvent_front/commit/c499b924ea2c67b6041f442489db4cb0f331e53b))
+* mettre à jour la couleur du thème dans le manifeste et ajuster le style de la barre d'état pour l'application installée ([da68cb9](https://github.com/GetEvents/GetEvent_front/commit/da68cb9ee42beccaf142a2000cc41121cd4e40d6))
+* mettre à jour le texte alternatif de l'image de partage par déf… ([90a1cc7](https://github.com/GetEvents/GetEvent_front/commit/90a1cc7ab83d534904f340ad73a35c5ed50f743e))
+* mettre à jour le texte alternatif de l'image de partage par défaut pour améliorer le référencement ([3fb3f22](https://github.com/GetEvents/GetEvent_front/commit/3fb3f223f73defc8f172fe406212cfbc456a2355))
+* mise à jour des métadonnées et du référencement (SEO) de diverses pages ; ajout de l'acceptation des conditions d'utilisation lors de l'inscription et de l'achat de billets. ([d422e95](https://github.com/GetEvents/GetEvent_front/commit/d422e955f8640b982167d522139a2743fdeee8e7))
+* **payment:** add Mobile Money payment functionality and UI integration ([3df3f74](https://github.com/GetEvents/GetEvent_front/commit/3df3f74537621cc6c9456474a533c47ce4bb5100))
+* refactor events and messages pages for improved loading experie… ([9ed43f0](https://github.com/GetEvents/GetEvent_front/commit/9ed43f0b573f15194cc4b4e337ebd02e34fb38f1))
+* refactor events and messages pages for improved loading experience and UI consistency ([2401ba9](https://github.com/GetEvents/GetEvent_front/commit/2401ba9a85fec47acd0f9cf36b541d0f398914f0))
+
 ## [0.24.0](https://github.com/GetEvents/GetEvent_front/compare/v0.23.0...v0.24.0) (2026-12-13)
 
 
