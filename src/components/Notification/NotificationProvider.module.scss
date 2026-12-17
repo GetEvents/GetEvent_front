@@ -1,14 +1,24 @@
 .container {
   pointer-events: none;
   position: fixed;
-  top: 1rem;
+  top: calc(1rem + env(safe-area-inset-top, 0px));
   right: 1rem;
-  z-index: 100;
+  // Au-dessus de toutes les modales, y compris celle du paiement
+  // (PaymentCheckoutModal : 10000000).
+  z-index: 10000010;
   display: flex;
   width: 100%;
   max-width: 24rem;
   flex-direction: column;
   gap: 0.75rem;
+
+  // Mobile : pleine largeur avec une marge, sans déborder à gauche.
+  @media (max-width: 480px) {
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-width: none;
+  }
 }
 
 .notification {

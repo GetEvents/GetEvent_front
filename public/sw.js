@@ -185,6 +185,9 @@ self.addEventListener("push", (event) => {
       url: url,
       unreadCount: unreadCount,
     },
+    // Messages de discussion : une notification par conversation, remplacée
+    // (avec son et vibration) à chaque nouveau message.
+    ...(data.tag ? { tag: data.tag, renotify: Boolean(data.renotify) } : {}),
     actions: [
       {
         action: "open",

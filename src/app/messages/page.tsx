@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getTokenFromCookie } from "@/actions/auth/authActions";
 import { getEventByUser } from "@/actions/event";
 import { getAllParticipantByUser } from "@/actions/participant";
+import { getMutedChatEventIds } from "@/actions/message";
 import { getCurrentUser, getEventDetails } from "@/lib/server-data";
 import MessagesWorkspace, { type ConversationItem } from "./MessagesWorkspace";
 
@@ -39,9 +40,10 @@ export default async function MessagePage({ searchParams }: MessagePageProps) {
     user.role === "ORGANISATEUR" || user.role === "ADMIN";
 
   // Charge en parallèle les participations et les événements organisés.
-  const [participationsRes, createdEvents] = await Promise.all([
+  const [participationsRes, createdEvents, mutedEventIds] = await Promise.all([
     getAllParticipantByUser().catch(() => null),
     isOrganizerOrAdmin ? getEventByUser().catch(() => []) : Promise.resolve([]),
+    getMutedChatEventIds().catch(() => []),
   ]);
 
   const candidateIds = new Set<number>();
@@ -125,6 +127,7 @@ export default async function MessagePage({ searchParams }: MessagePageProps) {
     <MessagesWorkspace
       conversations={conversations}
       initialEventId={requestedEventId}
+      initialMutedIds={mutedEventIds}
       token={token}
       currentUser={{
         id: user.id,
