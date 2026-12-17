@@ -26,6 +26,7 @@ import {
   type ConnectionStatus,
   getSocket,
   onConnectionStatusChange,
+  onChatMessage,
   onMessageReceived,
 } from "@/socket";
 import { useVisualViewportHeight } from "@/hooks/useVisualViewportHeight";
@@ -255,7 +256,11 @@ export default function MessagesWorkspace({
   );
 
   useEffect(() => {
-    const unsubscribe = onMessageReceived((received) => {
+    // Conversation ouverte (salon) et autres conversations (canal personnel) :
+    // un même message peut arriver par les deux, le doublon est ignoré.
+    const handleReceived = (
+      received: Parameters<Parameters<typeof onMessageReceived>[0]>[0],
+    ) => {
       const senderPrenom = received.senderName?.trim().split(/\s+/)[0] || "";
       const senderNom =
         received.senderName?.trim().split(/\s+/).slice(1).join(" ") || "";
@@ -272,10 +277,13 @@ export default function MessagesWorkspace({
           photo: received.senderPhoto ?? null,
         },
       });
-    });
+    };
+    const unsubscribeRoom = onMessageReceived(handleReceived);
+    const unsubscribeAll = onChatMessage(handleReceived);
 
     return () => {
-      unsubscribe();
+      unsubscribeRoom();
+      unsubscribeAll();
     };
   }, [appendMessageToConversation]);
 

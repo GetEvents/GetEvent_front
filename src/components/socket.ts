@@ -71,6 +71,8 @@ interface NotificationDeletedPayload {
 /* eslint-disable no-unused-vars */
 interface ServerToClientEvents {
   messageReceived: (message: SocketMessage) => void;
+  /** Nouveau message d'une de mes discussions, même non ouverte. */
+  "chat:message": (message: SocketMessage) => void;
   messageSent: (payload: MessageSentPayload) => void;
   messageEdited: (payload: MessageEditedPayload) => void;
   messageDeleted: (payload: MessageSentPayload) => void;
@@ -356,6 +358,10 @@ const addListener = <EventName extends keyof ServerToClientEvents>(
 export const onMessageReceived = (
   callback: ServerToClientEvents["messageReceived"],
 ) => addListener("messageReceived", callback);
+
+/** Messages de toutes mes discussions (liste et onglet « Non lues »). */
+export const onChatMessage = (callback: ServerToClientEvents["chat:message"]) =>
+  addListener("chat:message", callback);
 
 export const onMessageSent = (callback: ServerToClientEvents["messageSent"]) =>
   addListener("messageSent", callback);

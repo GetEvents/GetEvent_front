@@ -1,8 +1,11 @@
-import React from "react";
+import React, { act } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import MessagesWorkspace from "./MessagesWorkspace";
 import { click, render } from "@/tests/render";
+
+// Dernier écouteur « chat:message » enregistré par la page.
+const live = vi.hoisted(() => ({ onChat: null }));
 
 vi.mock("next/image", () => ({ __esModule: true, default: () => null }));
 vi.mock("next/link", () => ({
@@ -22,6 +25,10 @@ vi.mock("@/hooks/useVisualViewportHeight", () => ({
   useVisualViewportHeight: () => {},
 }));
 vi.mock("@/socket", () => ({
+  onChatMessage: vi.fn((callback) => {
+    live.onChat = callback;
+    return () => {};
+  }),
   getSocket: vi.fn(() => () => {}),
   isSocketConnected: vi.fn(() => () => {}),
   getConnectionStatus: vi.fn(() => () => {}),
@@ -106,5 +113,35 @@ describe("onglet « Non lues » de la messagerie", () => {
     const text = view.container.textContent;
     expect(text).toContain("Festival jamais ouvert");
     expect(text).not.toContain("Soirée sans nouveau");
+  });
+
+  test("un message reçu en direct dans une autre conversation la passe en non lue", async () => {
+    view = await render(
+      <MessagesWorkspace
+        conversations={conversations}
+        initialEventId={1}
+        token="jeton"
+        currentUser={me}
+      />,
+    );
+    const unreadTab = () =>
+      [...view.container.querySelectorAll("button")].find((b) =>
+        b.textContent.startsWith("Non lues"),
+      );
+    expect(unreadTab().textContent).toBe("Non lues1");
+
+    await act(async () => {
+      live.onChat({
+        id: 99,
+        eventId: 3,
+        text: "Nouveau !",
+        senderId: 9,
+        senderName: "Orga Test",
+        createdAt: new Date().toISOString(),
+      });
+    });
+
+    expect(unreadTab().textContent).toBe("Non lues2");
+    expect(view.container.textContent).toContain("Nouveau !");
   });
 });
