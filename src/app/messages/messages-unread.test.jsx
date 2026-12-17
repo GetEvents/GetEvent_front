@@ -81,11 +81,6 @@ const conversations = [
   conversation(3, "Soirée sans nouveau", [msg(4, 4, "2026-12-09T10:00:00Z")]),
 ];
 
-const listTitles = (container) =>
-  [...container.querySelectorAll("li h3, li [class*='convTitle']")].map(
-    (el) => el.textContent,
-  );
-
 describe("onglet « Non lues » de la messagerie", () => {
   let view;
   beforeEach(() => window.localStorage.clear());
@@ -100,8 +95,8 @@ describe("onglet « Non lues » de la messagerie", () => {
         currentUser={me}
       />,
     );
-    const unreadTab = [...view.container.querySelectorAll("button")].find(
-      (b) => b.textContent.startsWith("Non lues"),
+    const unreadTab = [...view.container.querySelectorAll("button")].find((b) =>
+      b.textContent.startsWith("Non lues"),
     );
     // Badge : 1 conversation non lue (la 2 ; la 1 est ouverte, la 3 n'a que
     // mes propres messages).
