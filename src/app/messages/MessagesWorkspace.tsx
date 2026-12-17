@@ -28,6 +28,7 @@ import {
   onMessageReceived,
 } from "@/socket";
 import { useVisualViewportHeight } from "@/hooks/useVisualViewportHeight";
+import { setChatMuted } from "@/actions/message";
 import MessageClient from "./MessageClient";
 import styles from "./style.module.scss";
 
@@ -54,6 +55,8 @@ export type ConversationItem = {
 type MessagesWorkspaceProps = {
   conversations: ConversationItem[];
   initialEventId: number | null;
+  /** Discussions dont les notifications push sont coupées (côté serveur). */
+  initialMutedIds?: number[];
   token: string;
   currentUser: Pick<User, "id" | "nom" | "prenom" | "photo">;
 };
@@ -124,6 +127,7 @@ const getLastTimestamp = (conv: ConversationItem): number => {
 export default function MessagesWorkspace({
   conversations: initialConversations,
   initialEventId,
+  initialMutedIds = [],
   token,
   currentUser,
 }: MessagesWorkspaceProps) {
@@ -160,17 +164,11 @@ export default function MessagesWorkspace({
   );
 
   const readStorageKey = `ge_chat_last_read_${currentUser.id}`;
-  const mutedStorageKey = `ge_chat_muted_${currentUser.id}`;
 
   const readMapRaw = useSyncExternalStore(
     subscribePrefs,
     () => readStorageString(readStorageKey, "{}"),
     () => "{}",
-  );
-  const mutedRaw = useSyncExternalStore(
-    subscribePrefs,
-    () => readStorageString(mutedStorageKey, "[]"),
-    () => "[]",
   );
 
   const readMap = useMemo<Record<string, number>>(() => {
@@ -181,14 +179,10 @@ export default function MessagesWorkspace({
     }
   }, [readMapRaw]);
 
-  const mutedIds = useMemo<number[]>(() => {
-    try {
-      const parsed = JSON.parse(mutedRaw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }, [mutedRaw]);
+  // Sourdine enregistrée côté serveur : le backend n'envoie plus de push
+  // pour les nouveaux messages de ces discussions, sur tous les appareils.
+  const [mutedIds, setMutedIds] = useState<number[]>(initialMutedIds);
+  const [mutePending, setMutePending] = useState(false);
 
   const markConversationRead = useCallback(
     (eventId: number) => {
@@ -355,16 +349,27 @@ export default function MessagesWorkspace({
     }
   };
 
-  const handleToggleMute = () => {
-    if (!activeConversation) return;
+  const handleToggleMute = async () => {
+    if (!activeConversation || mutePending) return;
     const id = activeConversation.id;
-    const nextMuted = mutedIds.includes(id)
-      ? mutedIds.filter((item) => item !== id)
-      : [...mutedIds, id];
-    writeStorageJson(mutedStorageKey, nextMuted);
+    const muting = !mutedIds.includes(id);
+    const previous = mutedIds;
+    setMutedIds(
+      muting ? [...mutedIds, id] : mutedIds.filter((item) => item !== id),
+    );
+    setMutePending(true);
+    const result = await setChatMuted(id, muting).catch(() => ({
+      success: false,
+    }));
+    setMutePending(false);
+    if (!result.success) {
+      setMutedIds(previous);
+      notify("Impossible de modifier les notifications. Réessayez.", "error");
+      return;
+    }
     notify(
-      nextMuted.includes(id)
-        ? "Notifications mises en sourdine pour cette conversation."
+      muting
+        ? "Notifications coupées pour cette conversation."
         : "Notifications réactivées pour cette conversation.",
       "info",
     );
@@ -634,6 +639,7 @@ export default function MessagesWorkspace({
                   <button
                     type="button"
                     onClick={handleToggleMute}
+                    disabled={mutePending}
                     aria-pressed={isActiveMuted}
                     aria-label={
                       isActiveMuted

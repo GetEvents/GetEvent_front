@@ -120,6 +120,25 @@ export const messages = {
   deleteEventMessages: async (eventId: number) => {
     return apiRequest("DELETE", `/messages/event/${eventId}`);
   },
+
+  /**
+   * Discussions mises en sourdine (pas de notification push)
+   */
+  getMuted: async (token: string) => {
+    return apiRequest("GET", "/messages/muted", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  /**
+   * Coupe ou réactive les notifications push d'une discussion
+   */
+  setMuted: async (eventId: number, muted: boolean, token: string) => {
+    return apiRequest("PUT", `/messages/event/${eventId}/mute`, {
+      body: { muted },
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
 };
 
 // =====================================================
