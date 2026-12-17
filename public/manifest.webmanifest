@@ -3,11 +3,11 @@
   "name": "GetEvent",
   "short_name": "GetEvent",
   "description": "Plateforme de gestion et de billetterie d'evenements.",
-  "start_url": "/",
+  "start_url": "/events",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ecedef",
+  "background_color": "#0b0d12",
   "theme_color": "#0b0d12",
   "icons": [
     {

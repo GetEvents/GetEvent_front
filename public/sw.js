@@ -171,9 +171,9 @@ self.addEventListener("push", (event) => {
       self.navigator.setAppBadge(unreadCount).catch(() => {});
     } else if (unreadCount === 0) {
       self.navigator.clearAppBadge().catch(() => {});
-    } else {
-      self.navigator.setAppBadge().catch(() => {});
     }
+    // Sans nombre (push d'un message de discussion) : la pastille garde le
+    // nombre de notifications non lues au lieu d'être remplacée par un point.
   }
 
   const options = {
