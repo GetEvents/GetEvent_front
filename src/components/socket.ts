@@ -100,6 +100,8 @@ interface ClientToServerEvents {
   "notification:read": (payload: { notificationId: Id }) => void;
   "notification:read-all": () => void;
   "notification:delete": (payload: { notificationId: Id }) => void;
+  /** Application visible à l'écran (pas de push native dans ce cas). */
+  "app:visibility": (visible: boolean) => void;
 }
 
 export type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -133,11 +135,27 @@ const resubscribe = (client: AppSocket) => {
   );
 };
 
+const isAppVisible = () =>
+  typeof document !== "undefined" && document.visibilityState === "visible";
+
+// Signale au serveur si l'application est à l'écran : il n'envoie pas de
+// notification push native à qui la voit déjà en direct.
+const reportVisibility = (client: AppSocket) => {
+  if (client.connected) client.emit("app:visibility", isAppVisible());
+};
+
 const configureSocket = (client: AppSocket) => {
   client.on("connect", () => {
     notifyConnectionListeners("connected");
     resubscribe(client);
+    reportVisibility(client);
   });
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () =>
+      reportVisibility(client),
+    );
+  }
 
   client.on("disconnect", () => {
     notifyConnectionListeners("disconnected");
