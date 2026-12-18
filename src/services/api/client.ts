@@ -112,6 +112,9 @@ export interface PaginationParams {
   take?: number;
 }
 
+const NETWORK_ERROR_MESSAGE =
+  "Connexion au serveur impossible. Vérifiez votre réseau puis réessayez.";
+
 export const apiRequest = async <T = unknown>(
   method: HttpMethod,
   endpoint: string,
@@ -149,16 +152,21 @@ export const apiRequest = async <T = unknown>(
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.message || "Erreur API");
+      return {
+        success: false,
+        error:
+          data.message ||
+          "Une erreur est survenue. Veuillez réessayer dans quelques instants.",
+      };
     }
 
     return { success: true, data };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Erreur inconnue";
-
+  } catch {
+    // Réseau coupé, serveur injoignable ou réponse illisible : jamais le
+    // message technique du navigateur (« fetch failed », « Unexpected token »).
     return {
       success: false,
-      error: message,
+      error: NETWORK_ERROR_MESSAGE,
     };
   }
 };
