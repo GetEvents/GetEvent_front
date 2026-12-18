@@ -327,12 +327,13 @@ function EventsContent() {
     });
   };
 
-  const { data: queryEvents = [], isLoading, error } = useEvents(queryParams);
+  const { data: queryEvents = [], isLoading } = useEvents(queryParams);
 
   const eventList = queryEvents;
 
-  const effectiveFeedback =
-    feedback || (error ? { error: true, message: error.message } : null);
+  // Un échec de chargement de la liste (hors connexion…) n'affiche pas de
+  // bandeau d'erreur.
+  const effectiveFeedback = feedback;
 
   // Google Maps (~260 Ko, pour l'autocomplétion du lieu) n'est chargé
   // qu'une fois la liste affichée, pour ne pas la ralentir.

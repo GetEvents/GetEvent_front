@@ -22,16 +22,62 @@ const PRIVATE_PATHS = [
 // Réponse de secours quand le réseau échoue et que rien n'est en cache :
 // respondWith() exige toujours une Response (sinon « Failed to convert
 // value to 'Response' » et la page tombe en erreur réseau).
+const OFFLINE_PAGE = `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>Pas de connexion | GetEvent</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #0b0d12; color: #f4f6fa; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    text-align: center;
+  }
+  main { width: 100%; max-width: 360px; }
+  .icon {
+    width: 88px; height: 88px; margin: 0 auto 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 168, 255, 0.12); color: #00a8ff;
+  }
+  h1 { font-size: 24px; font-weight: 700; margin-bottom: 12px; }
+  p { font-size: 16px; line-height: 1.5; color: #a3abba; margin-bottom: 32px; }
+  button {
+    width: 100%; padding: 16px; border: 0; border-radius: 999px;
+    background: #00a8ff; color: #04121c; font-size: 16px; font-weight: 700;
+    cursor: pointer;
+  }
+  button:active { opacity: 0.85; }
+  small { display: block; margin-top: 16px; font-size: 13px; color: #6b7385; }
+</style>
+</head>
+<body>
+<main>
+  <div class="icon" aria-hidden="true">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.8"/>
+      <path d="M19 12.9a10 10 0 0 0-2.3-1.6"/><path d="M2 8.8a15 15 0 0 1 4.2-2.6"/>
+      <path d="M22 8.8a15 15 0 0 0-11.3-3.7"/><path d="M12 20h.01"/>
+    </svg>
+  </div>
+  <h1>Pas de connexion</h1>
+  <p>Vérifiez votre connexion internet ou désactivez le mode avion, puis réessayez.</p>
+  <button type="button" onclick="location.reload()">Réessayer</button>
+  <small>La page se recharge dès que le réseau revient.</small>
+</main>
+<script>addEventListener("online", function () { location.reload(); });</script>
+</body>
+</html>`;
+
 const offlineResponse = () =>
-  new Response(
-    "<!doctype html><meta charset=utf-8><title>Hors connexion</title>" +
-      '<p style="font-family:sans-serif;padding:2rem">Vous êtes hors connexion. ' +
-      "Vérifiez votre réseau puis rechargez la page.</p>",
-    {
-      status: 503,
-      headers: { "Content-Type": "text/html; charset=utf-8" },
-    },
-  );
+  new Response(OFFLINE_PAGE, {
+    status: 503,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
 const STATIC_ASSETS = ["/", "/manifest.webmanifest", "/flashicon.png"];
 
 // 1. Installation : mise en cache immédiate des assets de démarrage
