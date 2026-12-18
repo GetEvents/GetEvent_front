@@ -192,6 +192,7 @@ function EventsContent() {
   const searchParams = useSearchParams();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [notificationCount, setNotificationCount] = useState(0);
+  const [notificationsLoaded, setNotificationsLoaded] = useState(false);
 
   const [initialParams] = useState(() => {
     let sp: URLSearchParams | null = null;
@@ -357,6 +358,7 @@ function EventsContent() {
           (notification) => !notification.isRead,
         ).length,
       );
+      setNotificationsLoaded(true);
     });
 
     return () => {
@@ -380,6 +382,18 @@ function EventsContent() {
     window.addEventListener(NEW_NOTIFICATION_EVENT, handleNew);
     return () => window.removeEventListener(NEW_NOTIFICATION_EVENT, handleNew);
   }, []);
+
+  // Pastille de l'icône de l'app installée = notifications non lues, tenue
+  // à jour dans l'application (une push n'est plus envoyée quand l'app est
+  // ouverte, elle ne peut donc plus mettre la pastille à jour).
+  useEffect(() => {
+    if (!notificationsLoaded || !("setAppBadge" in navigator)) return;
+    const update =
+      notificationCount > 0
+        ? navigator.setAppBadge(notificationCount)
+        : navigator.clearAppBadge();
+    void update.catch(() => {});
+  }, [notificationCount, notificationsLoaded]);
 
   // Squelette seulement s'il n'y a encore aucune donnée : pendant un
   // rafraîchissement en arrière-plan, la liste en cache reste affichée.

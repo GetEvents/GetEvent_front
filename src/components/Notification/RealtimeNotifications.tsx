@@ -21,6 +21,8 @@ const CONNECT_DELAY_MS = 1500;
 const TOKEN_REFRESH_INTERVAL_MS = 60_000;
 
 const TOAST_TYPES = new Set(["success", "error", "info"]);
+// Notifications qui confirment une action que l'utilisateur vient de faire.
+const SILENT_TOAST_TITLES = new Set(["Inscription confirmée"]);
 
 /**
  * Notifications en temps réel (Socket.IO) pour l'utilisateur connecté :
@@ -60,14 +62,18 @@ export default function RealtimeNotifications({
 
       cleanups.push(
         onNotificationReceived((notification: Notification) => {
-          const text = [notification.title, notification.message]
-            .filter(Boolean)
-            .join(" - ");
-          notify(
-            text,
-            TOAST_TYPES.has(notification.type) ? notification.type : "info",
-            6000,
-          );
+          // L'inscription affiche déjà son propre message de confirmation :
+          // pas de second bandeau (la notification reste dans la cloche).
+          if (!SILENT_TOAST_TITLES.has(notification.title ?? "")) {
+            const text = [notification.title, notification.message]
+              .filter(Boolean)
+              .join(" - ");
+            notify(
+              text,
+              TOAST_TYPES.has(notification.type) ? notification.type : "info",
+              6000,
+            );
+          }
           window.dispatchEvent(
             new CustomEvent(NEW_NOTIFICATION_EVENT, { detail: notification }),
           );
