@@ -61,13 +61,11 @@ function EmailVerifyContent() {
         <ButtonComponent
           type="button"
           disabled={false}
-          label={error ? "Retour à l'inscription" : "Voir les événements"}
+          label="Se connecter"
           onClick={() => {
-            if (error) {
-              router.push("/auth/register");
-            } else {
-              window.location.href = "/events";
-            }
+            // En cas d'échec (lien expiré…), la page de connexion permet de
+            // redemander un lien.
+            router.push(error ? "/auth/login" : "/auth/login?verified=1");
           }}
           className={styles.loginButton}
         />

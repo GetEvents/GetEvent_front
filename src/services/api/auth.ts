@@ -83,6 +83,15 @@ export const auth = {
   },
 
   /**
+   * Renvoyer le lien de confirmation d'e-mail
+   */
+  resendVerification: async (email: string) => {
+    return apiRequest("POST", "/auth/resend-verification", {
+      body: { email },
+    });
+  },
+
+  /**
    * Demander réinitialisation de mot de passe
    * @param {string} email
    */

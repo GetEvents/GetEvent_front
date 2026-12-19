@@ -152,14 +152,14 @@ export async function register(
     const response = await auth.register(sendData);
 
     if (response.success) {
-      await setAuthCookies(response.data.token, response.data.refreshToken);
-      const profile = await auth.getProfile(response.data.token);
-
+      // Pas de connexion à l'inscription : l'utilisateur doit confirmer son
+      // e-mail, puis se connecter.
       return {
         error: false,
-        message: response.data.message,
-        redirect: "/events",
-        user: profile.success ? profile.data.data : undefined,
+        message:
+          response.data.message ||
+          "Compte créé. Confirmez votre adresse e-mail avant de vous connecter.",
+        redirect: "/auth/login?verify=sent",
       };
     }
 
@@ -200,6 +200,7 @@ export async function login(
       return {
         error: true,
         message: res.error,
+        ...(res.reason ? { reason: res.reason } : {}),
       };
     }
 
@@ -241,8 +242,28 @@ export async function confirmeemail(token: string): Promise<ActionResponse> {
     error: false,
     message:
       (response.data as { message?: string }).message ||
-      "Votre adresse e-mail a ete confirmee.",
-    redirect: "/events",
+      "Votre adresse e-mail a été confirmée.",
+    redirect: "/auth/login?verified=1",
+  };
+}
+
+/** Renvoie le lien de confirmation d'e-mail (réponse identique dans tous les cas). */
+export async function resendVerificationEmail(
+  email: string,
+): Promise<ActionResponse> {
+  const address = email.trim();
+  if (!address) {
+    return { error: true, message: "Saisissez votre adresse e-mail." };
+  }
+  const response = await auth.resendVerification(address);
+  if (!response.success) {
+    return { error: true, message: response.error };
+  }
+  return {
+    error: false,
+    message:
+      (response.data as { message?: string }).message ||
+      "Si un compte non confirmé existe, un nouveau lien vient d'être envoyé.",
   };
 }
 
