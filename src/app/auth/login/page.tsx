@@ -17,14 +17,21 @@ export const metadata: Metadata = {
 };
 
 interface LoginPageProps {
-  searchParams: Promise<{ from?: string | string[] }>;
+  searchParams: Promise<{
+    from?: string | string[];
+    verify?: string | string[];
+    verified?: string | string[];
+  }>;
 }
 
 const Login = async ({ searchParams }: LoginPageProps) => {
-  const { from } = await searchParams;
+  const { from, verify, verified } = await searchParams;
+  // Message après l'inscription (e-mail envoyé) ou après la confirmation.
+  const notice =
+    verified === "1" ? "verified" : verify === "sent" ? "sent" : undefined;
   return (
     <div className={style.parentLogin}>
-      <LoginForm redirectTo={getSafeRedirect(from)} />
+      <LoginForm redirectTo={getSafeRedirect(from)} notice={notice} />
     </div>
   );
 };

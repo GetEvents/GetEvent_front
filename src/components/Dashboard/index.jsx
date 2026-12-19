@@ -57,6 +57,9 @@ import {
 } from "@/hooks/usePayout";
 import DelectModal from "@/components/DelectModal";
 
+const ScanLinksManager = dynamic(() => import("./ScanLinksManager"), {
+  ssr: false,
+});
 const TicketQRCodeLecteur = dynamic(
   () => import("@/app/events/[id]/TicketQRCodeLecteur"),
   { ssr: false },
@@ -1693,10 +1696,22 @@ export default function Dashboard({ count = null }) {
                 </label>
 
                 {activeScannerEventId && (
-                  <TicketQRCodeLecteur
-                    key={activeScannerEventId}
-                    eventId={Number(activeScannerEventId)}
-                  />
+                  <>
+                    <ScanLinksManager
+                      key={`links-${activeScannerEventId}`}
+                      eventId={Number(activeScannerEventId)}
+                      eventTitle={
+                        eventsList.find(
+                          (event) =>
+                            String(event.id) === String(activeScannerEventId),
+                        )?.title
+                      }
+                    />
+                    <TicketQRCodeLecteur
+                      key={activeScannerEventId}
+                      eventId={Number(activeScannerEventId)}
+                    />
+                  </>
                 )}
               </>
             ) : (

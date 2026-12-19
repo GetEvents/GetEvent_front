@@ -46,6 +46,8 @@ export type ApiResponse<T = unknown> =
       success: false;
       message?: string;
       error: string;
+      /** Code d'erreur métier renvoyé par l'API (ex. EMAIL_NOT_VERIFIED). */
+      reason?: string;
       data?: T;
     };
 
@@ -157,6 +159,7 @@ export const apiRequest = async <T = unknown>(
         error:
           data.message ||
           "Une erreur est survenue. Veuillez réessayer dans quelques instants.",
+        ...(typeof data.reason === "string" ? { reason: data.reason } : {}),
       };
     }
 

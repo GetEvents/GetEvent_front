@@ -50,6 +50,8 @@ export interface ActionResponse {
   message: string;
   redirect?: string;
   user?: User;
+  /** Code d'erreur métier (ex. EMAIL_NOT_VERIFIED). */
+  reason?: string;
 }
 
 export type ServerActionState = ActionResponse | null;

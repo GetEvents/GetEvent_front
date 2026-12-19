@@ -8,7 +8,8 @@ export default function NavbarWrapper({ currentUser }) {
   const pathname = usePathname();
 
   // Les pages /auth ont leur propre mise en page (logo dans le bloc affiche).
-  if (pathname?.startsWith("/auth/")) {
+  // /scan/ : page plein écran des agents d'accueil, sans navigation.
+  if (pathname?.startsWith("/auth/") || pathname?.startsWith("/scan/")) {
     return null;
   }
 

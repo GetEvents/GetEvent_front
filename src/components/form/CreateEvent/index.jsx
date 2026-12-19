@@ -665,8 +665,8 @@ const CreateEvent = ({ id, guest = false }) => {
     : id
       ? "Enregistrer"
       : guest
-        ? "Créer mon compte et publier"
-        : "Publier l'événement";
+        ? "Publier"
+        : "Publier";
 
   return (
     <div className={style.page}>

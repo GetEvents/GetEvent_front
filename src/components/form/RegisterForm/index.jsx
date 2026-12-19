@@ -213,8 +213,12 @@ const Register = ({ id, redirectTo, defaultRole }) => {
     mutation.mutate(formData, {
       onSuccess: (result) => {
         notify(result.message, result.error ? "error" : "success");
-        if (!id && !result.error && (redirectTo || result.redirect)) {
-          window.location.href = redirectTo || result.redirect;
+        if (!id && !result.error && result.redirect) {
+          // Inscription : pas de session tant que l'e-mail n'est pas confirmé.
+          // On envoie vers la connexion en gardant la page de retour.
+          const target = new URL(result.redirect, window.location.origin);
+          if (redirectTo) target.searchParams.set("from", redirectTo);
+          window.location.href = `${target.pathname}${target.search}`;
         }
       },
       onError: () =>

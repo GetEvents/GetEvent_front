@@ -1,15 +1,22 @@
 "use client";
 import Input from "@/components/ui/Input/input";
-import React from "react";
+import React, { useState } from "react";
 import style from "./style.module.scss";
 import Link from "next/link";
 import { useNotification } from "@/components/Notification/NotificationProvider";
-import { useLogin } from "@/hooks/useAuthMutations";
+import { useLogin, useResendVerification } from "@/hooks/useAuthMutations";
+
+const NOTICES = {
+  sent: "Compte créé ! Nous vous avons envoyé un e-mail : cliquez sur le lien pour confirmer votre adresse, puis connectez-vous.",
+  verified: "Adresse e-mail confirmée. Vous pouvez maintenant vous connecter.",
+};
 
 /**
- * @param {{ redirectTo?: string }} props Page interne où revenir après connexion.
+ * @param {{ redirectTo?: string, notice?: "sent" | "verified" }} props
+ *   redirectTo : page interne où revenir après connexion.
+ *   notice : message affiché après l'inscription ou la confirmation d'e-mail.
  */
-const Login = ({ redirectTo } = {}) => {
+const Login = ({ redirectTo, notice } = {}) => {
   // Le lien vers l'inscription garde la page de retour (ex. brouillon).
   const registerHref = redirectTo
     ? `/auth/register?from=${encodeURIComponent(redirectTo)}${
@@ -17,12 +24,28 @@ const Login = ({ redirectTo } = {}) => {
       }`
     : "/auth/register";
   const loginMutation = useLogin();
+  const resendMutation = useResendVerification();
   const { notify } = useNotification();
+  // E-mail du compte non confirmé, pour proposer de renvoyer le lien.
+  const [unverifiedEmail, setUnverifiedEmail] = useState("");
+
+  const handleResend = () => {
+    resendMutation.mutate(unverifiedEmail, {
+      onSuccess: (result) =>
+        notify(result.message, result.error ? "error" : "success"),
+      onError: () => notify("Impossible de renvoyer l'e-mail.", "error"),
+    });
+  };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    loginMutation.mutate(new FormData(event.currentTarget), {
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email") || "").trim();
+    loginMutation.mutate(formData, {
       onSuccess: (result) => {
+        setUnverifiedEmail(
+          result.error && result.reason === "EMAIL_NOT_VERIFIED" ? email : "",
+        );
         notify(result.message, result.error ? "error" : "success");
         // Après connexion, retour à la page demandée (ex. fiche événement).
         if (!result.error && (redirectTo || result.redirect))
@@ -101,6 +124,31 @@ const Login = ({ redirectTo } = {}) => {
           <span className={style.separatorText}>OU</span>
           <div className={style.separatorLine}></div>
         </div>
+
+        {notice && NOTICES[notice] && !unverifiedEmail && (
+          <p className={style.notice} role="status">
+            {NOTICES[notice]}
+          </p>
+        )}
+
+        {unverifiedEmail && (
+          <div className={style.notice} role="alert">
+            <p>
+              Votre adresse e-mail n&apos;est pas encore confirmée. Cliquez sur
+              le lien reçu par e-mail (pensez aux spams).
+            </p>
+            <button
+              type="button"
+              className={style.resendButton}
+              onClick={handleResend}
+              disabled={resendMutation.isPending}
+            >
+              {resendMutation.isPending
+                ? "Envoi…"
+                : "Renvoyer l'e-mail de confirmation"}
+            </button>
+          </div>
+        )}
 
         <form className={style.form} onSubmit={handleSubmit}>
           {/* Email */}
