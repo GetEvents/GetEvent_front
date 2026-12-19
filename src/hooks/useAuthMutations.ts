@@ -8,6 +8,7 @@ import {
 import {
   changeCurrentPassword,
   confirmeemail,
+  resendVerificationEmail,
   deleteCurrentAccount,
   editProfil,
   forgotPassword,
@@ -24,6 +25,8 @@ export const authMutations = {
   register: () =>
     mutationOptions({ mutationFn: (data: FormData) => register(null, data) }),
   confirmeemail: () => mutationOptions({ mutationFn: confirmeemail }),
+  resendVerification: () =>
+    mutationOptions({ mutationFn: resendVerificationEmail }),
   updateProfile: () =>
     mutationOptions({ mutationFn: (data: FormData) => editProfil(null, data) }),
   forgotPassword: () =>
@@ -60,6 +63,8 @@ export function useRegister() {
 }
 export const useConfirmeEmail = () =>
   useMutation(authMutations.confirmeemail());
+export const useResendVerification = () =>
+  useMutation(authMutations.resendVerification());
 export const useForgotPassword = () =>
   useMutation(authMutations.forgotPassword());
 export const useResetPassword = () =>

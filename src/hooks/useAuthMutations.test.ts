@@ -10,6 +10,7 @@ const actions = vi.hoisted(() => ({
   logout: vi.fn(),
   register: vi.fn(),
   resetPassword: vi.fn(),
+  resendVerificationEmail: vi.fn(),
 }));
 vi.mock("@/actions/auth/authActions", () => actions);
 

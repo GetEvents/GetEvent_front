@@ -10,7 +10,11 @@ interface FooterProps {
 export default function Footer({ currentUser }: FooterProps) {
   const pathname = usePathname();
   // Pas de pied de page sur les pages /auth (mise en page dédiée).
-  if (pathname?.startsWith("/auth/") || currentUser) {
+  if (
+    pathname?.startsWith("/auth/") ||
+    pathname?.startsWith("/scan/") ||
+    currentUser
+  ) {
     return null;
   }
 
