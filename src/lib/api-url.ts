@@ -10,9 +10,22 @@ const DEFAULT_API_URL = "http://localhost:3001";
 
 const withoutTrailingSlash = (url: string) => url.replace(/\/+$/, "");
 
+/**
+ * Lecture protégée : Next.js remplace l'expression au build, mais dans un
+ * navigateur sans build Next.js (tests Vitest en mode navigateur), `process`
+ * n'existe pas et sa lecture lèverait une ReferenceError.
+ */
+const readEnv = (read: () => string | undefined): string | undefined => {
+  try {
+    return read();
+  } catch {
+    return undefined;
+  }
+};
+
 /** URL de l'API vue depuis le navigateur. */
 export const PUBLIC_API_URL = withoutTrailingSlash(
-  process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL,
+  readEnv(() => process.env.NEXT_PUBLIC_API_URL) || DEFAULT_API_URL,
 );
 
 /**
@@ -22,5 +35,7 @@ export const PUBLIC_API_URL = withoutTrailingSlash(
  * navigateur (ex. conteneur Docker -> http://host.docker.internal:8080).
  */
 export function getServerApiUrl(): string {
-  return withoutTrailingSlash(process.env.API_INTERNAL_URL || PUBLIC_API_URL);
+  return withoutTrailingSlash(
+    readEnv(() => process.env.API_INTERNAL_URL) || PUBLIC_API_URL,
+  );
 }
