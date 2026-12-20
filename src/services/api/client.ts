@@ -1,29 +1,13 @@
 import { getClientForwardHeaders } from "@/lib/client-forwarding";
+import { PUBLIC_API_URL, getServerApiUrl } from "@/lib/api-url";
 /**
  * Client HTTP commun : URL de base, types partagés et apiRequest.
  * Les appels par domaine sont dans les fichiers voisins (auth, events…).
  */
 
-const getApiBaseUrl = () => {
-  if (
-    typeof window === "undefined" &&
-    typeof process !== "undefined" &&
-    process.env?.API_INTERNAL_URL
-  ) {
-    return process.env.API_INTERNAL_URL;
-  }
-
-  if (typeof process !== "undefined" && process.env) {
-    return (
-      process.env.NEXT_PUBLIC_SOCKET_URL ||
-      process.env.NEXT_PUBLIC_API_ENDPOINT ||
-      process.env.NEXT_PUBLIC_API_URL ||
-      "http://localhost:3001"
-    );
-  }
-
-  return "http://localhost:3001";
-};
+// Côté serveur : API_INTERNAL_URL si elle est définie, sinon l'URL publique.
+const getApiBaseUrl = () =>
+  typeof window === "undefined" ? getServerApiUrl() : PUBLIC_API_URL;
 
 export const API_BASE_URL = getApiBaseUrl();
 
