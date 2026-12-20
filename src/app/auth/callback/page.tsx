@@ -1,24 +1,31 @@
 "use client";
 
 import React, { Suspense } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { getUser, setTokenInCookie } from "@/actions/auth/authActions";
+import { setTokenInCookie } from "@/actions/auth/authActions";
 import ButtonComponent from "@/components/ui/button/button";
 import Loading from "@/components/ui/Loading";
-import { useAuth } from "@/hooks/useAuth";
 import { hasPendingEventDraft } from "@/lib/event-draft";
+import { hardRedirect } from "@/lib/hard-redirect";
 import styles from "./style.module.scss";
 
 function CallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setUser } = useAuth();
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  // Le traitement ne doit tourner qu'une fois. Enregistrer les cookies
+  // (action serveur) rafraîchit la page côté serveur, ce qui change
+  // searchParams et relançait l'effet : chaque relance interrompait
+  // l'enregistrement précédent, et la page restait sur « Chargement… ».
+  const handled = useRef(false);
 
   useEffect(() => {
+    if (handled.current) return;
+    handled.current = true;
+
     const handleCallback = async () => {
       try {
         const token = searchParams.get("token");
@@ -53,18 +60,11 @@ function CallbackContent() {
           return;
         }
 
-        // Sauvegarder le token puis hydrater le profil utilisateur avant redirection
-        await setTokenInCookie(token, refreshToken);
-        const profileResponse = await getUser();
-        if (profileResponse?.user) {
-          setUser(profileResponse.user);
-        }
-
-        // Rechargement propre pour vider le cache routeur et synchroniser le layout serveur
+        // Enregistrer les jetons, puis recharger entièrement la page : le
+        // layout serveur relit les cookies et charge le profil lui-même.
         // Brouillon d'événement en attente : retour au formulaire.
-        window.location.replace(
-          hasPendingEventDraft() ? "/events/new" : "/events",
-        );
+        await setTokenInCookie(token, refreshToken);
+        hardRedirect(hasPendingEventDraft() ? "/events/new" : "/events");
       } catch {
         setError("Une erreur est survenue lors du traitement du callback");
         setIsLoading(false);
@@ -72,7 +72,7 @@ function CallbackContent() {
     };
 
     handleCallback();
-  }, [searchParams, setUser]);
+  }, [searchParams]);
 
   if (isLoading) {
     return <Loading />;

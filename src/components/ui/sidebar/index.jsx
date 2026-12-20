@@ -25,6 +25,21 @@ const Sidebar = ({ visible }) => {
   const pathname = usePathname();
   const router = useRouter();
   const logoutMutation = useLogout();
+  // Onglet touché en attendant que la page soit chargée : il s'allume tout
+  // de suite, au lieu d'attendre la fin de la navigation (l'adresse ne change
+  // qu'une fois la page prête, ce qui peut prendre une à deux secondes).
+  // Lié à l'adresse de départ : dès qu'elle change, l'adresse réelle reprend
+  // la main, même si la navigation a été redirigée ailleurs.
+  const [pending, setPending] = useState({ href: null, from: null });
+  const pendingHref = pending.from === pathname ? pending.href : null;
+  const isItemActive = (href) => (pendingHref ?? pathname) === href;
+  const selectItem = (href) => (event) => {
+    // Ctrl/Cmd/Maj + clic : ouverture dans un autre onglet, rien à afficher.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) {
+      return;
+    }
+    if (href !== pathname) setPending({ href, from: pathname });
+  };
 
   const isOrganizer = user?.role === "ORGANISATEUR" || user?.role === "ADMIN";
   const profile = {
@@ -177,13 +192,15 @@ const Sidebar = ({ visible }) => {
       <nav className={styles.sidebarNav} aria-label="Navigation principale">
         <ul>
           {menuItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive = isItemActive(item.href);
 
             return (
               <li key={item.href}>
                 <Link
                   href={item.href}
                   prefetch={true}
+                  onClick={selectItem(item.href)}
+                  aria-current={isActive ? "page" : undefined}
                   className={`${styles.navItem} ${isActive ? styles.active : ""}`}
                   title={item.title}
                 >
@@ -199,12 +216,14 @@ const Sidebar = ({ visible }) => {
       <div className={styles.sidebarFooter}>
         <div className={styles.mobileNav}>
           {mobileMenuItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive = isItemActive(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 prefetch={true}
+                onClick={selectItem(item.href)}
+                aria-current={isActive ? "page" : undefined}
                 className={`${styles.mobileNavItem} ${isActive ? styles.active : ""}`}
                 title={item.title}
                 aria-label={item.title}
