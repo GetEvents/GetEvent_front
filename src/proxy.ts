@@ -2,6 +2,7 @@ import { decodeJwt } from "jose";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { forwardHeadersFrom } from "@/lib/client-forwarding";
+import { getServerApiUrl } from "@/lib/api-url";
 
 const PROTECTED_ROUTES = [
   "/events/new",
@@ -27,12 +28,7 @@ type SessionTokens = {
   refreshToken: string;
 };
 
-const getApiBaseUrl = () =>
-  process.env.API_INTERNAL_URL ||
-  process.env.NEXT_PUBLIC_SOCKET_URL ||
-  process.env.NEXT_PUBLIC_API_ENDPOINT ||
-  process.env.NEXT_PUBLIC_API_URL ||
-  "http://localhost:3001";
+const getApiBaseUrl = getServerApiUrl;
 
 const getCookieOptions = () => ({
   httpOnly: true,

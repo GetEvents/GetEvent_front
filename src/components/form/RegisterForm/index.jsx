@@ -1,5 +1,6 @@
 "use client";
 import Input from "@/components/ui/Input/input";
+import { PUBLIC_API_URL } from "@/lib/api-url";
 import PasswordChecklist from "@/components/ui/PasswordChecklist";
 import { getPasswordError } from "@/lib/password";
 import Button from "@/components/ui/button/button";
@@ -382,7 +383,7 @@ const Register = ({ id, redirectTo, defaultRole }) => {
                   type="button"
                   className={style.googleButton}
                   onClick={() => {
-                    window.location.href = `${process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_ENDPOINT || "http://localhost:3001"}/api/auth/google`;
+                    window.location.href = `${PUBLIC_API_URL}/api/auth/google`;
                   }}
                 >
                   <svg className={style.googleIcon} viewBox="0 0 24 24">

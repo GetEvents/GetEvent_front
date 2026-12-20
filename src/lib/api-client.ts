@@ -1,4 +1,6 @@
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+import { PUBLIC_API_URL } from "@/lib/api-url";
+
+const BASE_URL = PUBLIC_API_URL;
 
 type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "DELETE";

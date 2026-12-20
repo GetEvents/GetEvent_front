@@ -3,6 +3,7 @@ import Input from "@/components/ui/Input/input";
 import React, { useState } from "react";
 import style from "./style.module.scss";
 import Link from "next/link";
+import { PUBLIC_API_URL } from "@/lib/api-url";
 import { useNotification } from "@/components/Notification/NotificationProvider";
 import { useLogin, useResendVerification } from "@/hooks/useAuthMutations";
 
@@ -94,7 +95,7 @@ const Login = ({ redirectTo, notice } = {}) => {
           type="button"
           className={style.googleButton}
           onClick={() => {
-            window.location.href = `${process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_ENDPOINT || "http://localhost:3001"}/api/auth/google`;
+            window.location.href = `${PUBLIC_API_URL}/api/auth/google`;
           }}
         >
           <svg className={style.googleIcon} viewBox="0 0 24 24">

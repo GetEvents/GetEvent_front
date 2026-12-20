@@ -52,12 +52,11 @@ Exemple :
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:3001
-NEXT_PUBLIC_API_ENDPOINT=http://localhost:3001
-NEXT_PUBLIC_SOCKET_URL=http://localhost:3001
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_google_maps_public_key
 NEXT_PUBLIC_GOOGLE_MAP_ID=your_google_map_id
-API_INTERNAL_URL=http://localhost:3001
 ```
+
+`NEXT_PUBLIC_API_URL` est la seule adresse de l'API à configurer (appels HTTP, Socket.IO, connexion Google, liens) ; elle est lue dans `src/lib/api-url.ts`. En production : `https://api.getevents.fr`. `API_INTERNAL_URL` est facultative : à définir seulement si le serveur Next.js joint l'API par une autre adresse que le navigateur (front lancé en Docker).
 
 `NEXT_PUBLIC_GOOGLE_MAP_ID` active les marqueurs avancés Google Maps. En l'absence de valeur locale, l'application utilise `DEMO_MAP_ID`; un Map ID propre au projet doit être configuré en production.
 

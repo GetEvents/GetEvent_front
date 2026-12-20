@@ -2,6 +2,7 @@
 
 import { io, type Socket } from "socket.io-client";
 import type { Notification } from "@/actions/types/notification";
+import { PUBLIC_API_URL } from "@/lib/api-url";
 
 type Id = number | string;
 type Unsubscribe = () => void;
@@ -112,10 +113,7 @@ type ConnectionListener = (status: ConnectionStatus, error?: Error) => void;
 type SocketEmitter = (client: AppSocket) => void;
 /* eslint-enable no-unused-vars */
 
-const SOCKET_URL =
-  process.env.NEXT_PUBLIC_SOCKET_URL ||
-  process.env.NEXT_PUBLIC_API_ENDPOINT ||
-  "http://localhost:3001";
+const SOCKET_URL = PUBLIC_API_URL;
 
 let socket: AppSocket | null = null;
 let currentToken: string | null = null;
