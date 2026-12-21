@@ -2,6 +2,14 @@
 
 Toutes les modifications importantes apportées à ce projet seront documentées dans ce fichier. Voir [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.28.0](https://github.com/GetEvents/GetEvent_front/compare/v0.27.0...v0.28.0) (2026-12-20)
+
+
+### Features
+
+* **auth:** ajouter des tests pour la page de retour de la connexion … ([5dae7cb](https://github.com/GetEvents/GetEvent_front/commit/5dae7cb17ed9c8924b0341d2d09d39f3f763c474))
+* **auth:** ajouter des tests pour la page de retour de la connexion Google et améliorer la gestion des redirections ([6162830](https://github.com/GetEvents/GetEvent_front/commit/6162830614bb28914f40d150c64208d64441e1ed))
+
 ## [0.27.0](https://github.com/GetEvents/GetEvent_front/compare/v0.26.0...v0.27.0) (2026-12-20)
 
 
