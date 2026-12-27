@@ -540,6 +540,11 @@ export async function editProfil(
     };
   }
 }
+/**
+ * Utilisateur connecté. `null` : pas de session (ou session refusée par l'API).
+ * `error: true` : session présente mais profil illisible pour l'instant
+ * (serveur lent ou injoignable) ; ne pas considérer l'utilisateur déconnecté.
+ */
 export async function getUser(): Promise<GetUserResponse | null> {
   const cookieStore = await cookies();
   let token = cookieStore.get("token")?.value;
@@ -549,22 +554,26 @@ export async function getUser(): Promise<GetUserResponse | null> {
   }
 
   if (!token) {
-    return null;
+    if (!cookieStore.get("refreshToken")?.value) return null;
+    return {
+      error: true,
+      message: "Votre session n'a pas pu être vérifiée.",
+      user: null,
+    };
   }
 
   try {
     let result = await auth.getProfile(token);
 
-    if (
-      !result.success &&
-      (result.error?.includes("expiré") ||
-        result.error?.includes("invalide") ||
-        result.error?.includes("Token"))
-    ) {
+    if (!result.success && result.status === 401) {
       const refreshedToken = await refreshAccessToken();
       if (refreshedToken) {
         token = refreshedToken;
         result = await auth.getProfile(token);
+        // Jeton neuf refusé aussi : le compte n'existe plus.
+        if (!result.success && result.status === 401) return null;
+      } else if (!cookieStore.get("refreshToken")?.value) {
+        return null;
       }
     }
 
@@ -651,46 +660,60 @@ export async function logout(): Promise<void> {
   redirect("/auth/login");
 }
 
-let activeRefreshPromise: Promise<string | null> | null = null;
+// Renouvellements en cours, un par refresh token. Le serveur traite plusieurs
+// visiteurs à la fois : une promesse unique donnerait à l'un le jeton de l'autre.
+const activeRefreshes = new Map<string, Promise<string | null>>();
 
 export async function refreshAccessToken(): Promise<string | null> {
-  if (activeRefreshPromise) {
-    return activeRefreshPromise;
+  const cookieStore = await cookies();
+  const refreshToken = cookieStore.get("refreshToken")?.value;
+
+  if (!refreshToken) {
+    return null;
   }
 
-  activeRefreshPromise = (async () => {
+  const active = activeRefreshes.get(refreshToken);
+  if (active) {
+    return active;
+  }
+
+  // Pendant le rendu d'une page, les cookies ne sont pas modifiables. Or l'API
+  // annule l'ancien refresh token à chaque renouvellement : sans pouvoir
+  // enregistrer le nouveau, on déconnecterait l'utilisateur.
+  try {
+    cookieStore.set("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 30 * 24 * 60 * 60,
+    });
+  } catch {
+    return null;
+  }
+
+  const refresh = (async () => {
     try {
-      const cookieStore = await cookies();
-      const refreshToken = cookieStore.get("refreshToken")?.value;
-
-      if (!refreshToken) {
-        return null;
-      }
-
       const response = await auth.refresh(refreshToken);
 
       if (!response.success) {
-        try {
+        // Seul un refus de l'API termine la session, pas une panne passagère.
+        if (response.status === 401 || response.status === 403) {
           cookieStore.delete("token");
           cookieStore.delete("refreshToken");
-        } catch {
-          // Appel depuis un Server Component : la suppression de cookie est ignorée.
         }
         return null;
       }
 
-      try {
-        await setAuthCookies(response.data.token, response.data.refreshToken);
-      } catch {
-        // Appel depuis un Server Component : on retourne quand même le token frais.
-      }
+      await setAuthCookies(response.data.token, response.data.refreshToken);
       return response.data.token;
     } finally {
-      activeRefreshPromise = null;
+      activeRefreshes.delete(refreshToken);
     }
   })();
 
-  return activeRefreshPromise;
+  activeRefreshes.set(refreshToken, refresh);
+  return refresh;
 }
 
 export async function getTokenFromCookie(): Promise<string | undefined> {

@@ -235,6 +235,11 @@ export async function proxy(request: NextRequest) {
       if (refreshed.tokens) {
         return continueWithSession(request, refreshed.tokens);
       }
+      // API lente ou injoignable : la session est gardée, la page réessaie
+      // (AuthProvider). Seul un refus de l'API renvoie à la connexion.
+      if (!refreshed.isUnauthorized) {
+        return NextResponse.next();
+      }
     }
 
     return redirectToLogin(request);

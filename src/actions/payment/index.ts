@@ -201,9 +201,13 @@ export async function sendMobileMoneyPayment(
   return { success: true, message: "Demande envoyée sur votre téléphone." };
 }
 
-/** État d'un paiement en cours (les billets sont créés une fois approuvé). */
+/**
+ * État d'un paiement en cours (les billets sont créés une fois approuvé).
+ * `message` : motif de l'échec donné par l'opérateur, s'il est connu.
+ */
 export async function getPaymentStatus(
   transactionId: number | string,
+  operator?: MobileMoneyOperator,
 ): Promise<{ success: boolean; status: PaymentStatus; message?: string }> {
   const token = await getToken();
 
@@ -217,6 +221,7 @@ export async function getPaymentStatus(
 
   const response = await paymentsFedapay.getPaymentStatus({
     transactionId: String(transactionId),
+    operator,
     token,
   });
 
@@ -228,16 +233,23 @@ export async function getPaymentStatus(
     };
   }
 
-  const payload = response.data as { data?: { status?: string } };
+  const payload = response.data as {
+    data?: { status?: string; message?: string };
+  };
   const status = payload.data?.status;
 
   return {
     success: true,
     status: status === "SUCCESS" || status === "FAILED" ? status : "PENDING",
+    message: payload.data?.message,
   };
 }
 
-export async function requestPayout(amount: number): Promise<PayoutResult> {
+/** Demande un retrait vers le numéro du profil, chez l'opérateur choisi. */
+export async function requestPayout(
+  amount: number,
+  operator: MobileMoneyOperator,
+): Promise<PayoutResult> {
   const token = await getToken();
 
   if (!token) {
@@ -254,7 +266,11 @@ export async function requestPayout(amount: number): Promise<PayoutResult> {
     };
   }
 
-  const response = await paymentsFedapay.requestPayout({ amount, token });
+  const response = await paymentsFedapay.requestPayout({
+    amount,
+    operator,
+    token,
+  });
 
   if (!response.success) {
     return {

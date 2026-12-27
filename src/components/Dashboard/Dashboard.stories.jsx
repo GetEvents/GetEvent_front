@@ -3,6 +3,7 @@ import { AuthContext } from "@/context/AuthContext";
 import { eventKeys } from "@/hooks/useEvents";
 import { participantKeys } from "@/hooks/useParticipants";
 import { paymentKeys } from "@/hooks/usePayout";
+import { NotificationProvider } from "@/components/Notification/NotificationProvider";
 import Dashboard from "./index";
 
 // Données fictives : le tableau de bord lit le cache React Query, pré-rempli
@@ -133,7 +134,13 @@ const withProviders = (role) => {
       <QueryClientProvider client={buildClient()}>
         <AuthContext.Provider
           value={{
-            user: { id: 4, prenom: "Marc", nom: "Organisateur", role },
+            user: {
+              id: 4,
+              prenom: "Marc",
+              nom: "Organisateur",
+              numero: "+2290145255282",
+              role,
+            },
             token: null,
             isAuthenticated: true,
             loading: false,
@@ -144,7 +151,9 @@ const withProviders = (role) => {
           }}
         >
           <div style={{ minHeight: "100vh", background: "var(--ge-paper)" }}>
-            <Story />
+            <NotificationProvider>
+              <Story />
+            </NotificationProvider>
           </div>
         </AuthContext.Provider>
       </QueryClientProvider>

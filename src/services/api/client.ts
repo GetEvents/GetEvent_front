@@ -32,6 +32,8 @@ export type ApiResponse<T = unknown> =
       error: string;
       /** Code d'erreur métier renvoyé par l'API (ex. EMAIL_NOT_VERIFIED). */
       reason?: string;
+      /** Code HTTP ; absent si le serveur n'a pas répondu. */
+      status?: number;
       data?: T;
     };
 
@@ -140,6 +142,7 @@ export const apiRequest = async <T = unknown>(
     if (!response.ok) {
       return {
         success: false,
+        status: response.status,
         error:
           data.message ||
           "Une erreur est survenue. Veuillez réessayer dans quelques instants.",
