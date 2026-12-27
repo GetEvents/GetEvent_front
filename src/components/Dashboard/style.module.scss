@@ -216,10 +216,11 @@
 // Retrait du solde
 .payout_form {
   display: flex;
-  gap: 0.4rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.4rem;
   margin-top: 1rem;
 
-  input {
+  > input {
     @include ds.field;
     flex: 1;
     min-width: 0;
@@ -232,25 +233,59 @@
   }
 }
 
+.payout_phone,
+.payout_warning {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--ge-ink);
+}
+
+.payout_warning {
+  color: #92400e;
+}
+
+.payout_operators {
+  display: grid;
+  flex-basis: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.payout_operator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  border: 1.5px solid var(--ge-line);
+  border-radius: var(--ge-radius-control);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ge-ink);
+  cursor: pointer;
+
+  input {
+    margin: 0;
+    accent-color: var(--ge-blue);
+  }
+
+  &:has(input:checked) {
+    border-color: var(--ge-blue);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--ge-blue);
+    outline-offset: 2px;
+  }
+}
+
 .payout_hint {
   margin: 0.5rem 0 0;
   font-size: 0.8rem;
   line-height: 1.4;
   color: var(--ge-ink-muted);
-}
-
-.payout_message {
-  margin: 0.6rem 0 0;
-  font-size: 0.85rem;
-  font-weight: 700;
-
-  &.success {
-    color: #047857;
-  }
-
-  &.error {
-    color: #b91c1c;
-  }
 }
 
 // ---- Graphiques --------------------------------------------------------------
@@ -1203,4 +1238,19 @@
   .skeleton_row {
     animation: none;
   }
+}
+
+// Bouton affiché quand la session est absente ou n'a pas pu être vérifiée.
+.session_action {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b1220;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
 }

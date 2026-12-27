@@ -214,6 +214,24 @@
     }
   }
 
+  .lockedPhone {
+    width: 100%;
+    min-height: 50px;
+    padding: 0 0.85rem;
+    border: 1px solid var(--ge-line);
+    border-radius: var(--ge-radius-control);
+    background: transparent;
+    color: var(--ge-ink);
+    font: inherit;
+  }
+
+  .phoneInfo {
+    margin: 0.4rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--ge-ink-muted);
+  }
+
   :global(.PhoneInputCountry) {
     margin-right: 0.7rem;
     padding-right: 0.7rem;

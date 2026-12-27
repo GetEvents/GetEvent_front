@@ -3,35 +3,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, Loader2, Smartphone } from "lucide-react";
 import { getPaymentStatus, sendMobileMoneyPayment } from "@/actions/payment";
+import {
+  formatPhone,
+  getNumberOperator,
+  OPERATORS,
+  phoneDigits,
+} from "@/lib/benin-operators";
 import styles from "./style.module.scss";
-
-export const OPERATORS = [
-  { id: "mtn", label: "MTN", logo: "/operators/mtn.webp", color: "#ffcb05" },
-  { id: "moov", label: "Moov", logo: "/operators/moov.webp", color: "#0066b3" },
-  {
-    id: "celtiis",
-    label: "Celtiis",
-    logo: "/operators/celtiis.webp",
-    color: "#1d3a72",
-  },
-];
 
 const POLL_INTERVAL_MS = 3000;
 // Au-delà (3 min), on arrête de vérifier tout seul et on propose de relancer.
 const MAX_POLLS = 60;
-
-/** Chiffres du numéro, sans indicatif 229, 10 au plus. */
-export const phoneDigits = (value) => {
-  let digits = String(value || "").replace(/\D/g, "");
-  if (digits.startsWith("00229")) digits = digits.slice(5);
-  else if (digits.startsWith("229") && digits.length > 10)
-    digits = digits.slice(3);
-  return digits.slice(0, 10);
-};
-
-/** « 0190000000 » → « 01 90 00 00 00 ». */
-export const formatPhone = (value) =>
-  phoneDigits(value).replace(/(\d{2})(?=\d)/g, "$1 ");
+// Nouvel essai sur la même commande : FedaPay peut encore renvoyer l'échec
+// précédent un moment. Le même motif est ignoré les 30 premières secondes.
+const STALE_ERROR_POLLS = 10;
 
 /**
  * Paiement Mobile Money sur GetEvent : opérateur + numéro, puis attente de la
@@ -52,6 +37,9 @@ export default function MobileMoneyForm({
   const [phone, setPhone] = useState("");
   const [step, setStep] = useState("form"); // form | sending | waiting | failed | timeout
   const [error, setError] = useState("");
+  // Motif d'échec donné par l'opérateur (via FedaPay).
+  const [failure, setFailure] = useState("");
+  const lastFailure = useRef("");
   const pollTimer = useRef(null);
   const polls = useRef(0);
   const active = useRef(true);
@@ -79,13 +67,23 @@ export default function MobileMoneyForm({
     const check = async () => {
       if (!active.current) return;
       polls.current += 1;
-      const result = await getPaymentStatus(txId.current);
+      const result = await getPaymentStatus(txId.current, operator);
       if (!active.current) return;
+
+      const reason = result.success ? result.message || "" : "";
+      const isStale =
+        reason === lastFailure.current && polls.current < STALE_ERROR_POLLS;
 
       if (result.status === "SUCCESS") {
         onPaidRef.current?.(txId.current);
       } else if (result.status === "FAILED") {
+        setFailure(reason);
         setStep("failed");
+      } else if (reason && !isStale) {
+        // Commande toujours ouverte : retour au formulaire pour corriger.
+        lastFailure.current = reason;
+        setError(reason);
+        setStep("form");
       } else if (polls.current >= MAX_POLLS) {
         setStep("timeout");
       } else {
@@ -97,7 +95,7 @@ export default function MobileMoneyForm({
     polls.current = 0;
     setStep("waiting");
     pollTimer.current = window.setTimeout(check, POLL_INTERVAL_MS);
-  }, []);
+  }, [operator]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -194,8 +192,8 @@ export default function MobileMoneyForm({
         />
         <strong>Paiement refusé</strong>
         <p>
-          Le paiement a été refusé ou annulé sur votre téléphone. Recommencez
-          l&apos;achat pour réessayer.
+          {failure || "Le paiement a été refusé ou annulé sur votre téléphone."}{" "}
+          Recommencez l&apos;achat pour réessayer.
         </p>
         <div className={styles.momoStatusActions}>
           <button type="button" className={styles.payBtn} onClick={onRestart}>
@@ -207,6 +205,12 @@ export default function MobileMoneyForm({
   }
 
   const isSending = step === "sending";
+  const operatorName = OPERATORS.find((o) => o.id === operator)?.label;
+  const numberOperator = getNumberOperator(phoneDigits(phone));
+  const otherNetwork =
+    operator && numberOperator && numberOperator !== operator
+      ? OPERATORS.find((o) => o.id === numberOperator)?.label
+      : null;
 
   return (
     <form className={styles.momoForm} onSubmit={handleSubmit} noValidate>
@@ -296,6 +300,12 @@ export default function MobileMoneyForm({
         Numéro à 10 chiffres. Vous recevrez une demande de validation sur ce
         téléphone.
       </p>
+      {otherNetwork && !error && (
+        <p className={styles.networkHint} role="status">
+          Ce numéro semble être un numéro {otherNetwork}. Vérifiez qu&apos;il a
+          bien un compte Mobile Money {operatorName}.
+        </p>
+      )}
 
       {error && (
         <p className={styles.formError} role="alert">

@@ -12,6 +12,7 @@ import {
   getRefunds,
   requestPayout,
 } from "@/actions/payment";
+import type { BeninOperator } from "@/lib/benin-operators";
 
 export const paymentKeys = {
   all: ["payment"] as const,
@@ -38,7 +39,13 @@ export const paymentQueries = {
 export const payoutMutations = {
   request: () =>
     mutationOptions({
-      mutationFn: (amount: number) => requestPayout(amount),
+      mutationFn: ({
+        amount,
+        operator,
+      }: {
+        amount: number;
+        operator: BeninOperator;
+      }) => requestPayout(amount, operator),
     }),
 };
 

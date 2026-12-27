@@ -7,6 +7,7 @@ import Button from "@/components/ui/button/button";
 import { useMemo, useState, React } from "react";
 import countryList from "react-select-country-list";
 import PhoneInput, {
+  formatPhoneNumberIntl,
   getCountryCallingCode,
   isValidPhoneNumber,
   parsePhoneNumber,
@@ -67,6 +68,24 @@ const getPhoneCountry = (phoneNumber) => {
   }
 };
 
+/** Numéro enregistré : les retraits y sont versés, il ne se modifie pas. */
+const LockedPhoneField = ({ value }) => (
+  <div className={style.phoneField}>
+    <label htmlFor="numero">Numéro de téléphone</label>
+    <input
+      id="numero"
+      className={style.lockedPhone}
+      value={formatPhoneNumberIntl(value) || value}
+      aria-describedby="numero-info"
+      readOnly
+    />
+    <p id="numero-info" className={style.phoneInfo}>
+      Ce numéro ne peut pas être modifié. Contactez le support si vous devez en
+      changer.
+    </p>
+  </div>
+);
+
 const PhoneNumberField = ({ value, country, onChange, required = false }) => (
   <div className={style.phoneField}>
     <label htmlFor="numero">Numéro de téléphone</label>
@@ -84,7 +103,11 @@ const PhoneNumberField = ({ value, country, onChange, required = false }) => (
       placeholder="Votre numéro de téléphone"
       autoComplete="tel"
       required={required}
+      aria-describedby="numero-info"
     />
+    <p id="numero-info" className={style.phoneInfo}>
+      Vérifiez-le bien : vous ne pourrez plus le modifier ensuite.
+    </p>
   </div>
 );
 
@@ -103,6 +126,7 @@ const Register = ({ id, redirectTo, defaultRole }) => {
       ? getProfileForm(user)
       : { ...emptyForm, role: defaultRole || emptyForm.role },
   );
+  const phoneLocked = Boolean(id && user?.numero);
   const loginHref = redirectTo
     ? `/auth/login?from=${encodeURIComponent(redirectTo)}`
     : "/auth/login";
@@ -132,7 +156,9 @@ const Register = ({ id, redirectTo, defaultRole }) => {
     defaultForm.role === "ORGANISATEUR" &&
     (!defaultForm.pays || !defaultForm.numero);
   const phoneCountry = getPhoneCountry(defaultForm.numero);
+  // Numéro verrouillé : l'utilisateur ne pourrait pas corriger l'indicatif.
   const organizerPhoneCountryMismatch =
+    !phoneLocked &&
     defaultForm.role === "ORGANISATEUR" &&
     Boolean(defaultForm.pays) &&
     Boolean(defaultForm.numero) &&
@@ -160,7 +186,11 @@ const Register = ({ id, redirectTo, defaultRole }) => {
       return;
     }
 
-    if (defaultForm.numero && !isValidPhoneNumber(defaultForm.numero)) {
+    if (
+      !phoneLocked &&
+      defaultForm.numero &&
+      !isValidPhoneNumber(defaultForm.numero)
+    ) {
       notify("Veuillez saisir un numéro de téléphone valide.", "error");
       return;
     }
@@ -209,6 +239,7 @@ const Register = ({ id, redirectTo, defaultRole }) => {
       }
     });
 
+    if (phoneLocked) formData.delete("numero");
     if (!id) formData.set("acceptTerms", "true");
 
     mutation.mutate(formData, {
@@ -234,7 +265,8 @@ const Register = ({ id, redirectTo, defaultRole }) => {
       setDefaultForm((currentForm) => ({
         ...currentForm,
         pays: value,
-        numero: currentForm.pays === value ? currentForm.numero : "",
+        numero:
+          phoneLocked || currentForm.pays === value ? currentForm.numero : "",
       }));
       return;
     }
@@ -742,17 +774,21 @@ const Register = ({ id, redirectTo, defaultRole }) => {
                   />
                 </div>
                 <div className={style.profileRow}>
-                  <PhoneNumberField
-                    value={defaultForm.numero}
-                    country={defaultForm.pays}
-                    required={defaultForm.role === "ORGANISATEUR"}
-                    onChange={(phoneNumber) =>
-                      setDefaultForm((currentForm) => ({
-                        ...currentForm,
-                        numero: phoneNumber,
-                      }))
-                    }
-                  />
+                  {phoneLocked ? (
+                    <LockedPhoneField value={user.numero} />
+                  ) : (
+                    <PhoneNumberField
+                      value={defaultForm.numero}
+                      country={defaultForm.pays}
+                      required={defaultForm.role === "ORGANISATEUR"}
+                      onChange={(phoneNumber) =>
+                        setDefaultForm((currentForm) => ({
+                          ...currentForm,
+                          numero: phoneNumber,
+                        }))
+                      }
+                    />
+                  )}
                   <Input
                     name="role"
                     label="Rôle"

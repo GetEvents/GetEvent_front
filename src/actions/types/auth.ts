@@ -9,13 +9,9 @@ export interface User {
   email: string;
   numero?: string | null;
   pays?: string | null;
-  password?: string | null;
   email_verified?: boolean | null;
-  verification_token?: string | null;
   datetime?: string | null;
   role: Role;
-  stripeCustomerId?: string | null;
-  organizerStripeAccountId?: string | null;
 }
 export interface LoginDto {
   email: string;

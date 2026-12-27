@@ -48,6 +48,7 @@ import {
   useUnsubscribeParticipant,
 } from "@/hooks/useParticipants";
 import { useAuth } from "@/hooks/useAuth";
+import { useNotification } from "@/components/Notification/NotificationProvider";
 import { updateRefundStatus } from "@/actions/payment";
 import {
   paymentKeys,
@@ -56,6 +57,12 @@ import {
   useRefunds,
 } from "@/hooks/usePayout";
 import DelectModal from "@/components/DelectModal";
+import {
+  formatPhone,
+  getNumberOperator,
+  OPERATORS,
+  phoneDigits,
+} from "@/lib/benin-operators";
 
 const ScanLinksManager = dynamic(() => import("./ScanLinksManager"), {
   ssr: false,
@@ -885,11 +892,20 @@ function DashboardSkeleton() {
   );
 }
 
+// Messages de retrait refusé : plusieurs phrases, le temps de les lire.
+const PAYOUT_ERROR_DURATION = 8000;
+
 export default function Dashboard({ count = null }) {
   const deleteEventMutation = useDeleteEvent();
   const payoutMutation = usePayout();
+  const { notify } = useNotification();
   const queryClient = useQueryClient();
-  const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const {
+    user,
+    isAuthenticated,
+    loading: authLoading,
+    error: authError,
+  } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
   const [scannerEventId, setScannerEventId] = useState("");
   const [selectedParticipantToRemove, setSelectedParticipantToRemove] =
@@ -902,7 +918,7 @@ export default function Dashboard({ count = null }) {
   const [eventToDelete, setEventToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [payoutAmount, setPayoutAmount] = useState("");
-  const [payoutMessage, setPayoutMessage] = useState(null);
+  const [payoutOperator, setPayoutOperator] = useState("");
   const [refundActionMessage, setRefundActionMessage] = useState(null);
   const [isUpdatingRefund, setIsUpdatingRefund] = useState(false);
   const chartRefBar = useRef(null);
@@ -1121,7 +1137,7 @@ export default function Dashboard({ count = null }) {
 
   const errorMessage =
     !isAuthenticated || !user
-      ? "Vous devez être connecté pour accéder au dashboard."
+      ? authError || "Vous devez être connecté pour accéder au dashboard."
       : !isOrganizerOrAdmin
         ? "Cet espace est réservé aux organisateurs."
         : eventsIsError
@@ -1260,6 +1276,14 @@ export default function Dashboard({ count = null }) {
     }
   };
 
+  // Numéro du profil : affiché, jamais modifiable depuis le retrait.
+  const payoutPhone = phoneDigits(user?.numero);
+  const payoutNetwork = getNumberOperator(payoutPhone);
+  const payoutNetworkLabel =
+    payoutOperator && payoutNetwork && payoutNetwork !== payoutOperator
+      ? OPERATORS.find(({ id }) => id === payoutNetwork)?.label
+      : null;
+
   const handlePayoutRequest = async (event) => {
     event.preventDefault();
     if (payoutMutation.isPending) return;
@@ -1268,31 +1292,34 @@ export default function Dashboard({ count = null }) {
     const availableBalance = Number(organizerBalance?.availableBalance ?? 0);
 
     if (!Number.isFinite(amount) || amount <= 0) {
-      setPayoutMessage({
-        type: "error",
-        message: "Saisissez un montant de retrait valide.",
-      });
+      notify("Saisissez un montant de retrait valide.", "error");
+      return;
+    }
+
+    if (!payoutOperator) {
+      notify("Choisissez l'opérateur de votre compte Mobile Money.", "error");
       return;
     }
 
     if (amount > availableBalance) {
-      setPayoutMessage({
-        type: "error",
-        message:
-          Number(organizerBalance?.heldBalance ?? 0) > 0
-            ? "Ce montant dépasse votre solde disponible. Les ventes d'un événement deviennent retirables 24 h après sa fin."
-            : "Le solde disponible est insuffisant pour ce retrait.",
-      });
+      notify(
+        Number(organizerBalance?.heldBalance ?? 0) > 0
+          ? "Ce montant dépasse votre solde disponible. Les ventes d'un événement deviennent retirables 24 h après sa fin."
+          : "Le solde disponible est insuffisant pour ce retrait.",
+        "error",
+        PAYOUT_ERROR_DURATION,
+      );
       return;
     }
 
-    setPayoutMessage(null);
-
     try {
-      const result = await payoutMutation.mutateAsync(amount);
+      const result = await payoutMutation.mutateAsync({
+        amount,
+        operator: payoutOperator,
+      });
 
       if (!result.success) {
-        setPayoutMessage({ type: "error", message: result.message });
+        notify(result.message, "error", PAYOUT_ERROR_DURATION);
         return;
       }
 
@@ -1300,12 +1327,9 @@ export default function Dashboard({ count = null }) {
         queryKey: paymentKeys.balance(),
       });
       setPayoutAmount("");
-      setPayoutMessage({ type: "success", message: result.message });
+      notify(result.message, "success");
     } catch {
-      setPayoutMessage({
-        type: "error",
-        message: "Impossible d'effectuer ce retrait.",
-      });
+      notify("Impossible d'effectuer ce retrait.", "error");
     }
   };
 
@@ -1471,11 +1495,48 @@ export default function Dashboard({ count = null }) {
                   .
                 </p>
               )}
-              {organizerBalance && (
+              {organizerBalance && !payoutPhone && (
+                <p className={styles.payout_hint}>
+                  <Link href="/settings">
+                    Ajoutez votre numéro Mobile Money
+                  </Link>{" "}
+                  à votre profil pour demander un retrait.
+                </p>
+              )}
+              {organizerBalance && payoutPhone && (
                 <form
                   className={styles.payout_form}
                   onSubmit={handlePayoutRequest}
                 >
+                  <p className={styles.payout_phone}>
+                    Versé au <strong>+229 {formatPhone(payoutPhone)}</strong>
+                  </p>
+                  <div
+                    className={styles.payout_operators}
+                    role="radiogroup"
+                    aria-label="Opérateur Mobile Money"
+                  >
+                    {OPERATORS.map(({ id, label }) => (
+                      <label key={id} className={styles.payout_operator}>
+                        <input
+                          type="radio"
+                          name="payout-operator"
+                          value={id}
+                          checked={payoutOperator === id}
+                          onChange={() => setPayoutOperator(id)}
+                          disabled={payoutMutation.isPending}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                  {payoutNetworkLabel && (
+                    <p className={styles.payout_warning}>
+                      Ce numéro semble être un numéro {payoutNetworkLabel}.
+                      Vérifiez qu&apos;il a bien un compte chez l&apos;opérateur
+                      choisi.
+                    </p>
+                  )}
                   <input
                     type="number"
                     min="1"
@@ -1496,17 +1557,6 @@ export default function Dashboard({ count = null }) {
                     {payoutMutation.isPending ? "Retrait..." : "Retirer"}
                   </button>
                 </form>
-              )}
-              {payoutMessage && (
-                <p
-                  className={`${styles.payout_message} ${
-                    payoutMessage.type === "success"
-                      ? styles.success
-                      : styles.error
-                  }`}
-                >
-                  {payoutMessage.message}
-                </p>
               )}
             </div>
           </div>
@@ -1586,6 +1636,20 @@ export default function Dashboard({ count = null }) {
         <div className={styles.dashboard_header}>
           <h1>Dashboard Organisateur</h1>
           <p>{errorMessage}</p>
+          {!user &&
+            (authError ? (
+              <button
+                type="button"
+                className={styles.session_action}
+                onClick={() => window.location.reload()}
+              >
+                Réessayer
+              </button>
+            ) : (
+              <Link href="/auth/login" className={styles.session_action}>
+                Se connecter
+              </Link>
+            ))}
         </div>
       </div>
     );

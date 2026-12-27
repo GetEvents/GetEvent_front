@@ -80,6 +80,9 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   let currentUser = null;
+  // Session présente mais profil illisible pour l'instant : AuthProvider
+  // réessaie, l'utilisateur n'est pas affiché comme déconnecté.
+  let sessionPending = false;
   try {
     const cookieStore = await cookies();
     const hasSession =
@@ -87,11 +90,12 @@ export default async function RootLayout({
       Boolean(cookieStore.get("refreshToken")?.value);
     const userResponse = hasSession ? await getCurrentUser() : null;
     currentUser = userResponse?.user || null;
+    sessionPending = userResponse?.error === true;
   } catch {
     currentUser = null;
   }
 
-  const isLoggedIn = Boolean(currentUser);
+  const isLoggedIn = Boolean(currentUser) || sessionPending;
 
   return (
     <html
@@ -117,7 +121,7 @@ export default async function RootLayout({
             le haut de la page sous l'heure. Cette bande lui donne la couleur
             à afficher, sans rien peindre (voir globals.css). */}
         <div className="status-strip" aria-hidden="true" />
-        <AuthProvider initialUser={currentUser}>
+        <AuthProvider initialUser={currentUser} sessionPending={sessionPending}>
           <NotificationProvider>
             <Providers>
               <AppSplashScreen />

@@ -572,6 +572,15 @@
   line-height: 1.45;
 }
 
+// Numéro d'un autre réseau que l'opérateur choisi : simple conseil.
+.networkHint {
+  margin: 0.6rem 0 0;
+  color: #92400e;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 .formError {
   margin: 0.9rem 0 0;
   color: #b91c1c;
@@ -872,6 +881,10 @@
 
   .formError {
     color: #fca5a5;
+  }
+
+  .networkHint {
+    color: #fcd34d;
   }
 
   .phoneField {

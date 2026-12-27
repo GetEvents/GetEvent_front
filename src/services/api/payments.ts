@@ -122,14 +122,16 @@ export const paymentsFedapay = {
 
   requestPayout: async ({
     amount,
+    operator,
     token,
   }: {
     amount: number;
+    operator: string;
     token: string;
   }) => {
     return apiRequest("POST", "/payments/fedapay/payout", {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: { amount },
+      body: { amount, operator },
     });
   },
 
@@ -217,14 +219,16 @@ export const paymentsFedapay = {
    */
   getPaymentStatus: async ({
     transactionId,
+    operator,
     token,
   }: {
     transactionId: string;
+    operator?: string;
     token: string;
   }) => {
     return apiRequest(
       "GET",
-      `/payments/fedapay/transactions/${encodeURIComponent(transactionId)}/status`,
+      `/payments/fedapay/transactions/${encodeURIComponent(transactionId)}/status${operator ? `?operator=${encodeURIComponent(operator)}` : ""}`,
       { headers: token ? { Authorization: `Bearer ${token}` } : {} },
     );
   },

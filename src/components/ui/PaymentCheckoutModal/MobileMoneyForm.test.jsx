@@ -2,7 +2,8 @@ import React from "react";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { change, click, render, submit } from "@/tests/render";
-import MobileMoneyForm, { formatPhone, phoneDigits } from "./MobileMoneyForm";
+import { formatPhone, phoneDigits } from "@/lib/benin-operators";
+import MobileMoneyForm from "./MobileMoneyForm";
 
 const mocks = vi.hoisted(() => ({
   sendMobileMoneyPayment: vi.fn(),
@@ -94,7 +95,7 @@ describe("MobileMoneyForm", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3000);
     });
-    expect(mocks.getPaymentStatus).toHaveBeenCalledWith(42);
+    expect(mocks.getPaymentStatus).toHaveBeenCalledWith(42, "moov");
     expect(onPaid).toHaveBeenCalledTimes(1);
     await unmount();
   });
@@ -122,6 +123,40 @@ describe("MobileMoneyForm", () => {
     );
     await click(restart);
     expect(onRestart).toHaveBeenCalledTimes(1);
+    await unmount();
+  });
+
+  it("affiche le motif de l'opérateur et rend le formulaire pour corriger", async () => {
+    vi.useFakeTimers();
+    const reason = "Ce numéro n'a pas de compte Mobile Money MTN.";
+    mocks.sendMobileMoneyPayment.mockResolvedValue({ success: true });
+    mocks.getPaymentStatus.mockResolvedValue({
+      success: true,
+      status: "PENDING",
+      message: reason,
+    });
+    const { container, unmount } = await renderForm();
+
+    await click(operator(container, "MTN"));
+    await change(container.querySelector("#momo-phone"), "0145255282");
+    // Numéro Moov avec MTN choisi : conseil, sans bloquer le paiement.
+    expect(container.textContent).toContain("semble être un numéro Moov");
+    await submit(container.querySelector("form"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(container.querySelector('[role="alert"]').textContent).toBe(reason);
+
+    // Nouvel essai : l'ancien motif ne coupe pas l'attente tout de suite.
+    await click(operator(container, "Moov"));
+    expect(container.textContent).not.toContain("semble être");
+    await submit(container.querySelector("form"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6000);
+    });
+    expect(container.textContent).toContain(
+      "Validez le paiement sur votre téléphone",
+    );
     await unmount();
   });
 
