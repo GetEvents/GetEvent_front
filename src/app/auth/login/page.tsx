@@ -26,7 +26,7 @@ interface LoginPageProps {
 
 const Login = async ({ searchParams }: LoginPageProps) => {
   const { from, verify, verified } = await searchParams;
-  // Message après l'inscription (e-mail envoyé) ou après la confirmation.
+  // Message après l'inscription (e-mail envoyé) ou après la confirmation..
   const notice =
     verified === "1" ? "verified" : verify === "sent" ? "sent" : undefined;
   return (
