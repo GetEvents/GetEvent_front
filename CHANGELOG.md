@@ -2,6 +2,22 @@
 
 Toutes les modifications importantes apportées à ce projet seront documentées dans ce fichier. Voir [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.29.0](https://github.com/GetEvents/GetEvent_front/compare/v0.28.0...v0.29.0) (2026-12-28)
+
+
+### Features
+
+* Ajout de styles pour la fin de l'inscription et le formulaire d… ([e8d81a2](https://github.com/GetEvents/GetEvent_front/commit/e8d81a2f4f261a1c937a36252cbd5284b6512acf))
+* Ajout de styles pour la fin de l'inscription et le formulaire de code de connexion ([4b7bba6](https://github.com/GetEvents/GetEvent_front/commit/4b7bba67bf4030ee65d25b8da37b9ecc7918f7ab))
+* enhance payout functionality with operator selection and phone … ([d232a31](https://github.com/GetEvents/GetEvent_front/commit/d232a31c8e2cac829795bffbb02545e559f51078))
+* enhance payout functionality with operator selection and phone validation ([99040a1](https://github.com/GetEvents/GetEvent_front/commit/99040a1e4d36ffbbc5d6ad7bcc0bfc1c596bf82f))
+
+
+### Bug Fixes
+
+* **login:** corriger un commentaire pour plus de clarté ([8adaa34](https://github.com/GetEvents/GetEvent_front/commit/8adaa34368bd4f239a25cdbca2bbd49b42aaf76a))
+* **login:** corriger un commentaire pour plus de clarté ([ade6c0a](https://github.com/GetEvents/GetEvent_front/commit/ade6c0a06eaf17368cc28478c9cda3ba8d519f29))
+
 ## [0.28.0](https://github.com/GetEvents/GetEvent_front/compare/v0.27.0...v0.28.0) (2026-12-20)
 
 
