@@ -28,6 +28,7 @@ vi.mock("@/actions/payment", () => ({
 // Actions serveur : elles ne se chargent pas dans le navigateur de test.
 vi.mock("@/actions/event", () => ({
   addEvent: vi.fn(),
+  cancelEvent: vi.fn(),
   deleteEvent: vi.fn(),
   editEvent: vi.fn(),
   getAllEvent: vi.fn(),

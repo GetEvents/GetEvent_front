@@ -28,6 +28,7 @@ import {
 import styles from "./style.module.scss";
 
 type PasswordState = {
+  oldPassword: string;
   newPassword: string;
   confirmPassword: string;
   error: string;
@@ -36,6 +37,7 @@ type PasswordState = {
 };
 
 const initialPasswordState: PasswordState = {
+  oldPassword: "",
   newPassword: "",
   confirmPassword: "",
   error: "",
@@ -145,7 +147,10 @@ export default function SettingsPage() {
     }));
 
     try {
-      const result = await changePasswordMutation.mutateAsync(newPassword);
+      const result = await changePasswordMutation.mutateAsync({
+        oldPassword: passwordState.oldPassword.trim(),
+        newPassword,
+      });
 
       if (result.error) {
         setPasswordState((currentState) => ({
@@ -294,7 +299,9 @@ export default function SettingsPage() {
                 <ShieldCheck aria-hidden="true" />
                 <div>
                   <h2>Mot de passe</h2>
-                  <p>Utilisez au moins huit caractères.</p>
+                  <p>
+                    Vos autres appareils seront déconnectés après le changement.
+                  </p>
                 </div>
               </div>
 
@@ -313,6 +320,22 @@ export default function SettingsPage() {
                 className={styles.passwordForm}
                 onSubmit={handlePasswordSubmit}
               >
+                <div className={styles.form_group}>
+                  <label htmlFor="old-password">Mot de passe actuel</label>
+                  <input
+                    id="old-password"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={passwordState.oldPassword}
+                    onChange={(event) =>
+                      setPasswordState((currentState) => ({
+                        ...currentState,
+                        oldPassword: event.target.value,
+                      }))
+                    }
+                  />
+                </div>
                 <div className={styles.form_group}>
                   <label htmlFor="new-password">Nouveau mot de passe</label>
                   <input
@@ -407,7 +430,10 @@ export default function SettingsPage() {
               <div className={styles.accountRow}>
                 <div>
                   <h3>Supprimer le compte</h3>
-                  <p>Efface définitivement votre profil et vos données.</p>
+                  <p>
+                    Efface votre profil. Les documents liés à vos paiements sont
+                    conservés dix ans, comme l’exige la loi.
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -433,7 +459,7 @@ export default function SettingsPage() {
         eventTitle=""
         isLoading={deleteAccountMutation.isPending}
         title="Supprimer votre compte"
-        message="Voulez-vous vraiment supprimer définitivement votre compte et l'ensemble de vos données ? Cette action est irréversible."
+        message="Voulez-vous vraiment supprimer définitivement votre compte ? Votre profil et vos messages seront effacés ; seuls les documents liés à vos paiements sont conservés. Cette action est irréversible."
         confirmLabel="Supprimer définitivement"
         loadingLabel="Suppression en cours..."
       />

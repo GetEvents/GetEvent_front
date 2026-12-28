@@ -4,9 +4,9 @@ import React, { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { setTokenInCookie } from "@/actions/auth/authActions";
+import { finishGoogleLogin } from "@/actions/auth/authActions";
 import ButtonComponent from "@/components/ui/button/button";
-import Loading from "@/components/ui/Loading";
+import SessionOpening from "@/components/ui/SessionOpening";
 import { hasPendingEventDraft } from "@/lib/event-draft";
 import { hardRedirect } from "@/lib/hard-redirect";
 import styles from "./style.module.scss";
@@ -28,8 +28,7 @@ function CallbackContent() {
 
     const handleCallback = async () => {
       try {
-        const token = searchParams.get("token");
-        const refreshToken = searchParams.get("refreshToken");
+        const code = searchParams.get("code");
         const error = searchParams.get("error");
 
         // Vérifier les erreurs de redirection
@@ -43,19 +42,8 @@ function CallbackContent() {
           return;
         }
 
-        // Vérifier la présence du token
-        if (!token || !refreshToken) {
-          setError("Jetons d'authentification manquants");
-          setIsLoading(false);
-          return;
-        }
-
-        // Valider le token (format simple JWT check)
-        if (
-          token.split(".").length !== 3 ||
-          refreshToken.split(".").length !== 3
-        ) {
-          setError("Jetons invalides");
+        if (!code) {
+          setError("Lien de connexion incomplet");
           setIsLoading(false);
           return;
         }
@@ -63,7 +51,12 @@ function CallbackContent() {
         // Enregistrer les jetons, puis recharger entièrement la page : le
         // layout serveur relit les cookies et charge le profil lui-même.
         // Brouillon d'événement en attente : retour au formulaire.
-        await setTokenInCookie(token, refreshToken);
+        const result = await finishGoogleLogin(code);
+        if (result.error) {
+          setError(result.message || "Connexion Google impossible");
+          setIsLoading(false);
+          return;
+        }
         hardRedirect(hasPendingEventDraft() ? "/events/new" : "/events");
       } catch {
         setError("Une erreur est survenue lors du traitement du callback");
@@ -75,7 +68,7 @@ function CallbackContent() {
   }, [searchParams]);
 
   if (isLoading) {
-    return <Loading />;
+    return <SessionOpening />;
   }
 
   if (error) {
@@ -101,7 +94,7 @@ function CallbackContent() {
 
 export default function CallbackPage() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<SessionOpening />}>
       <CallbackContent />
     </Suspense>
   );

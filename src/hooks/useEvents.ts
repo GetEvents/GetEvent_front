@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-query";
 import {
   addEvent,
+  cancelEvent,
   deleteEvent,
   editEvent,
   getAllEvent,
@@ -74,6 +75,10 @@ export const eventMutations = {
   delete: () =>
     mutationOptions({
       mutationFn: (eventId: number) => deleteEvent(eventId),
+    }),
+  cancel: () =>
+    mutationOptions({
+      mutationFn: (eventId: number) => cancelEvent(eventId),
     }),
   join: () =>
     mutationOptions({
@@ -143,6 +148,16 @@ export function useDeleteEvent() {
   const invalidateEvents = useEventMutationCache();
   return useMutation({
     ...eventMutations.delete(),
+    onSuccess: (result) => {
+      if (!result.error) invalidateEvents();
+    },
+  });
+}
+
+export function useCancelEvent() {
+  const invalidateEvents = useEventMutationCache();
+  return useMutation({
+    ...eventMutations.cancel(),
     onSuccess: (result) => {
       if (!result.error) invalidateEvents();
     },

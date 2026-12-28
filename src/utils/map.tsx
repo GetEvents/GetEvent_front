@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getGoogleMapId, useGoogleMaps } from "@/hooks/useGoogleMaps";
+import { useOptionalConsent } from "@/hooks/useOptionalConsent";
+import { saveConsent } from "@/lib/cookie-consent";
 
 interface EventMapProps {
   title: string;
@@ -11,6 +13,7 @@ interface EventMapProps {
 export default function EventMap({ title, location }: EventMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const consent = useOptionalConsent();
   const googleMapsReady = useGoogleMaps(["places", "marker"]);
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   const hasMapConfig = Boolean(location && apiKey);
@@ -41,9 +44,15 @@ export default function EventMap({ title, location }: EventMapProps) {
             position: coordinates,
             title: title || "Événement",
           });
-          const infoWindow = new google.maps.InfoWindow({
-            content: `<div style="max-width:220px"><strong>${title}</strong><p>${location}</p></div>`,
-          });
+          // Texte saisi par l'organisateur : jamais inséré comme du HTML.
+          const content = document.createElement("div");
+          content.style.maxWidth = "220px";
+          const heading = document.createElement("strong");
+          heading.textContent = title || "Événement";
+          const address = document.createElement("p");
+          address.textContent = location;
+          content.append(heading, address);
+          const infoWindow = new google.maps.InfoWindow({ content });
 
           marker.addListener("click", () =>
             infoWindow.open({ map, anchor: marker }),
@@ -59,7 +68,7 @@ export default function EventMap({ title, location }: EventMapProps) {
     initMap();
   }, [apiKey, googleMapsReady, hasMapConfig, location, title]);
 
-  if (!hasMapConfig || unavailable) {
+  if (!hasMapConfig || unavailable || !consent) {
     return (
       <div
         style={{
@@ -74,6 +83,25 @@ export default function EventMap({ title, location }: EventMapProps) {
       >
         <div>
           <p>{location}</p>
+          {hasMapConfig && !unavailable && (
+            <p>
+              <button
+                type="button"
+                onClick={() => saveConsent(true)}
+                style={{
+                  padding: "10px 16px",
+                  border: 0,
+                  borderRadius: 6,
+                  background: "#111113",
+                  color: "#ffffff",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Accepter Google Maps et afficher la carte
+              </button>
+            </p>
+          )}
           <a
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`}
             target="_blank"

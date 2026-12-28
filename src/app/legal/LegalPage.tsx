@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { TERMS_VERSION, TERMS_VERSION_LABEL } from "@/lib/legal";
 import styles from "./LegalPage.module.scss";
 
 const links = [
@@ -32,7 +33,10 @@ export function LegalPage({
         <article className={styles.article}>
           <h1 className={styles.title}>{title}</h1>
           <p className={styles.lead}>{lead}</p>
-          <p className={styles.updated}>Mise à jour : 7 décembre 2026</p>
+          <p className={styles.updated}>
+            Mise à jour :{" "}
+            <time dateTime={TERMS_VERSION}>{TERMS_VERSION_LABEL}</time>
+          </p>
           {children}
         </article>
       </div>

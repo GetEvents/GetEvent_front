@@ -3,8 +3,10 @@ import Input from "@/components/ui/Input/input";
 import React, { useState } from "react";
 import style from "./style.module.scss";
 import Link from "next/link";
-import { PUBLIC_API_URL } from "@/lib/api-url";
+import { useRouter } from "next/navigation";
+import SessionOpening from "@/components/ui/SessionOpening";
 import { useNotification } from "@/components/Notification/NotificationProvider";
+import LoginCodeForm from "./LoginCodeForm";
 import { useLogin, useResendVerification } from "@/hooks/useAuthMutations";
 
 const NOTICES = {
@@ -13,17 +15,23 @@ const NOTICES = {
 };
 
 /**
- * @param {{ redirectTo?: string, notice?: "sent" | "verified" }} props
+ * @param {{ redirectTo?: string, notice?: "sent" | "verified", challengeId?: string }} props
  *   redirectTo : page interne où revenir après connexion.
+ *   challengeId : connexion Google d'un administrateur, code à saisir.
  *   notice : message affiché après l'inscription ou la confirmation d'e-mail.
  */
-const Login = ({ redirectTo, notice } = {}) => {
+const Login = ({ redirectTo, notice, challengeId } = {}) => {
+  // Présent : le mot de passe est bon, il reste le code reçu par e-mail.
+  const [pendingChallenge, setPendingChallenge] = useState(challengeId || "");
   // Le lien vers l'inscription garde la page de retour (ex. brouillon).
   const registerHref = redirectTo
     ? `/auth/register?from=${encodeURIComponent(redirectTo)}${
         redirectTo === "/events/new" ? "&role=ORGANISATEUR" : ""
       }`
     : "/auth/register";
+  const router = useRouter();
+  // Connexion acceptée : le formulaire est remplacé par un écran d'attente.
+  const [isOpening, setIsOpening] = useState(false);
   const loginMutation = useLogin();
   const resendMutation = useResendVerification();
   const { notify } = useNotification();
@@ -38,6 +46,11 @@ const Login = ({ redirectTo, notice } = {}) => {
     });
   };
 
+  const openSession = (url) => {
+    setIsOpening(true);
+    router.replace(url);
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -48,13 +61,35 @@ const Login = ({ redirectTo, notice } = {}) => {
           result.error && result.reason === "EMAIL_NOT_VERIFIED" ? email : "",
         );
         notify(result.message, result.error ? "error" : "success");
+        if (result.challengeId) {
+          setPendingChallenge(result.challengeId);
+          return;
+        }
         // Après connexion, retour à la page demandée (ex. fiche événement).
+        // Pas de rechargement complet : l'action a déjà mis à jour le menu et
+        // le profil en enregistrant les cookies.
         if (!result.error && (redirectTo || result.redirect))
-          window.location.href = redirectTo || result.redirect;
+          openSession(redirectTo || result.redirect);
       },
       onError: () => notify("Impossible de vous connecter.", "error"),
     });
   };
+
+  if (isOpening) return <SessionOpening />;
+
+  if (pendingChallenge) {
+    return (
+      <div className={style.forminscription}>
+        <div className={`${style.container} ${style.forminfo}`}>
+          <LoginCodeForm
+            challengeId={pendingChallenge}
+            onSuccess={(url) => openSession(redirectTo || url)}
+            onCancel={() => setPendingChallenge("")}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={style.forminscription}>
@@ -95,7 +130,7 @@ const Login = ({ redirectTo, notice } = {}) => {
           type="button"
           className={style.googleButton}
           onClick={() => {
-            window.location.href = `${PUBLIC_API_URL}/api/auth/google`;
+            window.location.href = "/auth/google";
           }}
         >
           <svg className={style.googleIcon} viewBox="0 0 24 24">

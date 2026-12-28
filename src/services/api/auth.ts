@@ -1,5 +1,6 @@
 import type {
   AuthApiResponse,
+  LoginApiResponse,
   ProfileApiResponse,
   UsersApiResponse,
 } from "@/actions/types/auth";
@@ -54,11 +55,24 @@ export const auth = {
    * @param {string} password
    */
   login: async (email: string, password: string) => {
-    const result = await apiRequest<AuthApiResponse>("POST", "/auth/login", {
+    const result = await apiRequest<LoginApiResponse>("POST", "/auth/login", {
       body: { email, password },
     });
 
     return result;
+  },
+
+  /** Termine la connexion d'un administrateur avec le code reçu par e-mail. */
+  verifyLoginCode: async (challengeId: string, code: string) => {
+    return apiRequest<AuthApiResponse>("POST", "/auth/login/code", {
+      body: { challengeId, code },
+    });
+  },
+
+  exchangeGoogleLogin: async (code: string, verifier: string) => {
+    return apiRequest<AuthApiResponse>("POST", "/auth/google/exchange", {
+      body: { code, verifier },
+    });
   },
 
   refresh: async (refreshToken: string) => {
@@ -116,8 +130,13 @@ export const auth = {
    * Changer le mot de passe (authentifié)
    * @param {Object} params - { oldPassword, newPassword }
    */
-  changePassword: async (oldPassword: string, newPassword: string) => {
-    return apiRequest("POST", "/auth/change-password", {
+  changePassword: async (
+    oldPassword: string,
+    newPassword: string,
+    token: string,
+  ) => {
+    return apiRequest<AuthApiResponse>("POST", "/auth/change-password", {
+      headers: { Authorization: `Bearer ${token}` },
       body: { oldPassword, newPassword },
     });
   },
@@ -179,6 +198,14 @@ export const auth = {
       headers: {
         Authorization: `Bearer ${token}`,
       },
+    });
+  },
+
+  /** Compléter un compte Google : date de naissance et conditions. */
+  completeSignup: async (birthDate: string, token: string) => {
+    return apiRequest("POST", "/auth/complete-signup", {
+      headers: { Authorization: `Bearer ${token}` },
+      body: { date_naissance: birthDate, acceptTerms: true },
     });
   },
 

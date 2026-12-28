@@ -58,6 +58,13 @@ const faqItems = [
     category: "Organisateurs",
   },
   {
+    id: 9,
+    question: "Comment fonctionnent les remboursements ?",
+    answer:
+      "Si l'organisateur annule l'événement ou votre inscription, votre billet est remboursé à 100 %. Si vous vous désistez avant le début de l'événement, vous êtes aussi remboursé à 100 % dans les 15 jours ouvrables suivant l'achat. Ensuite, la commission GetEvent de 5 % n'est pas remboursée et les conditions de l'organisateur s'appliquent.",
+    category: "Billets",
+  },
+  {
     id: 8,
     question: "Comment vérifier qu'un billet est authentique ?",
     answer:

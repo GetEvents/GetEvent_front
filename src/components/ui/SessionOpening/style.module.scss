@@ -1,0 +1,7 @@
+// Au-dessus du menu et de la barre du bas, sous les notifications.
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000000;
+  background: #ecedef;
+}

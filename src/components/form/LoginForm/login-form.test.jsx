@@ -7,7 +7,9 @@ import LoginForm from "./index";
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   resend: vi.fn(),
+  verifyCode: vi.fn(),
   notify: vi.fn(),
+  replace: vi.fn(),
 }));
 
 vi.mock("next/link", () => ({
@@ -19,10 +21,18 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: mocks.replace }),
+}));
+
 vi.mock("@/hooks/useAuthMutations", () => ({
   useLogin: () => ({
     isPending: false,
     mutate: mocks.mutate,
+  }),
+  useVerifyLoginCode: () => ({
+    isPending: false,
+    mutate: mocks.verifyCode,
   }),
   useResendVerification: () => ({
     isPending: false,
@@ -94,6 +104,44 @@ describe("LoginForm", () => {
       "new@example.com",
       expect.any(Object),
     );
+  });
+
+  it("demande le code reçu par e-mail à un administrateur", async () => {
+    mocks.mutate.mockImplementation((_data, { onSuccess }) =>
+      onSuccess({ error: false, message: "Code envoyé", challengeId: "abc" }),
+    );
+    const { container } = await render(<LoginForm />);
+    container.querySelector('input[name="email"]').value = "a@example.com";
+    container.querySelector('input[name="password"]').value = "Password123!";
+    await submit(container.querySelector("form"));
+    await act(async () => {});
+
+    expect(container.querySelector('input[name="password"]')).toBeNull();
+    container.querySelector('input[name="code"]').value = "123456";
+    await submit(container.querySelector("form"));
+    expect(mocks.verifyCode).toHaveBeenCalledWith(
+      { challengeId: "abc", code: "123456" },
+      expect.any(Object),
+    );
+  });
+
+  it("cache le formulaire dès que la connexion est acceptée", async () => {
+    mocks.mutate.mockImplementation((_data, { onSuccess }) =>
+      onSuccess({ error: false, message: "Bienvenue", redirect: "/events" }),
+    );
+    const { container } = await render(<LoginForm redirectTo="/events/6" />);
+    container.querySelector('input[name="email"]').value = "u@example.com";
+    container.querySelector('input[name="password"]').value = "Password123!";
+    await submit(container.querySelector("form"));
+    await act(async () => {});
+    expect(container.querySelector("form")).toBeNull();
+    expect(container.textContent).toContain("Connexion en cours");
+    expect(mocks.replace).toHaveBeenCalledWith("/events/6");
+  });
+
+  it("affiche la saisie du code après une connexion Google", async () => {
+    const { container } = await render(<LoginForm challengeId="abc" />);
+    expect(container.querySelector('input[name="code"]')).toBeTruthy();
   });
 
   it("ne propose pas de renvoi pour un mauvais mot de passe", async () => {

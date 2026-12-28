@@ -1,5 +1,6 @@
-// v2 : purge les pages privées mises en cache par la v1.
-const CACHE_NAME = "getevent-pwa-v2";
+// v3 : purge toutes les pages mises en cache. Seuls les fichiers statiques sont
+// gardés : une page vue en étant connecté contient des données du compte.
+const CACHE_NAME = "getevent-pwa-v3";
 
 // En développement (localhost), les fichiers JS gardent le même nom alors
 // que leur contenu change : on ne met rien en cache, on garde seulement les
@@ -7,17 +8,6 @@ const CACHE_NAME = "getevent-pwa-v2";
 const IS_DEV_HOST = ["localhost", "127.0.0.1", "[::1]"].includes(
   self.location.hostname,
 );
-
-// Pages propres à l'utilisateur connecté : jamais mises en cache (appareil
-// partagé) et jamais remplacées par une copie d'un autre compte.
-const PRIVATE_PATHS = [
-  "/dashboard",
-  "/tickets",
-  "/settings",
-  "/messages",
-  "/favorites",
-  "/auth",
-];
 
 // Réponse de secours quand le réseau échoue et que rien n'est en cache :
 // respondWith() exige toujours une Response (sinon « Failed to convert
@@ -78,7 +68,7 @@ const offlineResponse = () =>
     status: 503,
     headers: { "Content-Type": "text/html; charset=utf-8" },
   });
-const STATIC_ASSETS = ["/", "/manifest.webmanifest", "/flashicon.png"];
+const STATIC_ASSETS = ["/manifest.webmanifest", "/flashicon.png"];
 
 // 1. Installation : mise en cache immédiate des assets de démarrage
 self.addEventListener("install", (event) => {
@@ -157,36 +147,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // B. Pages HTML / Navigations : Network-First avec fallback cache
+  // B. Pages HTML : toujours le réseau, jamais de copie sur l'appareil.
   if (request.mode === "navigate") {
-    const isPrivate = PRIVATE_PATHS.some(
-      (path) => url.pathname === path || url.pathname.startsWith(`${path}/`),
-    );
-    event.respondWith(
-      fetch(request)
-        .then((networkResponse) => {
-          if (
-            !isPrivate &&
-            networkResponse &&
-            networkResponse.status === 200 &&
-            !networkResponse.redirected
-          ) {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, responseToCache);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(async () => {
-          if (isPrivate) return offlineResponse();
-          return (
-            (await caches.match(request)) ||
-            (await caches.match("/")) ||
-            offlineResponse()
-          );
-        }),
-    );
+    event.respondWith(fetch(request).catch(() => offlineResponse()));
     return;
   }
 

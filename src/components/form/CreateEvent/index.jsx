@@ -1406,7 +1406,7 @@ const CreateEvent = ({ id, guest = false }) => {
                           id="refundPolicy"
                           name="refundPolicy"
                           className={style.descriptionInput}
-                          placeholder="Ex. : billets non remboursables sauf annulation de l'événement."
+                          placeholder="Ex. : passé le délai légal de 15 jours ouvrables, billets non remboursables."
                           value={form.refundPolicy}
                           onChange={handleInputChange}
                           maxLength={2000}

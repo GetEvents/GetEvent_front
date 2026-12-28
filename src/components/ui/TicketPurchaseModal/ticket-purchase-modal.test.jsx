@@ -4,6 +4,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { click, render } from "@/tests/render";
 import TicketPurchaseModal from "./index";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/events/6",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock("next/link", () => ({
   __esModule: true,
   default: ({ href, children, ...props }) => (

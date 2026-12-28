@@ -10,9 +10,12 @@ const actions = vi.hoisted(() => ({
   logout: vi.fn(),
   register: vi.fn(),
   resetPassword: vi.fn(),
+  verifyLoginCode: vi.fn(),
   resendVerificationEmail: vi.fn(),
 }));
 vi.mock("@/actions/auth/authActions", () => actions);
+const clearDeviceData = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/clear-device-data", () => ({ clearDeviceData }));
 
 import { authMutations } from "./useAuthMutations";
 
@@ -31,7 +34,7 @@ describe("authMutations", () => {
     expect(actions.resetPassword).toHaveBeenCalledWith(null, data);
   });
 
-  it("expose les actions sans formulaire", () => {
+  it("expose les actions sans formulaire", async () => {
     expect(authMutations.confirmeemail().mutationFn).toBe(
       actions.confirmeemail,
     );
@@ -41,6 +44,8 @@ describe("authMutations", () => {
     expect(authMutations.deleteAccount().mutationFn).toBe(
       actions.deleteCurrentAccount,
     );
-    expect(authMutations.logout().mutationFn).toBe(actions.logout);
+    // La déconnexion efface d'abord les données gardées sur l'appareil.
+    await authMutations.logout().mutationFn!(undefined, undefined as any);
+    expect(clearDeviceData).toHaveBeenCalledBefore(actions.logout);
   });
 });
