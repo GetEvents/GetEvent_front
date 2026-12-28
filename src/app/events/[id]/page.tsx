@@ -183,6 +183,7 @@ export default async function EventDetailPage({
   // Sans date de fin : terminé à la fin du jour de début.
   // eslint-disable-next-line react-hooks/purity
   const isExpired = isEventExpired(event, Date.now());
+  const isCancelled = Boolean(event.cancelledAt);
   const eventStart = getEventEnd(event.startDate, event.startTime);
   // eslint-disable-next-line react-hooks/purity
   const hasStarted = eventStart ? eventStart.getTime() <= Date.now() : false;
@@ -289,7 +290,9 @@ export default async function EventDetailPage({
     description: event.description || undefined,
     startDate: eventStart ? eventStart.toISOString() : event.startDate,
     endDate: eventEnd ? eventEnd.toISOString() : event.endDate || undefined,
-    eventStatus: "https://schema.org/EventScheduled",
+    eventStatus: isCancelled
+      ? "https://schema.org/EventCancelled"
+      : "https://schema.org/EventScheduled",
     eventAttendanceMode: online
       ? "https://schema.org/OnlineEventAttendanceMode"
       : "https://schema.org/OfflineEventAttendanceMode",
@@ -312,7 +315,11 @@ export default async function EventDetailPage({
       <DarkBrowserChrome />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        // « < » échappé : un titre contenant </script> ne doit pas pouvoir
+        // fermer la balise et exécuter du code chez les visiteurs.
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
 
       {/* En-tête visuel immersif */}
@@ -460,7 +467,7 @@ export default async function EventDetailPage({
                   <p className={styles.quickValue}>
                     {formatLongDate(event.startDate)}
                   </p>
-                  {!isExpired && (
+                  {!isExpired && !isCancelled && (
                     <a
                       href={getCalendarUrl(event.id)}
                       className={styles.quickLink}
@@ -519,6 +526,7 @@ export default async function EventDetailPage({
               program={event.program}
               practicalInfo={event.practicalInfo}
               refundPolicy={event.refundPolicy}
+              isPaid={Boolean(event.paymentRequired)}
               isOnline={online}
               nominative={Boolean(event.nominative)}
               mapSlot={
@@ -711,40 +719,48 @@ export default async function EventDetailPage({
             <div className={styles.bookingCard}>
               <div className={styles.bookingHeader}>
                 <h2 id="book-title">
-                  {isOwner
-                    ? "Gérer l'événement"
-                    : isRegistered
-                      ? "Votre réservation"
-                      : isFree
-                        ? "Réserver ma place"
-                        : "Choisir mes billets"}
+                  {isCancelled
+                    ? "Événement annulé"
+                    : isOwner
+                      ? "Gérer l'événement"
+                      : isRegistered
+                        ? "Votre réservation"
+                        : isFree
+                          ? "Réserver ma place"
+                          : "Choisir mes billets"}
                 </h2>
-                <span className={styles.remainingTag}>
-                  {remainingPlaces > 0
-                    ? `${remainingPercent}% restant`
-                    : "Complet"}
-                </span>
+                {!isCancelled && (
+                  <span className={styles.remainingTag}>
+                    {remainingPlaces > 0
+                      ? `${remainingPercent}% restant`
+                      : "Complet"}
+                  </span>
+                )}
               </div>
 
               {/* Jauge de remplissage */}
-              <div
-                className={styles.progressTrack}
-                role="progressbar"
-                aria-valuenow={filledPercent}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label={`${filledPercent}% des places réservées`}
-              >
-                <div
-                  className={styles.progressFill}
-                  style={{ width: `${Math.max(4, filledPercent)}%` }}
-                />
-              </div>
+              {!isCancelled && (
+                <>
+                  <div
+                    className={styles.progressTrack}
+                    role="progressbar"
+                    aria-valuenow={filledPercent}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`${filledPercent}% des places réservées`}
+                  >
+                    <div
+                      className={styles.progressFill}
+                      style={{ width: `${Math.max(4, filledPercent)}%` }}
+                    />
+                  </div>
 
-              <p className={styles.capacityCaption}>
-                {remainingPlaces} place{remainingPlaces > 1 ? "s" : ""}{" "}
-                disponible{remainingPlaces > 1 ? "s" : ""} sur {capacity}
-              </p>
+                  <p className={styles.capacityCaption}>
+                    {remainingPlaces} place{remainingPlaces > 1 ? "s" : ""}{" "}
+                    disponible{remainingPlaces > 1 ? "s" : ""} sur {capacity}
+                  </p>
+                </>
+              )}
 
               {/* QR code direct si déjà inscrit */}
               {isRegistered && currentTicket?.qrCode && (

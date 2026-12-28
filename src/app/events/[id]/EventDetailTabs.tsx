@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { EventProgramItem } from "@/actions/types/event";
+import { PLATFORM_FEE_PERCENT, WITHDRAWAL_WORKING_DAYS } from "@/lib/fees";
 import styles from "./style.module.scss";
 
 type TabKey = "about" | "program" | "info" | "terms" | "map";
@@ -18,6 +19,7 @@ interface EventDetailTabsProps {
   program?: EventProgramItem[] | null;
   practicalInfo?: string | null;
   refundPolicy?: string | null;
+  isPaid?: boolean;
   isOnline?: boolean;
   nominative?: boolean;
   mapSlot?: ReactNode;
@@ -28,6 +30,7 @@ export default function EventDetailTabs({
   program,
   practicalInfo,
   refundPolicy,
+  isPaid = false,
   isOnline = false,
   nominative = false,
   mapSlot,
@@ -159,6 +162,15 @@ export default function EventDetailTabs({
               l&apos;organisateur, votre commande fait l&apos;objet d&apos;une
               procédure de remboursement. Pour une demande personnelle, vous
               pouvez initier une désinscription depuis cette page.
+            </p>
+          )}
+          {isPaid && (
+            <p className={styles.termsNote}>
+              Si l&apos;organisateur annule, votre billet est remboursé à 100 %.
+              Si vous vous désistez avant le début de l&apos;événement, vous
+              êtes remboursé à 100 % dans les {WITHDRAWAL_WORKING_DAYS} jours
+              ouvrables suivant l&apos;achat ; ensuite, la commission GetEvent
+              de {PLATFORM_FEE_PERCENT} % n&apos;est pas remboursée.
             </p>
           )}
           <p className={styles.termsNote}>

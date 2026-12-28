@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useOptionalConsent } from "@/hooks/useOptionalConsent";
 
 type GoogleMapsLibrary = "marker" | "places";
 type CallbackWindow = typeof window & {
@@ -107,18 +108,20 @@ export function loadGoogleMapsApi(
  * Charge Google Maps et indique quand il est prêt.
  * `enabled: false` retarde le chargement (le script pèse ~260 Ko) jusqu'à ce
  * que la page en ait besoin.
+ * Rien n'est demandé à Google sans l'accord de l'utilisateur (cookies).
  */
 export function useGoogleMaps(
   libraries: GoogleMapsLibrary[] = REQUIRED_LIBRARIES,
   { enabled = true }: { enabled?: boolean } = {},
 ): boolean {
+  const consent = useOptionalConsent();
   const [ready, setReady] = useState(
     () => typeof window !== "undefined" && isGoogleMapsReady(),
   );
   const librariesKey = [...libraries].sort().join(",");
 
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (!enabled || !consent) return undefined;
     let active = true;
     const requestedLibraries = librariesKey
       .split(",")
@@ -138,7 +141,7 @@ export function useGoogleMaps(
     return () => {
       active = false;
     };
-  }, [librariesKey, enabled]);
+  }, [librariesKey, enabled, consent]);
 
-  return ready;
+  return ready && consent;
 }

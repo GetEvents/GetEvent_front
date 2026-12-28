@@ -212,6 +212,7 @@ function SearchableEventsSection({ eventsList, isDeleting, onDelete }) {
   }, [eventsList, searchTerm]);
 
   const getStatus = (event) => {
+    if (event.cancelledAt) return "annulé";
     if (new Date(event.endDate || event.startDate) < new Date()) {
       return "terminé";
     }
@@ -284,9 +285,9 @@ function SearchableEventsSection({ eventsList, isDeleting, onDelete }) {
                     <td className={styles.cell_status}>
                       <span
                         className={`${styles.badge} ${
-                          status === "terminé"
-                            ? styles.status_finished
-                            : styles.status_published
+                          status === "publié"
+                            ? styles.status_published
+                            : styles.status_finished
                         }`}
                       >
                         {status}
@@ -376,7 +377,8 @@ function UnsubscribeParticipantModal({
         {participant.eventPaymentRequired && (
           <p className={styles.unsubscribe_notice} role="status">
             Cet événement est payant. Le retrait du participant créera une
-            demande de remboursement en attente de traitement.
+            demande de remboursement à 100 %. Votre part de la vente est reprise
+            sur votre solde, GetEvent rend sa commission.
           </p>
         )}
 
@@ -747,6 +749,13 @@ function RefundsSection({ refunds, message, isUpdating, onUpdate }) {
                     <span className={styles.refund_date}>
                       <CalendarDays aria-hidden="true" />
                       Demandé le {requestedAt}
+                    </span>
+                  )}
+                  {refund.processedBy && (
+                    <span className={styles.refund_date}>
+                      Traité par {refund.processedBy.prenom}{" "}
+                      {refund.processedBy.nom} le{" "}
+                      {formatRefundDate(refund.processedAt)}
                     </span>
                   )}
                 </div>

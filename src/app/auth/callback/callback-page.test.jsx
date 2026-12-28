@@ -3,12 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@/tests/render";
 import CallbackPage from "./page";
 
-const TOKEN = "aaa.bbb.ccc";
-const REFRESH = "ddd.eee.fff";
-
 const mocks = vi.hoisted(() => ({
   query: "",
-  setTokenInCookie: vi.fn(),
+  finishGoogleLogin: vi.fn(),
   hardRedirect: vi.fn(),
   hasPendingEventDraft: vi.fn(() => false),
 }));
@@ -21,7 +18,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/actions/auth/authActions", () => ({
-  setTokenInCookie: (...args) => mocks.setTokenInCookie(...args),
+  finishGoogleLogin: (...args) => mocks.finishGoogleLogin(...args),
 }));
 
 vi.mock("@/lib/hard-redirect", () => ({
@@ -42,11 +39,11 @@ describe("page de retour de la connexion Google", () => {
     vi.clearAllMocks();
     mocks.query = "";
     mocks.hasPendingEventDraft.mockReturnValue(false);
-    mocks.setTokenInCookie.mockResolvedValue(undefined);
+    mocks.finishGoogleLogin.mockResolvedValue({ error: false });
   });
 
   it("ne relance pas l'enregistrement quand le composant se re-rend", async () => {
-    mocks.query = `token=${TOKEN}&refreshToken=${REFRESH}`;
+    mocks.query = "code=code-1";
     const { createRoot } = await import("react-dom/client");
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -59,14 +56,14 @@ describe("page de retour de la connexion Google", () => {
     }
     await flush();
 
-    expect(mocks.setTokenInCookie).toHaveBeenCalledTimes(1);
+    expect(mocks.finishGoogleLogin).toHaveBeenCalledTimes(1);
     expect(mocks.hardRedirect).toHaveBeenCalledTimes(1);
     await act(async () => root.unmount());
     container.remove();
   });
 
   it("renvoie vers le brouillon d'événement s'il y en a un", async () => {
-    mocks.query = `token=${TOKEN}&refreshToken=${REFRESH}`;
+    mocks.query = "code=code-1";
     mocks.hasPendingEventDraft.mockReturnValue(true);
     const view = await render(<CallbackPage />);
     await flush();
@@ -74,14 +71,25 @@ describe("page de retour de la connexion Google", () => {
     await view.unmount();
   });
 
-  it("affiche une erreur sans jetons, sans rien enregistrer", async () => {
+  it("affiche une erreur sans code, sans rien enregistrer", async () => {
     mocks.query = "";
     const view = await render(<CallbackPage />);
     await flush();
-    expect(view.container.textContent).toContain(
-      "Jetons d'authentification manquants",
-    );
-    expect(mocks.setTokenInCookie).not.toHaveBeenCalled();
+    expect(view.container.textContent).toContain("Lien de connexion incomplet");
+    expect(mocks.finishGoogleLogin).not.toHaveBeenCalled();
+    expect(mocks.hardRedirect).not.toHaveBeenCalled();
+    await view.unmount();
+  });
+
+  it("n'ouvre pas de session si l'échange est refusé", async () => {
+    mocks.query = "code=code-pirate";
+    mocks.finishGoogleLogin.mockResolvedValue({
+      error: true,
+      message: "Refusé",
+    });
+    const view = await render(<CallbackPage />);
+    await flush();
+    expect(view.container.textContent).toContain("Refusé");
     expect(mocks.hardRedirect).not.toHaveBeenCalled();
     await view.unmount();
   });

@@ -117,6 +117,8 @@ export interface Event {
   nominative?: boolean;
   practicalInfo?: string | null;
   refundPolicy?: string | null;
+  /** Date d'annulation par l'organisateur, sinon null. */
+  cancelledAt?: string | null;
   ticketTypes?: TicketTypeOption[];
   /** Liste publique : prix le plus bas et présence de types de billets. */
   minPrice?: number;

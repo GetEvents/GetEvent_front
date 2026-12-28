@@ -1,5 +1,6 @@
 "use server";
 // import { fetchRestFull } from "../../services/fetchRestFull";
+import { GOOGLE_LOGIN_COOKIE } from "@/lib/google-login";
 import { getPasswordError } from "@/lib/password";
 import { auth } from "../../services/api";
 import { cookies } from "next/headers";
@@ -204,13 +205,24 @@ export async function login(
       };
     }
 
+    if (res.data.challengeId) {
+      return {
+        error: false,
+        message: res.data.message,
+        challengeId: res.data.challengeId,
+      };
+    }
+    if (!res.data.token || !res.data.refreshToken) {
+      return { error: true, message: "Impossible de vous connecter." };
+    }
+
     await setAuthCookies(res.data.token, res.data.refreshToken);
-    const profile = await auth.getProfile(res.data.token);
+    // Le profil n'est pas relu ici : enregistrer les cookies fait déjà
+    // recharger le layout, qui le transmet à AuthProvider.
     return {
       error: false,
       message: res.data.message,
       redirect: "/events",
-      user: profile.success ? profile.data.data : undefined,
     };
   } catch (error) {
     const err = error as Error;
@@ -219,6 +231,45 @@ export async function login(
       message: `Error: ${err.message}`,
     };
   }
+}
+
+/** Termine la connexion d'un administrateur avec le code reçu par e-mail. */
+export async function verifyLoginCode({
+  challengeId,
+  code,
+}: {
+  challengeId: string;
+  code: string;
+}): Promise<ActionResponse> {
+  const res = await auth.verifyLoginCode(challengeId, code);
+  if (!res.success) return { error: true, message: res.error };
+
+  await setAuthCookies(res.data.token, res.data.refreshToken);
+  return {
+    error: false,
+    message: res.data.message,
+    redirect: "/events",
+  };
+}
+
+/** Ouvre la session au retour de Google, dans le navigateur qui l'a demandée. */
+export async function finishGoogleLogin(
+  code: string,
+): Promise<{ error: boolean; message?: string }> {
+  const cookieStore = await cookies();
+  const verifier = cookieStore.get(GOOGLE_LOGIN_COOKIE)?.value;
+  cookieStore.delete({ name: GOOGLE_LOGIN_COOKIE, path: "/auth" });
+  if (!verifier || typeof code !== "string") {
+    return {
+      error: true,
+      message: "Connexion Google expirée ou invalide. Réessayez.",
+    };
+  }
+
+  const res = await auth.exchangeGoogleLogin(code, verifier);
+  if (!res.success) return { error: true, message: res.error };
+  await setAuthCookies(res.data.token, res.data.refreshToken);
+  return { error: false };
 }
 
 export async function confirmeemail(token: string): Promise<ActionResponse> {
@@ -342,16 +393,20 @@ export async function resetPassword(
   };
 }
 
-export async function changeCurrentPassword(
-  password: string,
-): Promise<ActionResponse> {
-  const passwordError = getPasswordError(password);
+export async function changeCurrentPassword({
+  oldPassword,
+  newPassword,
+}: {
+  oldPassword: string;
+  newPassword: string;
+}): Promise<ActionResponse> {
+  const passwordError = getPasswordError(newPassword);
   if (passwordError) {
     return { error: true, message: passwordError };
   }
 
   const cookieStore = await cookies();
-  let token = cookieStore.get("token")?.value || (await refreshAccessToken());
+  const token = cookieStore.get("token")?.value || (await refreshAccessToken());
 
   if (!token) {
     return {
@@ -360,17 +415,17 @@ export async function changeCurrentPassword(
     };
   }
 
-  let response = await auth.resetPassword(password, token);
+  let response = await auth.changePassword(oldPassword, newPassword, token);
 
-  if (
-    !response.success &&
-    (response.error?.includes("expiré") ||
-      response.error?.includes("invalide") ||
-      response.error?.includes("Token"))
-  ) {
+  // Jeton d'accès expiré entre-temps : on le renouvelle une fois.
+  if (!response.success && response.error?.includes("Token")) {
     const refreshedToken = await refreshAccessToken();
     if (refreshedToken) {
-      response = await auth.resetPassword(password, refreshedToken);
+      response = await auth.changePassword(
+        oldPassword,
+        newPassword,
+        refreshedToken,
+      );
     }
   }
 
@@ -381,12 +436,33 @@ export async function changeCurrentPassword(
     };
   }
 
-  return {
-    error: false,
-    message:
-      (response.data as { message?: string }).message ||
-      "Votre mot de passe a été modifié.",
-  };
+  // Toutes les sessions sont fermées : cet appareil en reçoit une nouvelle.
+  await setAuthCookies(response.data.token, response.data.refreshToken);
+  return { error: false, message: response.data.message };
+}
+
+/** Date de naissance et acceptation des conditions d'un compte Google. */
+export async function completeSignup(
+  birthDate: string,
+): Promise<ActionResponse> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("token")?.value || (await refreshAccessToken());
+
+  if (!token) {
+    return {
+      error: true,
+      message: "Votre session a expiré. Veuillez vous reconnecter.",
+    };
+  }
+
+  const response = await auth.completeSignup(birthDate, token);
+
+  return response.success
+    ? { error: false, message: "Votre compte est complet." }
+    : {
+        error: true,
+        message: response.error || "Impossible d'enregistrer. Réessayez.",
+      };
 }
 
 export async function deleteCurrentAccount(): Promise<ActionResponse> {
@@ -721,22 +797,4 @@ export async function getTokenFromCookie(): Promise<string | undefined> {
   return (
     cookieStore.get("token")?.value || (await refreshAccessToken()) || undefined
   );
-}
-export async function setTokenInCookie(
-  token: string,
-  refreshToken?: string,
-): Promise<void> {
-  if (refreshToken) {
-    await setAuthCookies(token, refreshToken);
-    return;
-  }
-
-  const cookieStore = await cookies();
-  cookieStore.set("token", token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 15 * 60,
-  });
 }

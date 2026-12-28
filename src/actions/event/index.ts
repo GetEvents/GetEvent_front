@@ -217,6 +217,20 @@ export async function deleteEvent(id: number): Promise<EventActionState> {
       };
 }
 
+/** Annule un événement et demande le remboursement des participants. */
+export async function cancelEvent(id: number): Promise<EventActionState> {
+  const token = await requireToken();
+  const response = await events.cancel({ id, token });
+  if (!response.success) {
+    return {
+      error: true,
+      message: response.error || "Impossible d’annuler l’événement.",
+    };
+  }
+  const payload = response.data as { message?: string };
+  return { error: false, message: payload?.message || "Événement annulé." };
+}
+
 export async function joinEvent(
   id: number,
   quantity: number = 1,

@@ -1,6 +1,5 @@
 "use client";
 import Input from "@/components/ui/Input/input";
-import { PUBLIC_API_URL } from "@/lib/api-url";
 import PasswordChecklist from "@/components/ui/PasswordChecklist";
 import { getPasswordError } from "@/lib/password";
 import Button from "@/components/ui/button/button";
@@ -13,6 +12,8 @@ import PhoneInput, {
   parsePhoneNumber,
 } from "react-phone-number-input";
 import Image from "next/image";
+import { getAge } from "@/lib/age";
+import { MIN_AGE } from "@/lib/legal";
 import { TriangleAlert } from "lucide-react";
 import style from "./style.module.scss";
 import Link from "next/link";
@@ -26,19 +27,6 @@ const formatDate = (dateString) => {
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return "";
   return date.toISOString().split("T")[0];
-};
-
-const getAge = (dateString) => {
-  if (!dateString) return null;
-  const dob = new Date(dateString);
-  if (Number.isNaN(dob.getTime())) return null;
-  const today = new Date();
-  let age = today.getFullYear() - dob.getFullYear();
-  const m = today.getMonth() - dob.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
-    age--;
-  }
-  return age;
 };
 
 const getProfileForm = (user) => ({
@@ -219,9 +207,9 @@ const Register = ({ id, redirectTo, defaultRole }) => {
         return;
       }
     } else {
-      if (age < 15) {
+      if (age < MIN_AGE) {
         notify(
-          "L'inscription est réservée aux personnes âgées d'au moins 15 ans.",
+          `L'inscription est réservée aux personnes âgées d'au moins ${MIN_AGE} ans.`,
           "error",
         );
         return;
@@ -293,9 +281,9 @@ const Register = ({ id, redirectTo, defaultRole }) => {
       const age = getAge(value);
       if (age === null) {
         setDateError("Date de naissance invalide.");
-      } else if (age < 15) {
+      } else if (age < MIN_AGE) {
         setDateError(
-          "L'accès à la plateforme est réservé aux personnes âgées d'au moins 15 ans.",
+          `L'accès à la plateforme est réservé aux personnes âgées d'au moins ${MIN_AGE} ans.`,
         );
       } else {
         setDateError("");
@@ -337,9 +325,9 @@ const Register = ({ id, redirectTo, defaultRole }) => {
       setDateError("Veuillez fournir une date de naissance valide.");
       return;
     }
-    if (age < 15) {
+    if (age < MIN_AGE) {
       setDateError(
-        "L'accès à la plateforme est réservé aux personnes âgées d'au moins 15 ans.",
+        `L'accès à la plateforme est réservé aux personnes âgées d'au moins ${MIN_AGE} ans.`,
       );
       return;
     }
@@ -415,7 +403,7 @@ const Register = ({ id, redirectTo, defaultRole }) => {
                   type="button"
                   className={style.googleButton}
                   onClick={() => {
-                    window.location.href = `${PUBLIC_API_URL}/api/auth/google`;
+                    window.location.href = "/auth/google";
                   }}
                 >
                   <svg className={style.googleIcon} viewBox="0 0 24 24">

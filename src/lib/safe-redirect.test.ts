@@ -2,15 +2,19 @@ import { describe, expect, it } from "vitest";
 import { getSafeRedirect } from "./safe-redirect";
 
 describe("getSafeRedirect", () => {
-  it("garde une page interne", () => {
-    expect(getSafeRedirect("/events/new")).toBe("/events/new");
-    expect(getSafeRedirect(["/tickets", "/x"])).toBe("/tickets");
-  });
+  it.each([
+    "/\\\\pirate.test",
+    "/\\pirate.test",
+    "/\t/pirate.test",
+    "//pirate.test",
+    "https://pirate.test",
+    "/auth/callback",
+    "",
+  ])("refuse %j", (path) => expect(getSafeRedirect(path)).toBeUndefined());
 
-  it("refuse un autre site et les pages d'authentification", () => {
-    expect(getSafeRedirect("https://exemple.com")).toBeUndefined();
-    expect(getSafeRedirect("//exemple.com")).toBeUndefined();
-    expect(getSafeRedirect("/auth/login")).toBeUndefined();
-    expect(getSafeRedirect(undefined)).toBeUndefined();
+  it("accepte une page du site", () => {
+    expect(getSafeRedirect("/events/6?tab=chat#avis")).toBe(
+      "/events/6?tab=chat#avis",
+    );
   });
 });

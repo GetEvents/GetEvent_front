@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  CalendarX2,
   Check,
   CirclePlus,
   LogOut,
@@ -14,7 +15,13 @@ import {
   Ticket,
   Trash2,
 } from "lucide-react";
-import { useDeleteEvent, useJoinEvent, useLeaveEvent } from "@/hooks/useEvents";
+import {
+  useCancelEvent,
+  useDeleteEvent,
+  useJoinEvent,
+  useLeaveEvent,
+} from "@/hooks/useEvents";
+import { PLATFORM_FEE_PERCENT, WITHDRAWAL_WORKING_DAYS } from "@/lib/fees";
 import DelectModal from "@/components/DelectModal";
 import TicketPurchaseModal from "@/components/ui/TicketPurchaseModal";
 import { useNotification } from "@/components/Notification/NotificationProvider";
@@ -66,6 +73,7 @@ export default function EventActions({
     notify: (message: string, type?: "success" | "error" | "info") => void;
   };
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
 
@@ -95,7 +103,17 @@ export default function EventActions({
   const joinMutation = useJoinEvent();
   const leaveMutation = useLeaveEvent();
   const deleteMutation = useDeleteEvent();
+  const cancelMutation = useCancelEvent();
+  const isCancelled = Boolean(event?.cancelledAt);
+  // Des inscrits : on annule (ils sont prévenus et remboursés), on ne
+  // supprime pas.
+  const canCancel =
+    !isExpired &&
+    (event?.tickets || []).some(
+      (ticket: { status?: string }) => ticket.status !== "CANCELLED",
+    );
   const isPending =
+    cancelMutation.isPending ||
     joinMutation.isPending ||
     leaveMutation.isPending ||
     deleteMutation.isPending;
@@ -225,6 +243,40 @@ export default function EventActions({
       onError: () => notify("Impossible de supprimer l'événement.", "error"),
     });
 
+  const handleCancelEvent = () =>
+    cancelMutation.mutate(eventId, {
+      onSuccess: (result) => {
+        notify(result.message, result.error ? "error" : "success");
+        if (result.error) return;
+        setIsCancelModalOpen(false);
+        router.refresh();
+      },
+      onError: () => notify("Impossible d'annuler l'événement.", "error"),
+    });
+
+  // ---- ÉVÉNEMENT ANNULÉ -----------------------------------------------------
+  if (isCancelled)
+    return (
+      <>
+        <p className={styles.cancelledNotice} role="status">
+          <CalendarX2 size={18} aria-hidden="true" />
+          {isOwner
+            ? "Vous avez annulé cet événement. Les participants sont prévenus."
+            : "L'organisateur a annulé cet événement. Les billets payés sont remboursés."}
+        </p>
+        {!isOwner && isAuthenticated && (
+          <div className={styles.actionButtons}>
+            <Link
+              href="/tickets"
+              className={`${styles.button} ${styles.primary}`}
+            >
+              <Ticket size={17} aria-hidden="true" /> Suivre mes remboursements
+            </Link>
+          </div>
+        )}
+      </>
+    );
+
   // ---- VUE ORGANISATEUR -----------------------------------------------------
   if (isOwner)
     return (
@@ -243,12 +295,40 @@ export default function EventActions({
           <button
             type="button"
             className={`${styles.button} ${styles.danger}`}
-            onClick={() => setIsDeleteModalOpen(true)}
+            onClick={() =>
+              canCancel
+                ? setIsCancelModalOpen(true)
+                : setIsDeleteModalOpen(true)
+            }
             disabled={isPending}
           >
-            <Trash2 size={17} /> Supprimer l&apos;événement
+            {canCancel ? (
+              <>
+                <CalendarX2 size={17} /> Annuler l&apos;événement
+              </>
+            ) : (
+              <>
+                <Trash2 size={17} /> Supprimer l&apos;événement
+              </>
+            )}
           </button>
         </div>
+
+        <DelectModal
+          isOpen={isCancelModalOpen}
+          onClose={() => setIsCancelModalOpen(false)}
+          onConfirm={handleCancelEvent}
+          eventTitle={eventTitle}
+          isLoading={cancelMutation.isPending}
+          title="Annuler l'événement"
+          message={
+            paymentRequired
+              ? `Tous les billets seront annulés et les participants remboursés à 100 %. Votre part des ventes (${100 - PLATFORM_FEE_PERCENT} %) est reprise sur votre solde, GetEvent rend sa commission de ${PLATFORM_FEE_PERCENT} %. Cette action est définitive.`
+              : "Tous les billets seront annulés et les participants prévenus. Cette action est définitive."
+          }
+          confirmLabel="Confirmer l'annulation"
+          loadingLabel="Annulation..."
+        />
 
         <div className={styles.mobileStickyBar}>
           <div className={styles.mobileStickyBarPrice}>
@@ -364,7 +444,7 @@ export default function EventActions({
           title="Confirmer la désinscription"
           message={
             paymentRequired
-              ? "Cet événement est payant. Votre désinscription créera une demande de remboursement en attente de traitement."
+              ? `Cet événement est payant. Votre désinscription créera une demande de remboursement. Dans les ${WITHDRAWAL_WORKING_DAYS} jours ouvrables suivant l'achat, vous êtes remboursé à 100 %. Ensuite, la commission GetEvent de ${PLATFORM_FEE_PERCENT} % n'est pas remboursée.`
               : "Voulez-vous vraiment vous désinscrire de cet événement ?"
           }
           confirmLabel="Se désinscrire"

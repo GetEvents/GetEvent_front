@@ -86,6 +86,13 @@ export const events = {
     });
   },
 
+  /** Annuler un événement : les participants sont remboursés. */
+  cancel: async ({ id, token }: IdTokenParam) => {
+    return apiRequest("POST", `/events/cancelEvent?id=${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
   /**
    * Récupérer tous les événements
    * @param {Object} params - { skip, take, search }

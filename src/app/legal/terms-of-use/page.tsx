@@ -1,4 +1,7 @@
+import { PLATFORM_FEE_PERCENT, WITHDRAWAL_WORKING_DAYS } from "@/lib/fees";
+import { MIN_AGE } from "@/lib/legal";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { shareMetadata } from "@/lib/seo";
 import { LegalPage, legalStyles as styles } from "../LegalPage";
 
@@ -36,8 +39,9 @@ export default function TermsOfUsePage() {
           L’utilisateur fournit des informations exactes et les maintient à
           jour. Il protège ses identifiants, ne partage pas son compte et
           avertit GetEvent de tout accès suspect. L’inscription est réservée aux
-          personnes capables de contracter ; un mineur doit agir avec
-          l’autorisation de son représentant légal.
+          personnes âgées d’au moins {MIN_AGE} ans. Un mineur doit agir avec
+          l’autorisation de son représentant légal, et un compte organisateur
+          est réservé aux personnes majeures.
         </p>
         <p>
           GetEvent peut demander une vérification raisonnable et suspendre un
@@ -89,6 +93,13 @@ export default function TermsOfUsePage() {
           Les conditions particulières annoncées par l’organisateur complètent
           les présentes conditions, à condition de ne pas leur être contraires.
         </p>
+        <p>
+          En cas de report, l’organisateur informe les participants de la
+          nouvelle date et les billets restent valables. Le participant qui ne
+          peut pas venir à la nouvelle date écrit à{" "}
+          <a href="mailto:contact@getevents.fr">contact@getevents.fr</a> avant
+          celle-ci pour demander son remboursement.
+        </p>
       </section>
 
       <section className={styles.section}>
@@ -100,11 +111,55 @@ export default function TermsOfUsePage() {
           confirmation de l’opération.
         </p>
         <p>
-          Sauf obligation légale contraire, les règles d’annulation et de
-          remboursement sont fixées et mises en œuvre par l’organisateur. En cas
-          de contestation, l’utilisateur doit d’abord le contacter ; GetEvent
-          peut fournir les éléments techniques dont il dispose sans garantir
-          l’issue du remboursement.
+          Sous réserve des droits prévus ci-dessous et par la loi, les règles
+          d’annulation et de remboursement sont fixées et mises en œuvre par
+          l’organisateur. En cas de contestation, l’utilisateur doit d’abord le
+          contacter ; GetEvent peut fournir les éléments techniques dont il
+          dispose sans garantir l’issue du remboursement.
+        </p>
+        <p>
+          GetEvent perçoit une commission de {PLATFORM_FEE_PERCENT} % sur chaque
+          billet payant. Lorsque l’organisateur annule son événement ou
+          l’inscription d’un participant, celui-ci est remboursé du prix total
+          du billet : la part de l’organisateur est reprise sur son solde et
+          GetEvent restitue sa commission. Lorsque la réservation échoue faute
+          de place, GetEvent rembourse le prix total du billet.
+        </p>
+        <p>
+          <strong>
+            Le participant qui annule lui-même son billet dans les{" "}
+            {WITHDRAWAL_WORKING_DAYS} jours ouvrables suivant l’achat est
+            remboursé du prix total, sans avoir à donner de motif.
+          </strong>{" "}
+          Le jour de l’achat, les samedis et les dimanches ne comptent pas. Les
+          conditions de l’organisateur ne peuvent pas supprimer ce droit.
+        </p>
+        <p>
+          <strong>
+            Après ce délai, la commission de {PLATFORM_FEE_PERCENT} % n’est pas
+            remboursée.
+          </strong>{" "}
+          Si le remboursement est accepté, le participant reçoit{" "}
+          {100 - PLATFORM_FEE_PERCENT} % du prix du billet. Par exemple, pour un
+          billet payé 10 000 FCFA, il reçoit{" "}
+          {(100 * (100 - PLATFORM_FEE_PERCENT)).toLocaleString("fr-FR")} FCFA.
+        </p>
+        <p>
+          Le participant peut annuler son billet depuis son compte tant que
+          l’événement n’a pas commencé et que le billet n’a pas été utilisé. Les
+          remboursements sont effectués par le moyen de paiement utilisé à
+          l’achat, au plus tard 30 jours ouvrables après l’annulation.
+        </p>
+        <p>
+          <strong>
+            L’organisateur peut retirer les recettes d’un événement 24 heures
+            après la fin de celui-ci.
+          </strong>{" "}
+          Si aucune date de fin n’est indiquée, le délai court à partir du début
+          de l’événement. Jusque-là, les ventes apparaissent sur son solde mais
+          restent bloquées, afin de pouvoir rembourser les participants en cas
+          d’annulation. Le retrait se fait à sa demande, depuis son tableau de
+          bord, vers le numéro Mobile Money de son profil, commission déduite.
         </p>
       </section>
 
@@ -149,9 +204,11 @@ export default function TermsOfUsePage() {
           observations.
         </p>
         <p>
-          L’utilisateur peut supprimer son compte depuis le service. Certaines
-          données peuvent être conservées lorsqu’une obligation légale ou un
-          litige en cours l’exige.
+          L’utilisateur peut supprimer son compte depuis le service. Son profil
+          est alors effacé ; les documents liés aux paiements sont conservés dix
+          ans, comme l’exigent les règles comptables. Un organisateur doit
+          d’abord terminer ou annuler ses événements vendus et régler les
+          remboursements en attente.
         </p>
       </section>
 
@@ -184,7 +241,14 @@ export default function TermsOfUsePage() {
       </section>
 
       <section className={styles.section}>
-        <h2>10. Droit applicable et règlement des différends</h2>
+        <h2>10. Réclamations, droit applicable et différends</h2>
+        <p>
+          Une réclamation peut être envoyée à{" "}
+          <a href="mailto:contact@getevents.fr">contact@getevents.fr</a>, avec
+          le numéro de commande, ou au téléphone et à l’adresse postale indiqués
+          dans les <Link href="/legal/legal-notice">mentions légales</Link>.
+          GetEvent répond dans les 30 jours.
+        </p>
         <p>
           Les présentes conditions sont régies par le droit béninois. Avant
           toute action, les parties s’efforcent de résoudre leur différend à

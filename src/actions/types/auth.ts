@@ -48,6 +48,8 @@ export interface ActionResponse {
   user?: User;
   /** Code d'erreur métier (ex. EMAIL_NOT_VERIFIED). */
   reason?: string;
+  /** Connexion d'un administrateur : code reçu par e-mail à saisir. */
+  challengeId?: string;
 }
 
 export type ServerActionState = ActionResponse | null;
@@ -75,6 +77,11 @@ export type GetAllUsersResponse =
       message: string;
       user: null;
     };
+
+export interface LoginApiResponse extends Partial<AuthApiResponse> {
+  message: string;
+  challengeId?: string;
+}
 
 export interface AuthApiResponse {
   token: string;

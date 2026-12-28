@@ -1,3 +1,4 @@
+import Analytics from "@/components/Analytics";
 import { SITE_URL, shareMetadata } from "@/lib/seo";
 import { Archivo, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -10,6 +11,7 @@ import PushNotificationManager from "@/components/Notification/PushNotificationM
 import RealtimeNotifications from "@/components/Notification/RealtimeNotifications";
 import PwaInstallPrompt from "@/components/PwaInstallPrompt";
 import CookieConsent from "@/components/CookieConsent/CookieConsent";
+import SignupCompletion from "@/components/SignupCompletion";
 import AppSplashScreen from "@/components/AppSplashScreen";
 import AuthProvider from "@/context/AuthProvider";
 import Providers from "./providers";
@@ -102,17 +104,6 @@ export default async function RootLayout({
       lang="fr"
       style={{ backgroundColor: "#ecedef", colorScheme: "light" }}
     >
-      <head>
-        {/* Mesure d'audience Umami : sans cookie ni donnée personnelle.
-            data-domains : seules les visites sur getevents.fr sont comptées
-            (pas le développement local ni les aperçus Netlify). */}
-        <script
-          defer
-          src="https://cloud.umami.is/script.js"
-          data-website-id="c4a15d4f-8766-44df-9462-c376507e331c"
-          data-domains="getevents.fr"
-        />
-      </head>
       <body
         style={{ backgroundColor: "#ecedef" }}
         className={`${geistSans.variable} ${geistMono.variable} ${display.variable} antialiased`}
@@ -121,6 +112,7 @@ export default async function RootLayout({
             le haut de la page sous l'heure. Cette bande lui donne la couleur
             à afficher, sans rien peindre (voir globals.css). */}
         <div className="status-strip" aria-hidden="true" />
+        <Analytics />
         <AuthProvider initialUser={currentUser} sessionPending={sessionPending}>
           <NotificationProvider>
             <Providers>
@@ -139,6 +131,7 @@ export default async function RootLayout({
               <PwaInstallPrompt />
               <PushNotificationManager isLoggedIn={isLoggedIn} />
               <RealtimeNotifications userId={currentUser?.id ?? null} />
+              <SignupCompletion />
               <CookieConsent hasMobileSidebar={isLoggedIn} />
             </Providers>
           </NotificationProvider>

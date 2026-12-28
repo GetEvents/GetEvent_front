@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const actions = vi.hoisted(() => ({
   addEvent: vi.fn(),
+  cancelEvent: vi.fn(),
   deleteEvent: vi.fn(),
   editEvent: vi.fn(),
   getAllEvent: vi.fn(),

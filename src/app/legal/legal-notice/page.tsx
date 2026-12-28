@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { shareMetadata } from "@/lib/seo";
 import { LegalPage, legalStyles as styles } from "../LegalPage";
 
@@ -22,31 +23,37 @@ export default function LegalNoticePage() {
       <section className={styles.section}>
         <h2>1. Éditeur de la plateforme</h2>
         <p>
-          La plateforme <strong>GetEvent</strong> est éditée par Marcelin
-          Tingougoui.
+          La plateforme <strong>GetEvent</strong> est éditée par Migbedon
+          Marcelin Tingougoui, entrepreneur individuel exerçant sous le nom
+          commercial <strong>GET EVENTS</strong>.
         </p>
         <ul>
           <li>
             Forme ou statut juridique :{" "}
             <span className={styles.placeholder}>
-              personne physique – projet académique non constitué en société
+              entrepreneur individuel (personne physique)
             </span>
           </li>
           <li>
-            Adresse professionnelle :{" "}
+            Adresse du principal établissement :{" "}
             <span className={styles.placeholder}>
-              26 rue Pablo Picasso 93000 Bobigny
+              Maison Migbedon Marcelin Tingougoui, Yehouemey, Azovè, Aplahoué,
+              Couffo, Bénin
             </span>
           </li>
           <li>
-            Numéro RCCM / IFU, le cas échéant :{" "}
+            Registre du commerce et du crédit mobilier (RCCM) :{" "}
             <span className={styles.placeholder}>
-              non applicable – activité non immatriculée
+              Aplahoué n° RB/APL/26 A 5745, immatriculation du 27 novembre 2026
             </span>
+          </li>
+          <li>
+            Identifiant fiscal unique (IFU) :{" "}
+            <span className={styles.placeholder}>0202616799161</span>
           </li>
           <li>
             Téléphone :{" "}
-            <span className={styles.placeholder}>+33 6 67 53 71 31</span>
+            <span className={styles.placeholder}>+229 01 45 25 52 82</span>
           </li>
           <li>
             E-mail :{" "}
@@ -59,7 +66,7 @@ export default function LegalNoticePage() {
         <h2>2. Direction de la publication</h2>
         <p>
           Le directeur de la publication est{" "}
-          <strong>Marcelin Tingougoui</strong>. Il peut être contacté à
+          <strong>Migbedon Marcelin Tingougoui</strong>. Il peut être contacté à
           l’adresse{" "}
           <a href="mailto:contact@getevents.fr">contact@getevents.fr</a>.
         </p>
@@ -67,20 +74,30 @@ export default function LegalNoticePage() {
 
       <section className={styles.section}>
         <h2>3. Hébergement et prestataires techniques</h2>
+        <ul>
+          <li>
+            Site web : <strong>Netlify, Inc.</strong>, 101 2nd Street, San
+            Francisco, CA 94105, États-Unis – support@netlify.com
+          </li>
+          <li>
+            API : <strong>Render Services, Inc.</strong>, 525 Brannan Street,
+            Suite 300, San Francisco, CA 94107, États-Unis – support@render.com
+          </li>
+          <li>
+            Base de données : <strong>Supabase, Inc.</strong>, 3500 S. DuPont
+            Highway, Dover, DE 19901, États-Unis – serveurs situés dans l’Union
+            européenne (Irlande)
+          </li>
+          <li>
+            Images : <strong>Cloudinary</strong>, 6201 America Center Drive,
+            Suite 220, San Jose, CA 95002, États-Unis – support@cloudinary.com
+          </li>
+        </ul>
         <p>
-          Hébergeur de l’interface web :{" "}
-          <span className={styles.placeholder}>
-            L’interface web de GetEvent est hébergée par : Netlify, Inc. 101 2nd
-            Street San Francisco, CA 94105 États-Unis Site web :
-            https://www.netlify.com/
-          </span>
+          Les paiements sont traités par <strong>FedaPay</strong>. La liste
+          complète des prestataires qui reçoivent des données figure dans la{" "}
+          <Link href="/legal/privacy-policy">politique de confidentialité</Link>
           .
-        </p>
-        <p>
-          L’API GetEvent est actuellement déployée au moyen de services fournis
-          par <strong>Render</strong>. Les images sont stockées au moyen de
-          <strong> Cloudinary</strong>. Les paiements sont traités par
-          <strong> FedaPay</strong>.
         </p>
       </section>
 

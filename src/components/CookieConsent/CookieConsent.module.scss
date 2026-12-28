@@ -75,3 +75,13 @@
     bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
   }
 }
+
+.settingsButton {
+  padding: 0.6rem 1rem;
+  border: 1px solid #1d4ed8;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: #1d4ed8;
+  font-weight: 700;
+  cursor: pointer;
+}

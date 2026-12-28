@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import CookieSettingsButton from "@/components/CookieConsent/CookieSettingsButton";
 import { shareMetadata } from "@/lib/seo";
 import { LegalPage, legalStyles as styles } from "../LegalPage";
 
@@ -23,8 +24,10 @@ export default function PrivacyPolicyPage() {
         <h2>1. Responsable du traitement</h2>
         <p>
           Le responsable des traitements réalisés pour exploiter GetEvent est
-          l’éditeur identifié dans les mentions légales. Les demandes relatives
-          aux données personnelles peuvent être adressées à{" "}
+          Migbedon Marcelin Tingougoui, entrepreneur individuel exerçant sous le
+          nom commercial GET EVENTS (RCCM Aplahoué n° RB/APL/26 A 5745), dont
+          l’adresse figure dans les mentions légales. Les demandes relatives aux
+          données personnelles peuvent être adressées à{" "}
           <a href="mailto:contact@getevents.fr">contact@getevents.fr</a>.
         </p>
       </section>
@@ -43,8 +46,8 @@ export default function PrivacyPolicyPage() {
             <tbody>
               <tr>
                 <td>
-                  Nom, prénom, e-mail, photo, date de naissance, pays, téléphone
-                  et rôle
+                  Nom, prénom, e-mail, photo, date de naissance, pays, ville,
+                  téléphone et rôle
                 </td>
                 <td>
                   Créer et gérer le compte, vérifier l’identité fonctionnelle et
@@ -92,9 +95,51 @@ export default function PrivacyPolicyPage() {
                 </td>
                 <td>Sécurité et intérêt légitime de GetEvent</td>
               </tr>
+              <tr>
+                <td>
+                  Nom, e-mail et téléphone de l’acheteur, noms des participants
+                  pour les billets nominatifs, date et version des conditions
+                  acceptées
+                </td>
+                <td>
+                  Établir la commande et les billets, prouver l’accord donné
+                </td>
+                <td>Exécution du service et obligations légales</td>
+              </tr>
+              <tr>
+                <td>
+                  Numéro Mobile Money, solde et historique des retraits de
+                  l’organisateur
+                </td>
+                <td>Verser les recettes</td>
+                <td>Exécution du service et obligations légales</td>
+              </tr>
+              <tr>
+                <td>
+                  Avis publiés (avec prénom, initiale du nom et photo) et
+                  événements favoris
+                </td>
+                <td>Informer les autres utilisateurs, retrouver ses favoris</td>
+                <td>Exécution du service demandé</td>
+              </tr>
+              <tr>
+                <td>Abonnement aux notifications du navigateur</td>
+                <td>Envoyer les notifications activées par l’utilisateur</td>
+                <td>Consentement</td>
+              </tr>
+              <tr>
+                <td>Numéro WhatsApp, si vous réservez par WhatsApp</td>
+                <td>Traiter la réservation et envoyer les billets</td>
+                <td>Exécution du service demandé</td>
+              </tr>
             </tbody>
           </table>
         </div>
+        <p>
+          La date de naissance sert uniquement à vérifier l’âge minimum : 16 ans
+          pour un compte, 18 ans pour un organisateur. Si vous achetez un billet
+          pour une autre personne, informez-la que son nom nous est transmis.
+        </p>
         <p>
           GetEvent ne reçoit pas le numéro complet de votre carte bancaire : il
           est traité directement par le prestataire de paiement choisi.
@@ -123,34 +168,73 @@ export default function PrivacyPolicyPage() {
           <li>
             aux organisateurs pour gérer leurs événements et participants ;
           </li>
-          <li>à FedaPay pour les paiements et reversements ;</li>
-          <li>à Cloudinary pour l’hébergement des images ;</li>
-          <li>à Umami pour la mesure d’audience anonyme ;</li>
           <li>
-            à Google pour la connexion choisie et les fonctions cartographiques
-            ;
+            à <strong>FedaPay</strong> : paiements, remboursements et retraits
+            (nom, e-mail, téléphone, pays) ;
           </li>
           <li>
-            aux fournisseurs d’hébergement, de base de données, d’e-mail et de
-            supervision technique ;
+            à <strong>Stripe</strong> : création d’un identifiant client à
+            l’inscription (e-mail) ;
+          </li>
+          <li>
+            à <strong>Supabase</strong> : hébergement de la base de données ;
+          </li>
+          <li>
+            à <strong>Render et Netlify</strong> : hébergement de l’API et du
+            site ;
+          </li>
+          <li>
+            à <strong>Cloudinary</strong> : hébergement des photos et images ;
+          </li>
+          <li>
+            à <strong>Brevo</strong> : envoi des e-mails (adresse et contenu du
+            message) ;
+          </li>
+          <li>
+            à <strong>Google</strong> : connexion avec Google si vous la
+            choisissez, et Google Maps si vous l’acceptez ;
+          </li>
+          <li>
+            à <strong>Meta (WhatsApp)</strong> : échanges et envoi des billets
+            si vous réservez par WhatsApp ;
+          </li>
+          <li>
+            à <strong>ipapi.co</strong> : estimation du pays à l’inscription
+            (adresse IP) ;
+          </li>
+          <li>
+            à <strong>Sentry</strong> : détection des erreurs techniques ;
+          </li>
+          <li>
+            à <strong>Umami</strong> : mesure d’audience anonyme ;
+          </li>
+          <li>
+            à{" "}
+            <strong>
+              l’éditeur de votre navigateur (Google, Apple, Mozilla ou
+              Microsoft)
+            </strong>{" "}
+            : acheminement des notifications si vous les activez ;
           </li>
           <li>aux autorités habilitées lorsqu’une règle de droit l’impose.</li>
         </ul>
         <p>
-          Des données de profil ou de participation sont aussi visibles par les
-          membres de l’événement lorsque cela est nécessaire à la messagerie et
-          à l’organisation collective.
+          Dans la discussion d’un événement, les autres membres voient votre
+          nom, votre prénom et votre photo, mais pas votre adresse e-mail.
+          L’organisateur voit le nom et l’e-mail de ses participants. L’e-mail
+          de l’organisateur est visible des utilisateurs connectés.
         </p>
       </section>
 
       <section className={styles.section}>
         <h2>5. Transferts internationaux</h2>
         <p>
-          Certains prestataires sont établis ou hébergent des données hors du
-          Bénin. GetEvent sélectionne des prestataires présentant des garanties
-          de sécurité et encadre les transferts conformément aux exigences du
-          Code du numérique béninois. Des informations sur les garanties
-          applicables peuvent être demandées à l’adresse de contact.
+          La plupart de ces prestataires sont établis hors du Bénin, notamment
+          aux États-Unis et dans l’Union européenne. Vos données y sont
+          transmises parce que ces services sont nécessaires pour fournir le
+          compte, les billets et les paiements que vous demandez, ou parce que
+          vous avez accepté un service optionnel. Vous pouvez demander des
+          précisions sur un transfert à l’adresse de contact.
         </p>
       </section>
 
@@ -158,56 +242,64 @@ export default function PrivacyPolicyPage() {
         <h2>6. Durées de conservation</h2>
         <ul>
           <li>
-            Compte et profil : pendant la vie du compte, puis le temps
-            nécessaire à sa suppression technique et au traitement d’un éventuel
-            litige.
+            Compte, profil, messages, avis, favoris et notifications : jusqu’à
+            la suppression du compte. Vous pouvez le supprimer à tout moment
+            depuis les paramètres.
           </li>
           <li>
-            Événements, messages, notifications et billets : pendant la durée
-            utile au service, puis archivage ou suppression selon les besoins de
-            preuve et les obligations applicables.
+            Transactions, billets payés, remboursements et retraits : dix ans,
+            durée de conservation des pièces comptables dans l’espace OHADA. Si
+            vous supprimez votre compte, votre profil est effacé ; seuls restent
+            ces documents, avec le nom et l’e-mail indiqués à l’achat.
           </li>
           <li>
-            Transactions et pièces justificatives : pendant la durée imposée par
-            les règles comptables, fiscales et de lutte contre la fraude.
+            Session : 15 minutes pour le jeton d’accès, 30 jours au plus pour le
+            jeton de renouvellement.
           </li>
           <li>
-            Jeton de session : 15 minutes ; jeton de renouvellement : au plus 30
-            jours, sauf révocation anticipée.
-          </li>
-          <li>
-            Journaux de sécurité : pour une durée limitée, proportionnée à la
-            détection et à l’analyse des incidents.
+            Journaux techniques et rapports d’erreur : pendant la durée limitée
+            fixée par nos hébergeurs et par Sentry.
           </li>
         </ul>
         <p>
-          Ces durées peuvent être prolongées lorsqu’une conservation est requise
-          pour respecter la loi, établir une preuve ou défendre un droit.
+          Ces durées peuvent être prolongées si la loi l’exige ou en cas de
+          litige.
         </p>
       </section>
 
       <section className={styles.section}>
         <h2>7. Cookies et stockage local</h2>
+        <ul>
+          <li>
+            <strong>Cookies de session</strong> (« token » et « refreshToken »)
+            : nécessaires pour rester connecté, inaccessibles au JavaScript du
+            navigateur, conservés 15 minutes et 30 jours au plus.
+          </li>
+          <li>
+            <strong>Choix de cookies</strong> (« getevent_cookie_consent ») :
+            retient votre réponse à la bannière pendant 180 jours.
+          </li>
+          <li>
+            <strong>Stockage local du navigateur</strong> : garde sur votre
+            appareil vos brouillons d’événement, des billets et messages
+            consultables hors connexion et des préférences d’affichage.
+          </li>
+          <li>
+            <strong>Google Maps</strong> (optionnel) : la carte et les
+            suggestions d’adresses ne sont chargées qu’avec votre accord. Google
+            peut alors déposer ses propres traceurs et reçoit votre adresse IP.
+          </li>
+          <li>
+            <strong>Umami</strong> : mesure d’audience sans cookie. Il compte
+            les pages vues, la page d’origine, le pays, le type d’appareil et de
+            navigateur, sans conserver votre adresse IP.
+          </li>
+        </ul>
         <p>
-          GetEvent utilise des cookies de session strictement nécessaires à
-          l’authentification et à la sécurité. Ils sont configurés pour ne pas
-          être accessibles au JavaScript du navigateur et, en production, pour
-          être transmis par une connexion sécurisée. Le cookie de renouvellement
-          peut être conservé jusqu’à 30 jours.
+          Refuser les services optionnels n’empêche pas d’utiliser GetEvent.
+          Vous pouvez changer d’avis à tout moment :
         </p>
-        <p>
-          Pour connaître la fréquentation du site, GetEvent utilise Umami, un
-          outil de mesure d’audience qui ne dépose aucun cookie et ne collecte
-          aucune donnée permettant de vous identifier : il compte les pages
-          vues, la page d’origine, le pays, le type d’appareil et de navigateur,
-          sans conserver votre adresse IP.
-        </p>
-        <p>
-          Les services cartographiques ou de connexion Google peuvent déposer
-          leurs propres traceurs lorsque vous utilisez ces fonctions. Si
-          GetEvent ajoute des outils de publicité ou d’autres traceurs non
-          essentiels, un mécanisme de choix préalable sera présenté.
-        </p>
+        <CookieSettingsButton />
       </section>
 
       <section className={styles.section}>
@@ -215,16 +307,20 @@ export default function PrivacyPolicyPage() {
         <p>
           Dans les conditions prévues par le Code du numérique béninois, vous
           pouvez demander l’accès à vos données, leur rectification, leur mise à
-          jour ou leur suppression, et vous opposer à certains traitements. Vous
-          pouvez aussi retirer votre consentement lorsqu’un traitement repose
-          sur celui-ci, sans affecter les opérations déjà licitement réalisées.
+          jour, leur suppression, la limitation de leur utilisation ou leur
+          remise dans un format réutilisable, et vous opposer à certains
+          traitements. Vous pouvez aussi retirer votre consentement lorsqu’un
+          traitement repose sur celui-ci, sans affecter les opérations déjà
+          licitement réalisées.
         </p>
         <p>
           Envoyez votre demande à{" "}
           <a href="mailto:contact@getevents.fr">contact@getevents.fr</a> en
           précisant le droit exercé. Une preuve d’identité peut être demandée en
           cas de doute raisonnable. Vous pouvez également saisir l’Autorité de
-          Protection des Données à caractère Personnel du Bénin (APDP).
+          Protection des Données à caractère Personnel du Bénin (APDP). Si vous
+          résidez dans l’Union européenne, vous pouvez aussi vous adresser à
+          l’autorité de votre pays (la CNIL en France).
         </p>
       </section>
 

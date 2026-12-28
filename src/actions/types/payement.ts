@@ -70,6 +70,8 @@ export interface Refund {
   ticket?: Ticket;
   transaction?: Transaction;
   requestedBy?: User;
+  processedBy?: Pick<User, "id" | "nom" | "prenom"> | null;
+  processedAt?: string | null;
 }
 
 export interface PayoutHistory {
