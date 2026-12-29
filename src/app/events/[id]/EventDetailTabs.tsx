@@ -1,5 +1,6 @@
 "use client";
 
+import { useCardPayments } from "@/context/SiteSettingsContext";
 import { useState, type ReactNode } from "react";
 import {
   CheckCircle2,
@@ -35,6 +36,7 @@ export default function EventDetailTabs({
   nominative = false,
   mapSlot,
 }: EventDetailTabsProps) {
+  const cardPayments = useCardPayments();
   const [activeTab, setActiveTab] = useState<TabKey>("about");
 
   const programSteps = Array.isArray(program)
@@ -95,7 +97,10 @@ export default function EventDetailTabs({
             </li>
             <li>
               <CheckCircle2 size={16} aria-hidden="true" />
-              <span>Paiement Mobile Money (MTN, Moov, Celtiis) ou carte</span>
+              <span>
+                Paiement Mobile Money (MTN, Moov, Celtiis)
+                {cardPayments ? " ou carte" : ""}
+              </span>
             </li>
             <li>
               <CheckCircle2 size={16} aria-hidden="true" />

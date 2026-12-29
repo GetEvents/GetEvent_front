@@ -1,5 +1,6 @@
 "use client";
 
+import { useCardPayments } from "@/context/SiteSettingsContext";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, MapPin, Ticket } from "lucide-react";
@@ -31,6 +32,7 @@ const getEventStart = (event) => {
 };
 
 export default function FeaturedEventsSection() {
+  const cardPayments = useCardPayments();
   const auth = useContext(AuthContext);
   const user = auth?.user ?? null;
   const { data: events = [], isLoading } = useEvents();
@@ -149,7 +151,8 @@ export default function FeaturedEventsSection() {
             </h2>
             <p className={styles.subtitle}>
               Les événements à venir qui ont le plus de réservations, payables
-              par Mobile Money ou carte bancaire.
+              par Mobile Money
+              {cardPayments ? " ou carte bancaire" : ""}.
             </p>
           </div>
 

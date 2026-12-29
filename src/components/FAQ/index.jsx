@@ -1,4 +1,5 @@
 "use client";
+import { useCardPayments } from "@/context/SiteSettingsContext";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import styles from "./FAQ.module.scss";
@@ -7,7 +8,7 @@ const CATEGORIES = ["Tout", "Billets", "Paiement", "Organisateurs"];
 
 // Questions fréquentes : réponses alignées sur le fonctionnement réel de la
 // plateforme (paiement FedaPay, billets QR code, rappel la veille).
-const faqItems = [
+const getFaqItems = (cardPayments) => [
   {
     id: 1,
     question: "Comment est-ce que je reçois mon billet ?",
@@ -25,8 +26,7 @@ const faqItems = [
   {
     id: 3,
     question: "Quels moyens de paiement sont acceptés ?",
-    answer:
-      "Le paiement passe par FedaPay : Mobile Money (MTN, Moov, Celtiis) et carte bancaire. Les événements gratuits ne demandent aucun paiement.",
+    answer: `Le paiement passe par FedaPay : Mobile Money (MTN, Moov, Celtiis)${cardPayments ? " et carte bancaire" : ""}. Les événements gratuits ne demandent aucun paiement.`,
     category: "Paiement",
   },
   {
@@ -74,6 +74,7 @@ const faqItems = [
 ];
 
 export default function FAQSection() {
+  const faqItems = getFaqItems(useCardPayments());
   const [openItem, setOpenItem] = useState(null);
   const [category, setCategory] = useState("Tout");
 

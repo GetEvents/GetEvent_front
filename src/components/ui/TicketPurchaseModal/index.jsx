@@ -1,5 +1,6 @@
 "use client";
 
+import { useCardPayments } from "@/context/SiteSettingsContext";
 import React, { useState, useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
@@ -37,6 +38,7 @@ export default function TicketPurchaseModal({
   isLoading = false,
   alreadyRegisteredCount = 0,
 }) {
+  const cardPayments = useCardPayments();
   const isMounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -555,7 +557,7 @@ export default function TicketPurchaseModal({
           <span>
             {orderIsFree
               ? "Vos billets électroniques seront instantanément ajoutés à votre compte."
-              : "Paiement 100% sécurisé via FedaPay (Mobile Money & Carte bancaire)."}
+              : `Paiement 100% sécurisé via FedaPay (Mobile Money${cardPayments ? " & Carte bancaire" : ""}).`}
           </span>
         </div>
 

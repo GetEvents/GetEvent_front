@@ -1,8 +1,11 @@
+"use client";
+
+import { useCardPayments } from "@/context/SiteSettingsContext";
 import styles from "./Impact.module.scss";
 
 // Atouts réels de la plateforme (vérifiés dans le code), présentés comme un
 // tableau d'affichage : une grande valeur, un titre, une explication.
-const STRENGTHS = [
+const getStrengths = (cardPayments) => [
   {
     value: "QR",
     title: "Billets numériques",
@@ -11,7 +14,7 @@ const STRENGTHS = [
   {
     value: "XOF",
     title: "Paiement local",
-    text: "Mobile Money (MTN, Moov, Celtiis) et carte bancaire via FedaPay.",
+    text: `Mobile Money (MTN, Moov, Celtiis)${cardPayments ? " et carte bancaire" : ""} via FedaPay.`,
   },
   {
     value: "Live",
@@ -36,6 +39,8 @@ const STRENGTHS = [
 ];
 
 export default function ImpactSection() {
+  const strengths = getStrengths(useCardPayments());
+
   return (
     <div className={styles.impactSection}>
       <div className={styles.container}>
@@ -48,7 +53,7 @@ export default function ImpactSection() {
         </header>
 
         <dl className={styles.board}>
-          {STRENGTHS.map((item) => (
+          {strengths.map((item) => (
             <div key={item.value} className={styles.row}>
               <dt className={styles.value}>{item.value}</dt>
               <dd className={styles.detail}>

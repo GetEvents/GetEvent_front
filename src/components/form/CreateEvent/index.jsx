@@ -1,5 +1,6 @@
 "use client";
 
+import { useCardPayments } from "@/context/SiteSettingsContext";
 import style from "./style.module.scss";
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/Input/input";
@@ -69,6 +70,7 @@ const DEFAULT_DURATION_HOURS = 3;
 // guest : visiteur sans compte. Le formulaire est gardé en brouillon sur
 // l'appareil ; le compte n'est demandé qu'au moment de publier.
 const CreateEvent = ({ id, guest = false }) => {
+  const cardPayments = useCardPayments();
   const googleMapsReady = useGoogleMaps(["places", "marker"]);
   const createMutation = useCreateEvent();
   const updateMutation = useUpdateEvent();
@@ -1023,7 +1025,7 @@ const CreateEvent = ({ id, guest = false }) => {
                     <p className={style.fieldHint}>
                       {isFreeEntry
                         ? "Entrée gratuite, billet QR offert."
-                        : "Billets payants via Mobile Money ou carte."}
+                        : `Billets payants via Mobile Money${cardPayments ? " ou carte" : ""}.`}
                     </p>
                   </div>
                 )}

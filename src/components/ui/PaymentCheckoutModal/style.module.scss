@@ -392,8 +392,39 @@
 
 .operators {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 0.5rem;
+}
+
+// « Autre pays » : ouvre la page FedaPay, sous les opérateurs du Bénin.
+.otherCountryBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.5rem;
+  border: 1.5px solid var(--ge-line);
+  border-radius: var(--ge-radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--ge-blue);
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.7;
+  }
+
+  @include ds.focus-ring;
 }
 
 .operator {
@@ -537,6 +568,9 @@
 }
 
 .phoneInput {
+  // Largeur propre nulle : le champ prend la place restante au lieu
+  // d'élargir toute la page sur mobile.
+  width: 0;
   flex: 1;
   min-width: 0;
   padding: 0.85rem 0.9rem;
@@ -837,6 +871,11 @@
 .inlineDark {
   color: #ffffff;
 
+  .otherCountryBtn {
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+  }
+
   .methodOption {
     border-color: rgba(255, 255, 255, 0.18);
     background: rgba(255, 255, 255, 0.04);
@@ -982,4 +1021,19 @@
   margin-top: 1rem;
   overflow: hidden;
   border-radius: var(--ge-radius-control);
+}
+
+// Achats suspendus par un administrateur.
+.closedNotice {
+  margin: 1rem 0 0;
+  padding: 0.9rem 1rem;
+  border: 1.5px solid #d97706;
+  border-radius: var(--ge-radius-control);
+  color: #92400e;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.closedNoticeDark {
+  color: #fcd34d;
 }

@@ -1,3 +1,4 @@
+import { getSiteSettings } from "@/lib/site-settings";
 import Image from "next/image";
 import Link from "next/link";
 import { MessageCircle, QrCode, Smartphone } from "lucide-react";
@@ -15,19 +16,26 @@ const TICKER = [
   "Ateliers",
 ];
 
-const PERKS = [
+const getPerks = (cardPayments: boolean) => [
   { icon: QrCode, text: "Un billet QR code par place" },
-  { icon: Smartphone, text: "Paiement Mobile Money et carte" },
+  {
+    icon: Smartphone,
+    text: cardPayments
+      ? "Paiement Mobile Money et carte"
+      : "Paiement Mobile Money",
+  },
   { icon: MessageCircle, text: "Messagerie en temps réel" },
 ];
 
 // Mise en page commune aux pages /auth : bloc affiche sombre à gauche
 // (bandeau compact en haut sur mobile), formulaire à droite.
-export default function AuthLayout({
+export default async function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { cardPayments } = await getSiteSettings();
+
   return (
     <div className={styles.wrapper}>
       {/* Bandeau sombre en haut sur mobile : barre d'état assortie. */}
@@ -51,7 +59,7 @@ export default function AuthLayout({
           </p>
 
           <ul className={styles.perks}>
-            {PERKS.map(({ icon: Icon, text }) => (
+            {getPerks(cardPayments).map(({ icon: Icon, text }) => (
               <li key={text}>
                 <span className={styles.perkIcon} aria-hidden="true">
                   <Icon size={16} />

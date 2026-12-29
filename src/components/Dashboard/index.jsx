@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   QrCode,
   RotateCcw,
+  Settings,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -57,6 +58,11 @@ import {
   useRefunds,
 } from "@/hooks/usePayout";
 import DelectModal from "@/components/DelectModal";
+import {
+  useAvailableOperators,
+  useSiteSettings,
+} from "@/context/SiteSettingsContext";
+import SiteSettings from "./SiteSettings";
 import {
   formatPhone,
   getNumberOperator,
@@ -928,6 +934,9 @@ export default function Dashboard({ count = null }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [payoutAmount, setPayoutAmount] = useState("");
   const [payoutOperator, setPayoutOperator] = useState("");
+  const { payouts: payoutsOpen } = useSiteSettings();
+  const payoutOperators = useAvailableOperators();
+  const canRequestPayout = payoutsOpen && payoutOperators.length > 0;
   const [refundActionMessage, setRefundActionMessage] = useState(null);
   const [isUpdatingRefund, setIsUpdatingRefund] = useState(false);
   const chartRefBar = useRef(null);
@@ -1504,7 +1513,13 @@ export default function Dashboard({ count = null }) {
                   .
                 </p>
               )}
-              {organizerBalance && !payoutPhone && (
+              {organizerBalance && !canRequestPayout && (
+                <p className={styles.payout_hint} role="status">
+                  Les retraits sont momentanément suspendus. Votre solde est
+                  conservé.
+                </p>
+              )}
+              {organizerBalance && canRequestPayout && !payoutPhone && (
                 <p className={styles.payout_hint}>
                   <Link href="/settings">
                     Ajoutez votre numéro Mobile Money
@@ -1512,7 +1527,7 @@ export default function Dashboard({ count = null }) {
                   à votre profil pour demander un retrait.
                 </p>
               )}
-              {organizerBalance && payoutPhone && (
+              {organizerBalance && canRequestPayout && payoutPhone && (
                 <form
                   className={styles.payout_form}
                   onSubmit={handlePayoutRequest}
@@ -1525,7 +1540,7 @@ export default function Dashboard({ count = null }) {
                     role="radiogroup"
                     aria-label="Opérateur Mobile Money"
                   >
-                    {OPERATORS.map(({ id, label }) => (
+                    {payoutOperators.map(({ id, label }) => (
                       <label key={id} className={styles.payout_operator}>
                         <input
                           type="radio"
@@ -1713,7 +1728,7 @@ export default function Dashboard({ count = null }) {
           <QrCode size={18} aria-hidden="true" />
           <span className={styles.tab_label}>Contrôle billets</span>
           <span className={styles.tab_label_short} aria-hidden="true">
-            Contrôle
+            Scan
           </span>
         </button>
         {user.role === "ADMIN" && (
@@ -1727,6 +1742,20 @@ export default function Dashboard({ count = null }) {
             <span className={styles.tab_label}>Remboursements</span>
             <span className={styles.tab_label_short} aria-hidden="true">
               Remb.
+            </span>
+          </button>
+        )}
+        {user.role === "ADMIN" && (
+          <button
+            role="tab"
+            aria-selected={activeTab === "settings"}
+            className={`${styles.tab_btn} ${activeTab === "settings" ? styles.active : ""}`}
+            onClick={() => setActiveTab("settings")}
+          >
+            <Settings size={18} aria-hidden="true" />
+            <span className={styles.tab_label}>Réglages</span>
+            <span className={styles.tab_label_short} aria-hidden="true">
+              Site
             </span>
           </button>
         )}
@@ -1802,6 +1831,7 @@ export default function Dashboard({ count = null }) {
             onUpdate={handleRefundUpdate}
           />
         )}
+        {activeTab === "settings" && user.role === "ADMIN" && <SiteSettings />}
       </div>
 
       <DelectModal

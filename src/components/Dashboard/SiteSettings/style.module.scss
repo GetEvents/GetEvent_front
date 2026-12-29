@@ -1,0 +1,133 @@
+@use "@/styles/design" as ds;
+
+.card {
+  @include ds.card;
+  display: grid;
+  gap: 1.75rem;
+  padding: 1.35rem;
+}
+
+.title {
+  margin: 0;
+  color: var(--ge-ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.group {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--ge-line);
+}
+
+.groupTitle {
+  margin: 0;
+  color: var(--ge-ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.text {
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+
+  @media (max-width: 767px) {
+    align-items: flex-start;
+    gap: 1rem;
+
+    // Le bouton seul suffit : sa couleur et sa position donnent l'état.
+    .control span {
+      display: none;
+    }
+  }
+}
+
+.label {
+  margin: 0 0 0.35rem;
+  color: var(--ge-ink);
+  font-weight: 800;
+}
+
+.note {
+  max-width: 60ch;
+  margin: 0 0 0.35rem;
+  color: var(--ge-ink-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.control {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--ge-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.switch {
+  position: relative;
+  width: 3.5rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #8b8e96;
+  cursor: pointer;
+  transition: background 150ms ease;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0.25rem;
+    left: 0.25rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 150ms ease;
+  }
+
+  &[aria-checked="true"] {
+    background: #15803d;
+
+    &::after {
+      transform: translateX(1.5rem);
+    }
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+
+  @include ds.focus-ring;
+}
+
+.textarea {
+  @include ds.field;
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.primary {
+  @include ds.button(primary);
+}
+
+.secondary {
+  @include ds.button(outline-dark);
+}

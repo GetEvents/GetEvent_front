@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteSettings } from "@/context/SiteSettingsContext";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -67,6 +68,7 @@ export default function EventActions({
   userTicketsCount = 0,
   isAuthenticated = true,
 }: EventActionsProps) {
+  const { cardPayments, operators, purchases } = useSiteSettings();
   const router = useRouter();
   const { notify } = useNotification() as {
     // eslint-disable-next-line no-unused-vars
@@ -840,13 +842,15 @@ export default function EventActions({
         </button>
       )}
 
-      {!orderIsFree && !isExpired && !isFull && (
+      {!orderIsFree && !isExpired && !isFull && purchases && (
         <div className={styles.paymentTrust}>
           <div className={styles.paymentBadges}>
-            <span className={styles.badgeMtn}>MTN</span>
-            <span className={styles.badgeMoov}>Moov</span>
-            <span className={styles.badgeCeltiis}>Celtiis</span>
-            <span className={styles.badgeVisa}>VISA</span>
+            {operators.mtn && <span className={styles.badgeMtn}>MTN</span>}
+            {operators.moov && <span className={styles.badgeMoov}>Moov</span>}
+            {operators.celtiis && (
+              <span className={styles.badgeCeltiis}>Celtiis</span>
+            )}
+            {cardPayments && <span className={styles.badgeVisa}>VISA</span>}
           </div>
           <p className={styles.trustLine}>
             <ShieldCheck size={14} aria-hidden="true" />
@@ -872,7 +876,7 @@ export default function EventActions({
             type="button"
             className={`${styles.button} ${styles.primary} ${styles.stickyBtn}`}
             onClick={orderIsFree ? handleDirectBook : scrollToCheckout}
-            disabled={isDisabled}
+            disabled={isDisabled || (!orderIsFree && !purchases)}
           >
             <Ticket size={16} />
             {isExpired
@@ -881,7 +885,9 @@ export default function EventActions({
                 ? "Complet"
                 : orderIsFree
                   ? "Réserver"
-                  : "Payer"}
+                  : purchases
+                    ? "Payer"
+                    : "Suspendu"}
           </button>
         </div>
       </div>

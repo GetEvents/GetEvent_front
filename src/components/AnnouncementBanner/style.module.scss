@@ -1,0 +1,70 @@
+@use "../../styles/design" as ds;
+
+// Sous la barre de navigation, au-dessus du contenu des pages.
+.banner {
+  position: fixed;
+  top: calc(4.75rem + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: calc(100% - 2rem);
+  max-width: 44rem;
+  padding: 0.6rem 0.6rem 0.6rem 1rem;
+  border-radius: var(--ge-radius-control);
+  background: #fde68a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  color: #111113;
+  transform: translateX(-50%);
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  p {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 0;
+    border-radius: var(--ge-radius-control);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(17, 17, 19, 0.1);
+    }
+
+    @include ds.focus-ring(#111113);
+  }
+
+  @media (min-width: 1024px) {
+    top: 6rem;
+  }
+}
+
+// Connecté : pas de barre en haut, mais un menu à gauche sur grand écran.
+.withSidebar {
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+
+  @media (min-width: 769px) {
+    right: 1rem;
+    left: auto;
+    width: auto;
+    max-width: min(28rem, calc(100% - 18rem));
+    transform: none;
+  }
+}

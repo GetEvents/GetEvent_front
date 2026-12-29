@@ -17,7 +17,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.join(dirname, "src"),
-      // Module serveur de Next.js : remplacé dans les tests navigateur.
+      // Modules serveur de Next.js : remplacés dans les tests navigateur.
+      "next/cache": path.join(dirname, "src/tests/stubs/next-cache.ts"),
       "next/headers": path.join(dirname, "src/tests/stubs/next-headers.ts"),
     },
   },
