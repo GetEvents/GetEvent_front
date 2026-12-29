@@ -522,6 +522,8 @@ export async function editProfil(
 
   const role = getFormString(formData, "role");
   const photo = formData.get("photo");
+  // Numéro déjà enregistré : verrouillé, le formulaire ne l'envoie pas.
+  const phoneLocked = !formData.has("numero");
   const editUser: EditUserDto = {
     nom: getFormString(formData, "nom"),
     prenom: getFormString(formData, "prenom"),
@@ -534,12 +536,13 @@ export async function editProfil(
 
   if (
     editUser.role === "ORGANISATEUR" &&
-    (!editUser.numero || !editUser.pays)
+    (!editUser.pays || (!phoneLocked && !editUser.numero))
   ) {
     return {
       error: true,
-      message:
-        "Le pays et le numéro de téléphone sont obligatoires pour un organisateur.",
+      message: phoneLocked
+        ? "Le pays est obligatoire pour un organisateur."
+        : "Le pays et le numéro de téléphone sont obligatoires pour un organisateur.",
     };
   }
 
@@ -568,7 +571,7 @@ export async function editProfil(
   const sendData = new FormData();
   sendData.append("nom", editUser.nom || "");
   sendData.append("prenom", editUser.prenom || "");
-  sendData.append("numero", editUser.numero || "");
+  if (!phoneLocked) sendData.append("numero", editUser.numero || "");
   sendData.append("pays", editUser.pays || "");
   sendData.append("role", editUser.role || "");
   sendData.append("date_naissance", editUser.date_naissance || "");
