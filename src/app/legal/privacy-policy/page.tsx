@@ -222,7 +222,8 @@ export default function PrivacyPolicyPage() {
           Dans la discussion d’un événement, les autres membres voient votre
           nom, votre prénom et votre photo, mais pas votre adresse e-mail.
           L’organisateur voit le nom et l’e-mail de ses participants. L’e-mail
-          de l’organisateur est visible des utilisateurs connectés.
+          de l’organisateur n’est visible que des participants inscrits à son
+          événement et des administrateurs.
         </p>
       </section>
 
