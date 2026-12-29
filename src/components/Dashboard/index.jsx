@@ -205,7 +205,7 @@ function SearchableEventsSection({
   isDeleting,
   onDelete,
   isAdmin,
-  isTogglingVisibility,
+  pendingVisibilityIds,
   onToggleVisibility,
 }) {
   const [searchTerm, setSearchTerm] = useState("");
@@ -344,7 +344,10 @@ function SearchableEventsSection({
                           }
                           aria-label={visibilityLabel}
                           onClick={() => onToggleVisibility(event)}
-                          disabled={isTogglingVisibility || visibility.locked}
+                          disabled={
+                            pendingVisibilityIds.includes(event.id) ||
+                            visibility.locked
+                          }
                         >
                           <EyeOff size={16} aria-hidden="true" />
                         </button>
@@ -1328,15 +1331,17 @@ export default function Dashboard({ count = null }) {
     }
   };
 
-  const handleToggleVisibility = (event) =>
-    visibilityMutation.mutate(
-      { eventId: event.id, hidden: !event.hiddenAt },
-      {
-        onSuccess: (result) =>
-          notify(result.message, result.error ? "error" : "success"),
-        onError: () => notify("L'affichage n'a pas pu être changé.", "error"),
-      },
-    );
+  const handleToggleVisibility = async (event) => {
+    try {
+      const result = await visibilityMutation.mutateAsync({
+        eventId: event.id,
+        hidden: !event.hiddenAt,
+      });
+      notify(result.message, result.error ? "error" : "success");
+    } catch {
+      notify("L'affichage n'a pas pu être changé.", "error");
+    }
+  };
 
   // Numéro du profil : affiché, jamais modifiable depuis le retrait.
   const payoutPhone = phoneDigits(user?.numero);
@@ -1689,7 +1694,7 @@ export default function Dashboard({ count = null }) {
             isDeleting={isDeleting}
             onDelete={setEventToDelete}
             isAdmin={user.role === "ADMIN"}
-            isTogglingVisibility={visibilityMutation.isPending}
+            pendingVisibilityIds={visibilityMutation.pendingIds}
             onToggleVisibility={handleToggleVisibility}
           />
         </div>

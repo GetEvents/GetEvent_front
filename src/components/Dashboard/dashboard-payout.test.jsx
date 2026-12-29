@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   requestPayout: vi.fn(),
   setVisibility: vi.fn(),
   adminEvents: vi.fn(),
+  myEvents: vi.fn(),
 }));
 
 const BALANCE = {
@@ -42,7 +43,7 @@ vi.mock("@/actions/event", () => ({
   editEvent: vi.fn(),
   getAllEvent: vi.fn(),
   getEventById: vi.fn(),
-  getEventByUser: vi.fn(),
+  getEventByUser: () => mocks.myEvents(),
   joinEvent: vi.fn(),
   leaveEvent: vi.fn(),
   setEventVisibility: (...args) => mocks.setVisibility(...args),
@@ -269,6 +270,50 @@ describe("affichage des événements", () => {
       await vi.waitFor(() =>
         expect(toasts(container).join()).toContain("Fait."),
       );
+      await unmount();
+    },
+  );
+
+  it.each([
+    ["un refus", () => ({ error: true, message: "Refusé." }), "Refusé."],
+    [
+      "une panne",
+      () => Promise.reject(new Error("panne")),
+      "L'affichage n'a pas pu être changé.",
+    ],
+  ])(
+    "change le statut dès le clic et revient en arrière après %s",
+    async (_cas, respond, message) => {
+      let answer;
+      mocks.setVisibility.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            answer = () => resolve(respond());
+          }),
+      );
+      const events = [event, { ...event, id: 7, title: "Atelier" }];
+      mocks.myEvents.mockResolvedValue(events);
+      const { container, unmount } = await renderDashboard(
+        undefined,
+        undefined,
+        { events },
+      );
+      await click(byLabel(container, "Masquer Concert"));
+      // Le serveur n'a pas encore répondu.
+      await vi.waitFor(() =>
+        expect(byLabel(container, "Réafficher Concert").disabled).toBe(true),
+      );
+      expect(table(container).textContent).toContain("masqué");
+      expect(byLabel(container, "Masquer Atelier").disabled).toBe(false);
+      expect(toasts(container)).toEqual([]);
+
+      await vi.waitFor(() => expect(answer).toBeTruthy());
+      answer();
+      await vi.waitFor(() =>
+        expect(byLabel(container, "Masquer Concert").disabled).toBe(false),
+      );
+      expect(table(container).textContent).not.toContain("masqué");
+      await vi.waitFor(() => expect(container.textContent).toContain(message));
       await unmount();
     },
   );

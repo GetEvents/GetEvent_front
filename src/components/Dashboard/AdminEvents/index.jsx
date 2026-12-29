@@ -5,6 +5,7 @@ import Link from "next/link";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { getAdminEvents } from "@/actions/event";
 import { eventKeys, useEventVisibility } from "@/hooks/useEvents";
+import { useAuth } from "@/hooks/useAuth";
 import { useNotification } from "@/components/Notification/NotificationProvider";
 import styles from "./style.module.scss";
 
@@ -26,6 +27,7 @@ const getState = (event) => {
 
 /** Tous les événements du site : un administrateur les masque ou réaffiche. */
 export default function AdminEvents() {
+  const { user } = useAuth();
   const { notify } = useNotification();
   const [text, setText] = useState("");
   const [query, setQuery] = useState({ search: "", page: 1 });
@@ -37,15 +39,18 @@ export default function AdminEvents() {
     staleTime: 0,
   });
 
-  const toggle = (event) =>
-    visibility.mutate(
-      { eventId: event.id, hidden: !event.hiddenAt },
-      {
-        onSuccess: (result) =>
-          notify(result.message, result.error ? "error" : "success"),
-        onError: () => notify("L'affichage n'a pas pu être changé.", "error"),
-      },
-    );
+  const toggle = async (event) => {
+    try {
+      const result = await visibility.mutateAsync({
+        eventId: event.id,
+        hidden: !event.hiddenAt,
+        byAdmin: event.organisateurId !== user?.id,
+      });
+      notify(result.message, result.error ? "error" : "success");
+    } catch {
+      notify("L'affichage n'a pas pu être changé.", "error");
+    }
+  };
 
   return (
     <section className={styles.card}>
@@ -120,7 +125,7 @@ export default function AdminEvents() {
                 <button
                   type="button"
                   className={styles.secondary}
-                  disabled={visibility.isPending || isFetching}
+                  disabled={visibility.pendingIds.includes(event.id)}
                   aria-label={`${event.hiddenAt ? "Réafficher" : "Masquer"} ${event.title}`}
                   onClick={() => toggle(event)}
                 >
