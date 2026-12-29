@@ -1,7 +1,7 @@
 "use client";
 
 import { useSiteSettings } from "@/context/SiteSettingsContext";
-import { useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -116,13 +116,27 @@ export default function EventActions({
   const visibilityMutation = useEventVisibility();
   const visibility = getVisibilityControl(event ?? {}, isAdmin);
 
+  // La confirmation attend que la fiche soit à jour, pour dire la même chose.
+  const [isRefreshing, startRefresh] = useTransition();
+  const visibilityMessage = useRef("");
+  const isTogglingVisibility = visibilityMutation.isPending || isRefreshing;
+  useEffect(() => {
+    if (isTogglingVisibility || !visibilityMessage.current) return;
+    notify(visibilityMessage.current, "success");
+    visibilityMessage.current = "";
+  }, [isTogglingVisibility, notify]);
+
   const handleToggleVisibility = () =>
     visibilityMutation.mutate(
       { eventId, hidden: !visibility.hidden },
       {
         onSuccess: (result) => {
-          notify(result.message, result.error ? "error" : "success");
-          if (!result.error) router.refresh();
+          if (result.error) {
+            notify(result.message, "error");
+            return;
+          }
+          visibilityMessage.current = result.message;
+          startRefresh(() => router.refresh());
         },
         onError: () => notify("L'affichage n'a pas pu être changé.", "error"),
       },
@@ -318,14 +332,16 @@ export default function EventActions({
             type="button"
             className={`${styles.button} ${styles.secondary}`}
             onClick={handleToggleVisibility}
-            disabled={visibilityMutation.isPending || visibility.locked}
+            disabled={isTogglingVisibility || visibility.locked}
           >
             {visibility.hidden ? (
               <Eye size={17} aria-hidden="true" />
             ) : (
               <EyeOff size={17} aria-hidden="true" />
             )}{" "}
-            {visibility.label} l&apos;événement
+            {isTogglingVisibility
+              ? "Mise à jour…"
+              : `${visibility.label} l'événement`}
           </button>
           <button
             type="button"

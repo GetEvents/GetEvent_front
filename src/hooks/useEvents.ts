@@ -5,6 +5,7 @@ import {
   mutationOptions,
   queryOptions,
   useMutation,
+  useMutationState,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -64,6 +65,53 @@ export const eventQueries = {
     }),
 };
 
+const VISIBILITY_KEY = ["event-visibility"] as const;
+
+export type VisibilityChange = {
+  eventId: number;
+  hidden: boolean;
+  /** Un administrateur agit sur l'événement d'un autre organisateur. */
+  byAdmin?: boolean;
+};
+
+type VisibilityState = Pick<Event, "hiddenAt" | "hiddenByAdmin">;
+
+/** Change l'affichage d'un événement dans une liste en cache, sans la recharger. */
+export function patchVisibility(
+  data: unknown,
+  eventId: number,
+  state: VisibilityState,
+): unknown {
+  if (Array.isArray(data)) {
+    return data.map((event) =>
+      event?.id === eventId ? { ...event, ...state } : event,
+    );
+  }
+  const list = (data as { events?: unknown } | undefined)?.events;
+  return Array.isArray(list)
+    ? { ...(data as object), events: patchVisibility(list, eventId, state) }
+    : data;
+}
+
+/** État actuel de l'événement dans les listes en cache. */
+function findVisibility(
+  caches: unknown[],
+  eventId: number,
+): VisibilityState | undefined {
+  for (const data of caches) {
+    const list = Array.isArray(data)
+      ? data
+      : (data as { events?: Event[] } | undefined)?.events;
+    const event = Array.isArray(list)
+      ? list.find((item: Event) => item?.id === eventId)
+      : undefined;
+    if (event) {
+      return { hiddenAt: event.hiddenAt, hiddenByAdmin: event.hiddenByAdmin };
+    }
+  }
+  return undefined;
+}
+
 export const eventMutations = {
   create: () =>
     mutationOptions({
@@ -83,7 +131,8 @@ export const eventMutations = {
     }),
   visibility: () =>
     mutationOptions({
-      mutationFn: ({ eventId, hidden }: { eventId: number; hidden: boolean }) =>
+      mutationKey: VISIBILITY_KEY,
+      mutationFn: ({ eventId, hidden }: VisibilityChange) =>
         setEventVisibility(eventId, hidden),
     }),
   join: () =>
@@ -170,15 +219,58 @@ export function useCancelEvent() {
   });
 }
 
-/** Masquer ou réafficher un événement. */
+/**
+ * Masquer ou réafficher un événement. Les listes changent dès le clic, puis
+ * reviennent en arrière si le serveur refuse.
+ */
 export function useEventVisibility() {
+  const queryClient = useQueryClient();
   const invalidateEvents = useEventMutationCache();
-  return useMutation({
+  const patchLists = (eventId: number, state: VisibilityState) =>
+    queryClient.setQueriesData({ queryKey: eventKeys.all }, (data: unknown) =>
+      patchVisibility(data, eventId, state),
+    );
+
+  const mutation = useMutation({
     ...eventMutations.visibility(),
-    onSuccess: (result) => {
-      if (!result.error) invalidateEvents();
+    onMutate: async ({ eventId, hidden, byAdmin = false }) => {
+      // Une lecture déjà en route ramènerait l'ancien état.
+      await queryClient.cancelQueries({ queryKey: eventKeys.all });
+      const previous = findVisibility(
+        queryClient
+          .getQueriesData({ queryKey: eventKeys.all })
+          .map(([, data]) => data),
+        eventId,
+      );
+      patchLists(eventId, {
+        hiddenAt: hidden ? new Date().toISOString() : null,
+        hiddenByAdmin: hidden && byAdmin,
+      });
+      return { previous };
+    },
+    onSuccess: (result, { eventId }, context) => {
+      if (result.error && context.previous) {
+        patchLists(eventId, context.previous);
+      }
+    },
+    onError: (_error, { eventId }, context) => {
+      if (context?.previous) patchLists(eventId, context.previous);
+    },
+    onSettled: () => {
+      // Relire après le dernier clic seulement, pour ne pas écraser les autres.
+      if (queryClient.isMutating({ mutationKey: VISIBILITY_KEY }) === 1) {
+        invalidateEvents();
+      }
     },
   });
+
+  /** Événements dont le changement est en cours d'enregistrement. */
+  const pendingIds = useMutationState({
+    filters: { mutationKey: VISIBILITY_KEY, status: "pending" },
+    select: ({ state }) => (state.variables as VisibilityChange).eventId,
+  });
+
+  return { ...mutation, pendingIds };
 }
 
 export function useJoinEvent() {

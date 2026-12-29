@@ -23,6 +23,7 @@ import {
   eventMutations,
   eventQueries,
   fetchEvents,
+  patchVisibility,
 } from "./useEvents";
 
 describe("useEvents query options", () => {
@@ -43,6 +44,19 @@ describe("useEvents query options", () => {
     actions.getAllEvent.mockResolvedValue({ events: [{ id: 1 }] });
     await expect(fetchEvents({ search: "jazz" })).resolves.toEqual([{ id: 1 }]);
     expect(actions.getAllEvent).toHaveBeenCalledWith({ search: "jazz" });
+  });
+
+  it("change l'affichage d'un seul événement, sans changer l'ordre", () => {
+    const state = { hiddenAt: "2026-12-29", hiddenByAdmin: false };
+    const list = [{ id: 2 }, { id: 1 }];
+    const expected = [{ id: 2 }, { id: 1, ...state }];
+    expect(patchVisibility(list, 1, state)).toEqual(expected);
+    expect(patchVisibility({ page: 1, events: list }, 1, state)).toEqual({
+      page: 1,
+      events: expected,
+    });
+    expect(patchVisibility({ id: 1 }, 1, state)).toEqual({ id: 1 });
+    expect(patchVisibility(undefined, 1, state)).toBeUndefined();
   });
 
   it("propage une erreur de chargement", async () => {
