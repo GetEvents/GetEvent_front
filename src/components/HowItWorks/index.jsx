@@ -1,5 +1,6 @@
 "use client";
 
+import { useCardPayments } from "@/context/SiteSettingsContext";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -27,7 +28,7 @@ const TICKER = [
 ];
 
 // Étapes décrites d'après les parcours réellement disponibles dans l'application.
-const journeys = [
+const getJourneys = (cardPayments) => [
   {
     id: "organisateur",
     tab: "J'organise",
@@ -75,8 +76,10 @@ const journeys = [
       {
         icon: CreditCard,
         title: "Réservez vos places",
-        text: "Gratuit, ou paiement MTN, Moov, Celtiis ou carte bancaire.",
-        tags: ["Mobile Money", "Carte"],
+        text: cardPayments
+          ? "Gratuit, ou paiement MTN, Moov, Celtiis ou carte bancaire."
+          : "Gratuit, ou paiement MTN, Moov ou Celtiis.",
+        tags: cardPayments ? ["Mobile Money", "Carte"] : ["Mobile Money"],
       },
       {
         icon: Ticket,
@@ -95,6 +98,7 @@ const journeys = [
 ];
 
 export default function HowItWorksSection() {
+  const journeys = getJourneys(useCardPayments());
   const [activeIndex, setActiveIndex] = useState(0);
   const tabRefs = useRef([]);
   const active = journeys[activeIndex];

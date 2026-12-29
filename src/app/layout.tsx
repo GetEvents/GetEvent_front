@@ -12,8 +12,11 @@ import RealtimeNotifications from "@/components/Notification/RealtimeNotificatio
 import PwaInstallPrompt from "@/components/PwaInstallPrompt";
 import CookieConsent from "@/components/CookieConsent/CookieConsent";
 import SignupCompletion from "@/components/SignupCompletion";
+import AnnouncementBanner from "@/components/AnnouncementBanner";
 import AppSplashScreen from "@/components/AppSplashScreen";
 import AuthProvider from "@/context/AuthProvider";
+import { SiteSettingsProvider } from "@/context/SiteSettingsContext";
+import { getSiteSettings } from "@/lib/site-settings";
 import Providers from "./providers";
 import styles from "./layout.module.scss";
 import { cookies } from "next/headers";
@@ -81,6 +84,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const settingsPromise = getSiteSettings();
   let currentUser = null;
   // Session présente mais profil illisible pour l'instant : AuthProvider
   // réessaie, l'utilisateur n'est pas affiché comme déconnecté.
@@ -98,6 +102,7 @@ export default async function RootLayout({
   }
 
   const isLoggedIn = Boolean(currentUser) || sessionPending;
+  const settings = await settingsPromise;
 
   return (
     <html
@@ -116,23 +121,26 @@ export default async function RootLayout({
         <AuthProvider initialUser={currentUser} sessionPending={sessionPending}>
           <NotificationProvider>
             <Providers>
-              <AppSplashScreen />
-              <NavbarWrapper currentUser={isLoggedIn} />
+              <SiteSettingsProvider settings={settings}>
+                <AppSplashScreen />
+                <NavbarWrapper currentUser={isLoggedIn} />
+                <AnnouncementBanner isLoggedIn={isLoggedIn} />
 
-              <div
-                className={isLoggedIn ? styles.loginIsTrue : styles.container}
-              >
-                <div className={styles.containerSaideBar}>
-                  {isLoggedIn && <Sidebar visible={true} />}
+                <div
+                  className={isLoggedIn ? styles.loginIsTrue : styles.container}
+                >
+                  <div className={styles.containerSaideBar}>
+                    {isLoggedIn && <Sidebar visible={true} />}
+                  </div>
+                  {children}
                 </div>
-                {children}
-              </div>
-              <Footer currentUser={isLoggedIn} />
-              <PwaInstallPrompt />
-              <PushNotificationManager isLoggedIn={isLoggedIn} />
-              <RealtimeNotifications userId={currentUser?.id ?? null} />
-              <SignupCompletion />
-              <CookieConsent hasMobileSidebar={isLoggedIn} />
+                <Footer currentUser={isLoggedIn} />
+                <PwaInstallPrompt />
+                <PushNotificationManager isLoggedIn={isLoggedIn} />
+                <RealtimeNotifications userId={currentUser?.id ?? null} />
+                <SignupCompletion />
+                <CookieConsent hasMobileSidebar={isLoggedIn} />
+              </SiteSettingsProvider>
             </Providers>
           </NotificationProvider>
         </AuthProvider>

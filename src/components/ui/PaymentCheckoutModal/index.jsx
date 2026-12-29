@@ -1,5 +1,6 @@
 "use client";
 
+import { useCardPayments } from "@/context/SiteSettingsContext";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -18,8 +19,10 @@ import styles from "./style.module.scss";
 
 const emptySubscribe = () => () => {};
 
-const STEPS = [
-  "Choisissez Mobile Money ou carte",
+const getSteps = (cardPayments) => [
+  cardPayments
+    ? "Choisissez Mobile Money ou carte"
+    : "Choisissez votre opérateur Mobile Money",
   "Validez le paiement sur votre téléphone",
   "Votre billet QR arrive dans « Mes billets »",
 ];
@@ -32,13 +35,14 @@ const formatAmount = (amount, currency) =>
  * (bloc sombre) et, à côté, le paiement :
  *  - Mobile Money : opérateur et numéro saisis chez nous, la demande arrive
  *    sur le téléphone de l'acheteur (MobileMoneyForm) ;
- *  - carte bancaire : formulaire FedaPay intégré (iframe).
+ *  - autre pays (et carte, si activée) : page FedaPay intégrée (iframe).
  *
  * `onClose(outcome)` : "dismissed" (fermé sans payer), "failed" (paiement
  * Mobile Money refusé) ou "redirected" (repli sur la page FedaPay). Après un
  * paiement réussi, le navigateur part vers la page de confirmation.
  */
 export default function PaymentCheckoutModal({ session, summary, onClose }) {
+  const cardPayments = useCardPayments();
   const isMounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -47,7 +51,7 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
   const embedRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const [status, setStatus] = useState("loading");
-  // Mobile Money se paie sur notre formulaire ; la carte, dans FedaPay.
+  // Mobile Money du Bénin : notre formulaire ; le reste, dans FedaPay.
   const canUseMobileMoney = Boolean(session?.paymentTransactionId);
   const [method, setMethod] = useState(canUseMobileMoney ? "momo" : "card");
 
@@ -118,7 +122,7 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
     window.location.assign(session.paymentUrl);
   };
 
-  const handleChooseCard = () => {
+  const openHostedPage = () => {
     if (method === "card") return;
     setStatus("loading");
     setMethod("card");
@@ -190,7 +194,7 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
           </div>
 
           <ol className={styles.steps}>
-            {STEPS.map((step, index) => (
+            {getSteps(cardPayments).map((step, index) => (
               <li key={step}>
                 <span className={styles.stepNumber}>{index + 1}</span>
                 {step}
@@ -203,10 +207,12 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
               <Smartphone size={13} aria-hidden="true" />
               Mobile Money
             </span>
-            <span className={styles.method}>
-              <CreditCard size={13} aria-hidden="true" />
-              Carte
-            </span>
+            {cardPayments && (
+              <span className={styles.method}>
+                <CreditCard size={13} aria-hidden="true" />
+                Carte
+              </span>
+            )}
           </div>
         </aside>
 
@@ -244,7 +250,7 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
             </div>
           </header>
 
-          {!isCompleted && canUseMobileMoney && (
+          {cardPayments && !isCompleted && canUseMobileMoney && (
             <div
               className={styles.methodPicker}
               role="radiogroup"
@@ -272,7 +278,7 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
                 className={`${styles.methodOption} ${
                   method === "card" ? styles.methodOptionActive : ""
                 }`}
-                onClick={handleChooseCard}
+                onClick={openHostedPage}
               >
                 <CreditCard size={20} aria-hidden="true" />
                 <span>
@@ -282,6 +288,19 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
               </button>
             </div>
           )}
+
+          {!cardPayments &&
+            !isCompleted &&
+            canUseMobileMoney &&
+            method === "card" && (
+              <button
+                type="button"
+                className={styles.linkBtn}
+                onClick={() => setMethod("momo")}
+              >
+                Revenir au Mobile Money du Bénin
+              </button>
+            )}
 
           {method === "momo" ? (
             <div className={styles.momoPane}>
@@ -301,6 +320,7 @@ export default function PaymentCheckoutModal({ session, summary, onClose }) {
                   totalLabel={formatAmount(total, summary?.currency)}
                   onPaid={handleMobileMoneyPaid}
                   onRestart={() => onClose?.("failed")}
+                  onOtherCountry={openHostedPage}
                 />
               )}
             </div>

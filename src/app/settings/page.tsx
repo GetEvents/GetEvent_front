@@ -1,5 +1,6 @@
 "use client";
 
+import { useCardPayments } from "@/context/SiteSettingsContext";
 import { type FormEvent, useState } from "react";
 import PasswordChecklist from "@/components/ui/PasswordChecklist";
 import { getPasswordError } from "@/lib/password";
@@ -79,6 +80,7 @@ function SettingsSkeleton() {
 }
 
 export default function SettingsPage() {
+  const cardPayments = useCardPayments();
   const { user, loading: authLoading } = useAuth();
   const [passwordState, setPasswordState] =
     useState<PasswordState>(initialPasswordState);
@@ -254,7 +256,8 @@ export default function SettingsPage() {
                   <div className={styles.paymentRow}>
                     <dt>Encaissement</dt>
                     <dd>
-                      FedaPay : Mobile Money et carte bancaire. Aucun compte à
+                      FedaPay : Mobile Money
+                      {cardPayments ? " et carte bancaire" : ""}. Aucun compte à
                       configurer.
                     </dd>
                   </div>

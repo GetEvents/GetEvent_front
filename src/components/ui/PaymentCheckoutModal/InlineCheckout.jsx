@@ -1,10 +1,11 @@
 "use client";
 
+import { useSiteSettings } from "@/context/SiteSettingsContext";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
-  CreditCard,
   ExternalLink,
+  CreditCard,
   Loader2,
   Smartphone,
 } from "lucide-react";
@@ -19,7 +20,7 @@ const goToConfirmation = (transactionId) =>
     )}`,
   );
 
-/** Formulaire de carte FedaPay (iframe) monté dans la page. */
+/** Page de paiement FedaPay (iframe) montée dans la page. */
 function CardEmbed({ session, onOutcome }) {
   const embedRef = useRef(null);
   const onOutcomeRef = useRef(onOutcome);
@@ -115,7 +116,7 @@ function CardEmbed({ session, onOutcome }) {
 
 /**
  * Paiement affiché directement dans la page (sans modale) : choix Mobile
- * Money / carte, puis un seul bouton « Payer ». `prepare()` crée la
+ * Money ou carte (si activée), puis un seul bouton « Payer ». `prepare()` crée la
  * réservation à ce moment-là et renvoie la session FedaPay
  * ({ paymentUrl, paymentTransactionId }), ou null si la commande est invalide.
  * `tone` : "dark" (carte sombre de la fiche) ou "light" (modale claire).
@@ -127,13 +128,14 @@ export default function InlineCheckout({
   disabled = false,
   tone = "dark",
 }) {
+  const { cardPayments, purchases } = useSiteSettings();
   const [method, setMethod] = useState("momo");
   const [cardSession, setCardSession] = useState(null);
   const [preparingCard, setPreparingCard] = useState(false);
   // Change à chaque « Recommencer » : nouvelle réservation au prochain clic.
   const [attempt, setAttempt] = useState(0);
 
-  const handleCardPay = async () => {
+  const openHostedPage = async () => {
     if (preparingCard) return;
     setPreparingCard(true);
     const session = await prepare();
@@ -150,6 +152,20 @@ export default function InlineCheckout({
     setMethod(next);
   };
 
+  if (!purchases) {
+    return (
+      <p
+        id={id}
+        className={`${styles.closedNotice} ${
+          tone === "dark" ? styles.closedNoticeDark : ""
+        }`}
+        role="status"
+      >
+        Les achats de billets sont momentanément suspendus. Réessayez plus tard.
+      </p>
+    );
+  }
+
   return (
     <section
       id={id}
@@ -159,46 +175,59 @@ export default function InlineCheckout({
       aria-label="Paiement"
       data-disabled={disabled || undefined}
     >
-      <div
-        className={`${styles.methodPicker} ${styles.inlinePicker}`}
-        role="radiogroup"
-        aria-label="Moyen de paiement"
-      >
-        <button
-          type="button"
-          role="radio"
-          aria-checked={method === "momo"}
-          className={`${styles.methodOption} ${
-            method === "momo" ? styles.methodOptionActive : ""
-          }`}
-          onClick={() => chooseMethod("momo")}
-          disabled={disabled || Boolean(cardSession)}
+      {cardPayments && (
+        <div
+          className={`${styles.methodPicker} ${styles.inlinePicker}`}
+          role="radiogroup"
+          aria-label="Moyen de paiement"
         >
-          <Smartphone size={20} aria-hidden="true" />
-          <span>
-            <strong>Mobile Money</strong>
-            <small>MTN, Moov, Celtiis</small>
-          </span>
-        </button>
-        <button
-          type="button"
-          role="radio"
-          aria-checked={method === "card"}
-          className={`${styles.methodOption} ${
-            method === "card" ? styles.methodOptionActive : ""
-          }`}
-          onClick={() => chooseMethod("card")}
-          disabled={disabled || Boolean(cardSession)}
-        >
-          <CreditCard size={20} aria-hidden="true" />
-          <span>
-            <strong>Carte bancaire</strong>
-            <small>Visa, Mastercard</small>
-          </span>
-        </button>
-      </div>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={method === "momo"}
+            className={`${styles.methodOption} ${
+              method === "momo" ? styles.methodOptionActive : ""
+            }`}
+            onClick={() => chooseMethod("momo")}
+            disabled={disabled || Boolean(cardSession)}
+          >
+            <Smartphone size={20} aria-hidden="true" />
+            <span>
+              <strong>Mobile Money</strong>
+              <small>MTN, Moov, Celtiis</small>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={method === "card"}
+            className={`${styles.methodOption} ${
+              method === "card" ? styles.methodOptionActive : ""
+            }`}
+            onClick={() => chooseMethod("card")}
+            disabled={disabled || Boolean(cardSession)}
+          >
+            <CreditCard size={20} aria-hidden="true" />
+            <span>
+              <strong>Carte bancaire</strong>
+              <small>Visa, Mastercard</small>
+            </span>
+          </button>
+        </div>
+      )}
 
-      {method === "momo" ? (
+      {cardSession ? (
+        <>
+          <button
+            type="button"
+            className={styles.linkBtn}
+            onClick={() => setCardSession(null)}
+          >
+            Revenir au Mobile Money du Bénin
+          </button>
+          <CardEmbed session={cardSession} onOutcome={handleCardOutcome} />
+        </>
+      ) : method === "momo" ? (
         <div className={styles.inlinePane}>
           <MobileMoneyForm
             key={attempt}
@@ -209,16 +238,15 @@ export default function InlineCheckout({
             totalLabel={totalLabel}
             onPaid={goToConfirmation}
             onRestart={() => setAttempt((n) => n + 1)}
+            onOtherCountry={openHostedPage}
           />
         </div>
-      ) : cardSession ? (
-        <CardEmbed session={cardSession} onOutcome={handleCardOutcome} />
       ) : (
         <div className={styles.inlinePane}>
           <button
             type="button"
             className={styles.payBtn}
-            onClick={handleCardPay}
+            onClick={openHostedPage}
             disabled={disabled || preparingCard}
           >
             {preparingCard ? (

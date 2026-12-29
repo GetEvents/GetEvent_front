@@ -1,8 +1,10 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { refreshAccessToken } from "@/actions/auth/authActions";
 import { paymentsFedapay, paymentsStripe } from "@/services/api";
+import { SITE_SETTINGS_TAG } from "@/lib/site-settings";
 import type { Refund, RefundStatus } from "@/actions/types/payement";
 
 type StripeStatusResult = {
@@ -383,5 +385,51 @@ export async function updateRefundStatus({
     success: true,
     message: payload.message || "Remboursement mis à jour.",
     refund: payload.data,
+  };
+}
+
+export type AdminSetting = {
+  key: string;
+  enabled: boolean;
+  value: string | null;
+  updatedAt: string | null;
+  updatedBy: string | null;
+};
+
+/** Tous les réglages du site (administrateurs). */
+export async function getSiteSettingsList(): Promise<{
+  success: boolean;
+  message: string;
+  settings?: AdminSetting[];
+}> {
+  const token = await getToken();
+  if (!token) return { success: false, message: "Votre session a expiré." };
+
+  const response = await paymentsFedapay.getSiteSettings(token);
+  if (!response.success) return { success: false, message: response.error };
+  const payload = response.data as { settings: AdminSetting[] };
+  return { success: true, message: "", settings: payload.settings };
+}
+
+/** Enregistre un réglage, appliqué tout de suite sur le site. */
+export async function updateSiteSetting(
+  key: string,
+  enabled: boolean,
+  value?: string,
+): Promise<{ success: boolean; message: string; setting?: AdminSetting }> {
+  const token = await getToken();
+  if (!token) return { success: false, message: "Votre session a expiré." };
+
+  const response = await paymentsFedapay.updateSiteSetting(token, key, {
+    enabled,
+    value,
+  });
+  if (!response.success) return { success: false, message: response.error };
+  updateTag(SITE_SETTINGS_TAG);
+  const payload = response.data as { setting: AdminSetting };
+  return {
+    success: true,
+    message: "Réglage enregistré.",
+    setting: payload.setting,
   };
 }

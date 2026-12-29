@@ -6,6 +6,8 @@ import { NotificationProvider } from "@/components/Notification/NotificationProv
 import { AuthContext } from "@/context/AuthContext";
 import { eventKeys } from "@/hooks/useEvents";
 import { paymentKeys } from "@/hooks/usePayout";
+import { SiteSettingsProvider } from "@/context/SiteSettingsContext";
+import { DEFAULT_SETTINGS } from "@/lib/site-settings-defaults";
 import Dashboard from "./index";
 
 const mocks = vi.hoisted(() => ({ requestPayout: vi.fn() }));
@@ -24,6 +26,8 @@ vi.mock("@/actions/payment", () => ({
   getOrganizerBalance: vi.fn(async () => BALANCE),
   getRefunds: vi.fn(async () => ({ success: true, refunds: [] })),
   updateRefundStatus: vi.fn(),
+  getSiteSettingsList: vi.fn(),
+  updateSiteSetting: vi.fn(),
 }));
 // Actions serveur : elles ne se chargent pas dans le navigateur de test.
 vi.mock("@/actions/event", () => ({
@@ -66,7 +70,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-const renderDashboard = (numero = "+2290145255282") => {
+const renderDashboard = (
+  numero = "+2290145255282",
+  settings = DEFAULT_SETTINGS,
+) => {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
@@ -92,7 +99,9 @@ const renderDashboard = (numero = "+2290145255282") => {
         }}
       >
         <NotificationProvider>
-          <Dashboard />
+          <SiteSettingsProvider settings={settings}>
+            <Dashboard />
+          </SiteSettingsProvider>
         </NotificationProvider>
       </AuthContext.Provider>
     </QueryClientProvider>,
@@ -136,6 +145,32 @@ describe("demande de retrait : messages en notification", () => {
       await unmount();
     },
   );
+
+  it("retraits suspendus : pas de formulaire, un message clair", async () => {
+    const { container, unmount } = await renderDashboard(undefined, {
+      ...DEFAULT_SETTINGS,
+      payouts: false,
+    });
+    expect(container.textContent).toContain(
+      "retraits sont momentanément suspendus",
+    );
+    expect(
+      container.querySelector('input[placeholder="Montant à retirer"]'),
+    ).toBeNull();
+    await unmount();
+  });
+
+  it("opérateur coupé : absent des choix de retrait", async () => {
+    const { container, unmount } = await renderDashboard(undefined, {
+      ...DEFAULT_SETTINGS,
+      operators: { mtn: false, moov: true, celtiis: true },
+    });
+    const values = [
+      ...container.querySelectorAll('input[name="payout-operator"]'),
+    ].map((input) => input.value);
+    expect(values).toEqual(["moov", "celtiis"]);
+    await unmount();
+  });
 
   it("montre le numéro du profil sans permettre de le modifier", async () => {
     mocks.requestPayout.mockResolvedValue({ success: true, message: "ok" });

@@ -1,8 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, Loader2, Smartphone } from "lucide-react";
+import { AlertTriangle, Check, Globe, Loader2, Smartphone } from "lucide-react";
 import { getPaymentStatus, sendMobileMoneyPayment } from "@/actions/payment";
+import {
+  useAvailableOperators,
+  useSiteSettings,
+} from "@/context/SiteSettingsContext";
 import {
   formatPhone,
   getNumberOperator,
@@ -25,6 +29,9 @@ const STALE_ERROR_POLLS = 10;
  *
  * Sans `transactionId`, `prepare()` crée la réservation au clic sur « Payer »
  * et renvoie l'id de la transaction (ou null si la commande est invalide).
+ *
+ * `onOtherCountry()` : bouton « Autre pays » sous les opérateurs du Bénin, qui
+ * ouvre la page FedaPay (Togo, Côte d'Ivoire, Sénégal, Niger).
  */
 export default function MobileMoneyForm({
   transactionId,
@@ -32,7 +39,11 @@ export default function MobileMoneyForm({
   totalLabel,
   onPaid,
   onRestart,
+  onOtherCountry,
 }) {
+  const operators = useAvailableOperators();
+  const { otherCountry } = useSiteSettings();
+  const [openingOther, setOpeningOther] = useState(false);
   const [operator, setOperator] = useState("");
   const [phone, setPhone] = useState("");
   const [step, setStep] = useState("form"); // form | sending | waiting | failed | timeout
@@ -136,6 +147,13 @@ export default function MobileMoneyForm({
     startPolling();
   };
 
+  const handleOtherCountry = async () => {
+    setError("");
+    setOpeningOther(true);
+    await onOtherCountry();
+    if (active.current) setOpeningOther(false);
+  };
+
   const backToForm = () => {
     window.clearTimeout(pollTimer.current);
     setStep("form");
@@ -204,13 +222,42 @@ export default function MobileMoneyForm({
     );
   }
 
-  const isSending = step === "sending";
+  const isSending = step === "sending" || openingOther;
   const operatorName = OPERATORS.find((o) => o.id === operator)?.label;
   const numberOperator = getNumberOperator(phoneDigits(phone));
   const otherNetwork =
     operator && numberOperator && numberOperator !== operator
       ? OPERATORS.find((o) => o.id === numberOperator)?.label
       : null;
+
+  const otherCountryButton = onOtherCountry && otherCountry && (
+    <button
+      type="button"
+      className={styles.otherCountryBtn}
+      onClick={handleOtherCountry}
+      disabled={isSending}
+    >
+      {openingOther ? (
+        <Loader2 size={18} className={styles.spin} aria-hidden="true" />
+      ) : (
+        <Globe size={18} aria-hidden="true" />
+      )}
+      {openingOther ? "Ouverture de FedaPay…" : "Autre pays"}
+    </button>
+  );
+
+  // Tous les opérateurs coupés par un administrateur.
+  if (operators.length === 0) {
+    return (
+      <div className={styles.momoForm}>
+        <p className={styles.fieldHint} role="status">
+          Le Mobile Money du Bénin est momentanément indisponible. Réessayez
+          plus tard.
+        </p>
+        {otherCountryButton}
+      </div>
+    );
+  }
 
   return (
     <form className={styles.momoForm} onSubmit={handleSubmit} noValidate>
@@ -227,7 +274,7 @@ export default function MobileMoneyForm({
           aria-label="Opérateur"
           aria-required="true"
         >
-          {OPERATORS.map((item) => (
+          {operators.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -253,6 +300,7 @@ export default function MobileMoneyForm({
             </button>
           ))}
         </div>
+        {otherCountryButton}
       </fieldset>
 
       <label className={styles.fieldLabel} htmlFor="momo-phone">
@@ -314,7 +362,7 @@ export default function MobileMoneyForm({
       )}
 
       <button type="submit" className={styles.payBtn} disabled={isSending}>
-        {isSending ? (
+        {step === "sending" ? (
           <>
             <Loader2 size={18} className={styles.spin} aria-hidden="true" />
             Envoi de la demande…

@@ -1,4 +1,5 @@
 "use client";
+import { useCardPayments } from "@/context/SiteSettingsContext";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarPlus, Search, Ticket } from "lucide-react";
@@ -52,6 +53,7 @@ const CATEGORY_OPTIONS = [
 ];
 
 export default function Home() {
+  const cardPayments = useCardPayments();
   const [activeEventIndex, setActiveEventIndex] = useState(0);
   // Premier mot déjà écrit dans le HTML serveur : le titre est complet avant
   // le chargement du JavaScript, puis l'animation reprend normalement.
@@ -117,8 +119,8 @@ export default function Home() {
 
             <p className={styles.description}>
               Vendez vos billets en ligne, encaissez par Mobile Money (MTN,
-              Moov, Celtiis) ou carte bancaire, et scannez les QR codes à
-              l&apos;entrée depuis votre téléphone.
+              Moov, Celtiis){cardPayments ? " ou carte bancaire" : ""}, et
+              scannez les QR codes à l&apos;entrée depuis votre téléphone.
             </p>
 
             {/* Recherche : envoie vers /events avec les filtres (sans JS aussi). */}

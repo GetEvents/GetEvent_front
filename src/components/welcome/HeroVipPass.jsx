@@ -1,4 +1,5 @@
 "use client";
+import { useCardPayments } from "@/context/SiteSettingsContext";
 import React from "react";
 import {
   Calendar,
@@ -12,6 +13,7 @@ import {
 import styles from "./HeroVipPass.module.scss";
 
 export default function HeroVipPass() {
+  const cardPayments = useCardPayments();
   return (
     <div className={styles.vipScene} aria-hidden="true">
       {/* Carte Pass VIP 3D holographique */}
@@ -102,7 +104,9 @@ export default function HeroVipPass() {
         <div className={styles.floatCardText}>
           <span className={styles.floatCardTitle}>Paiement Mobile Money</span>
           <span className={styles.floatCardSub}>
-            MTN, Moov, Celtiis ou carte Visa
+            {cardPayments
+              ? "MTN, Moov, Celtiis ou carte Visa"
+              : "MTN, Moov, Celtiis"}
           </span>
         </div>
         <CheckCircle2 size={16} className={styles.checkIcon} />

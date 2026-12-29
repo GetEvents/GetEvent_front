@@ -142,6 +142,23 @@ export const paymentsFedapay = {
     });
   },
 
+  getSiteSettings: async (token: string) => {
+    return apiRequest("GET", "/admin/settings", {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  },
+
+  updateSiteSetting: async (
+    token: string,
+    key: string,
+    body: { enabled: boolean; value?: string },
+  ) => {
+    return apiRequest("PATCH", `/admin/settings/${encodeURIComponent(key)}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body,
+    });
+  },
+
   getMyRefunds: async (token: string) => {
     return apiRequest("GET", "/payments/refunds/my", {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
