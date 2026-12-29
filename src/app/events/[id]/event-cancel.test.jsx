@@ -5,6 +5,7 @@ import EventActions from "./EventActions";
 
 const mocks = vi.hoisted(() => ({
   cancel: vi.fn(),
+  visibility: vi.fn(),
   notify: vi.fn(),
   idle: () => ({ isPending: false, mutate: () => {} }),
 }));
@@ -23,6 +24,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/hooks/useEvents", () => ({
   useCancelEvent: () => ({ isPending: false, mutate: mocks.cancel }),
   useDeleteEvent: mocks.idle,
+  useEventVisibility: () => ({ isPending: false, mutate: mocks.visibility }),
   useJoinEvent: mocks.idle,
   useLeaveEvent: mocks.idle,
 }));
@@ -92,6 +94,29 @@ describe("annulation d'un événement", () => {
     );
     expect(container.textContent).toContain("a annulé cet événement");
     expect(container.querySelector("button")).toBeNull();
+    await unmount();
+  });
+});
+
+describe("affichage d'un événement", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each([
+    [null, "Masquer l'événement", true],
+    ["2026-12-29", "Réafficher l'événement", false],
+  ])("hiddenAt=%s : « %s »", async (hiddenAt, label, hidden) => {
+    const { container, unmount } = await show({ hiddenAt });
+    await click(button(container, label));
+    expect(mocks.visibility.mock.calls[0][0]).toEqual({ eventId: 6, hidden });
+    await unmount();
+  });
+
+  it("l'organisateur ne réaffiche pas ce que GetEvent a masqué", async () => {
+    const { container, unmount } = await show({
+      hiddenAt: "2026-12-29",
+      hiddenByAdmin: true,
+    });
+    expect(button(container, "Réafficher").disabled).toBe(true);
     await unmount();
   });
 });

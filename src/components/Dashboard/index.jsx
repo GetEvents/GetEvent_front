@@ -10,6 +10,7 @@ import {
   CalendarDays,
   Check,
   Copy,
+  EyeOff,
   LayoutDashboard,
   QrCode,
   RotateCcw,
@@ -41,7 +42,12 @@ ChartJS.register(
   ArcElement,
   DoughnutController,
 );
-import { eventQueries, useDeleteEvent } from "@/hooks/useEvents";
+import {
+  eventQueries,
+  useDeleteEvent,
+  useEventVisibility,
+} from "@/hooks/useEvents";
+import { getVisibilityControl } from "@/lib/event-visibility";
 
 import {
   participantKeys,
@@ -63,6 +69,7 @@ import {
   useSiteSettings,
 } from "@/context/SiteSettingsContext";
 import SiteSettings from "./SiteSettings";
+import AdminEvents from "./AdminEvents";
 import {
   formatPhone,
   getNumberOperator,
@@ -193,7 +200,14 @@ const normalizeSearchValue = (value) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-function SearchableEventsSection({ eventsList, isDeleting, onDelete }) {
+function SearchableEventsSection({
+  eventsList,
+  isDeleting,
+  onDelete,
+  isAdmin,
+  isTogglingVisibility,
+  onToggleVisibility,
+}) {
   const [searchTerm, setSearchTerm] = useState("");
 
   const visibleEventsList = useMemo(() => {
@@ -222,6 +236,7 @@ function SearchableEventsSection({ eventsList, isDeleting, onDelete }) {
     if (new Date(event.endDate || event.startDate) < new Date()) {
       return "terminé";
     }
+    if (event.hiddenAt) return "masqué";
 
     return "publié";
   };
@@ -269,6 +284,10 @@ function SearchableEventsSection({ eventsList, isDeleting, onDelete }) {
             ) : (
               visibleEventsList.map((event) => {
                 const status = getStatus(event);
+                const visibility = getVisibilityControl(event, isAdmin);
+                const visibilityLabel = visibility.locked
+                  ? visibility.note
+                  : `${visibility.label} ${event.title}`;
 
                 return (
                   <tr key={event.id}>
@@ -315,6 +334,20 @@ function SearchableEventsSection({ eventsList, isDeleting, onDelete }) {
                         >
                           {ICONS.edit}
                         </Link>
+                        <button
+                          type="button"
+                          className={`${styles.view} ${visibility.hidden ? styles.hidden_on : ""}`}
+                          title={
+                            visibility.locked
+                              ? visibility.note
+                              : visibility.label
+                          }
+                          aria-label={visibilityLabel}
+                          onClick={() => onToggleVisibility(event)}
+                          disabled={isTogglingVisibility || visibility.locked}
+                        >
+                          <EyeOff size={16} aria-hidden="true" />
+                        </button>
                         <button
                           type="button"
                           className={styles.delete}
@@ -942,6 +975,7 @@ export default function Dashboard({ count = null }) {
   const chartRefBar = useRef(null);
   const chartRefDoughnut = useRef(null);
   const unsubscribeMutation = useUnsubscribeParticipant();
+  const visibilityMutation = useEventVisibility();
 
   const isOrganizerOrAdmin =
     Boolean(user) && (user.role === "ORGANISATEUR" || user.role === "ADMIN");
@@ -1294,6 +1328,16 @@ export default function Dashboard({ count = null }) {
     }
   };
 
+  const handleToggleVisibility = (event) =>
+    visibilityMutation.mutate(
+      { eventId: event.id, hidden: !event.hiddenAt },
+      {
+        onSuccess: (result) =>
+          notify(result.message, result.error ? "error" : "success"),
+        onError: () => notify("L'affichage n'a pas pu être changé.", "error"),
+      },
+    );
+
   // Numéro du profil : affiché, jamais modifiable depuis le retrait.
   const payoutPhone = phoneDigits(user?.numero);
   const payoutNetwork = getNumberOperator(payoutPhone);
@@ -1644,6 +1688,9 @@ export default function Dashboard({ count = null }) {
             eventsList={eventsList}
             isDeleting={isDeleting}
             onDelete={setEventToDelete}
+            isAdmin={user.role === "ADMIN"}
+            isTogglingVisibility={visibilityMutation.isPending}
+            onToggleVisibility={handleToggleVisibility}
           />
         </div>
       </>
@@ -1731,6 +1778,21 @@ export default function Dashboard({ count = null }) {
             Scan
           </span>
         </button>
+        {user.role === "ADMIN" && (
+          <button
+            role="tab"
+            aria-label="Événements"
+            aria-selected={activeTab === "events"}
+            className={`${styles.tab_btn} ${activeTab === "events" ? styles.active : ""}`}
+            onClick={() => setActiveTab("events")}
+          >
+            <CalendarDays size={18} aria-hidden="true" />
+            <span className={styles.tab_label}>Événements</span>
+            <span className={styles.tab_label_short} aria-hidden="true">
+              Évén.
+            </span>
+          </button>
+        )}
         {user.role === "ADMIN" && (
           <button
             role="tab"
@@ -1831,6 +1893,7 @@ export default function Dashboard({ count = null }) {
             onUpdate={handleRefundUpdate}
           />
         )}
+        {activeTab === "events" && user.role === "ADMIN" && <AdminEvents />}
         {activeTab === "settings" && user.role === "ADMIN" && <SiteSettings />}
       </div>
 

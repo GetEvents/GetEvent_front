@@ -18,6 +18,7 @@ import {
   getEventByUser,
   joinEvent,
   leaveEvent,
+  setEventVisibility,
 } from "@/actions/event";
 import type { Event, EventFilters, TicketOrder } from "@/actions/types/event";
 import { participantKeys } from "@/hooks/useParticipants";
@@ -79,6 +80,11 @@ export const eventMutations = {
   cancel: () =>
     mutationOptions({
       mutationFn: (eventId: number) => cancelEvent(eventId),
+    }),
+  visibility: () =>
+    mutationOptions({
+      mutationFn: ({ eventId, hidden }: { eventId: number; hidden: boolean }) =>
+        setEventVisibility(eventId, hidden),
     }),
   join: () =>
     mutationOptions({
@@ -158,6 +164,17 @@ export function useCancelEvent() {
   const invalidateEvents = useEventMutationCache();
   return useMutation({
     ...eventMutations.cancel(),
+    onSuccess: (result) => {
+      if (!result.error) invalidateEvents();
+    },
+  });
+}
+
+/** Masquer ou réafficher un événement. */
+export function useEventVisibility() {
+  const invalidateEvents = useEventMutationCache();
+  return useMutation({
+    ...eventMutations.visibility(),
     onSuccess: (result) => {
       if (!result.error) invalidateEvents();
     },

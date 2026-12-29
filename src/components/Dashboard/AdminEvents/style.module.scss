@@ -1,0 +1,85 @@
+@use "@/styles/design" as ds;
+
+.card {
+  @include ds.card;
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.35rem;
+}
+
+.title {
+  margin: 0 0 0.35rem;
+  color: var(--ge-ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.note {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--ge-ink-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.search {
+  display: flex;
+  gap: 0.75rem;
+
+  @media (max-width: 767px) {
+    flex-direction: column;
+  }
+}
+
+.input {
+  @include ds.field;
+  flex: 1;
+  min-width: 0;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--ge-line);
+}
+
+.text {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.link {
+  color: var(--ge-ink);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.state {
+  margin: 0;
+  color: var(--ge-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.secondary {
+  @include ds.button(outline-dark);
+  flex-shrink: 0;
+}
+
+.pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}

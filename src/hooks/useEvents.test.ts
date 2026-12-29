@@ -10,6 +10,7 @@ const actions = vi.hoisted(() => ({
   getEventByUser: vi.fn(),
   joinEvent: vi.fn(),
   leaveEvent: vi.fn(),
+  setEventVisibility: vi.fn(),
 }));
 
 vi.mock("@/actions/event", () => actions);

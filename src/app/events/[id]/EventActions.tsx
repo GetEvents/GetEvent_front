@@ -8,6 +8,8 @@ import {
   CalendarX2,
   Check,
   CirclePlus,
+  Eye,
+  EyeOff,
   LogOut,
   Minus,
   Pencil,
@@ -19,9 +21,11 @@ import {
 import {
   useCancelEvent,
   useDeleteEvent,
+  useEventVisibility,
   useJoinEvent,
   useLeaveEvent,
 } from "@/hooks/useEvents";
+import { getVisibilityControl } from "@/lib/event-visibility";
 import { PLATFORM_FEE_PERCENT, WITHDRAWAL_WORKING_DAYS } from "@/lib/fees";
 import DelectModal from "@/components/DelectModal";
 import TicketPurchaseModal from "@/components/ui/TicketPurchaseModal";
@@ -46,6 +50,7 @@ interface EventActionsProps {
   event?: any;
   userTicketsCount?: number;
   isAuthenticated?: boolean;
+  isAdmin?: boolean;
 }
 
 const formatPrice = (amount: number, currency = "FCFA") => {
@@ -67,6 +72,7 @@ export default function EventActions({
   event,
   userTicketsCount = 0,
   isAuthenticated = true,
+  isAdmin = false,
 }: EventActionsProps) {
   const { cardPayments, operators, purchases } = useSiteSettings();
   const router = useRouter();
@@ -107,6 +113,20 @@ export default function EventActions({
   const deleteMutation = useDeleteEvent();
   const cancelMutation = useCancelEvent();
   const isCancelled = Boolean(event?.cancelledAt);
+  const visibilityMutation = useEventVisibility();
+  const visibility = getVisibilityControl(event ?? {}, isAdmin);
+
+  const handleToggleVisibility = () =>
+    visibilityMutation.mutate(
+      { eventId, hidden: !visibility.hidden },
+      {
+        onSuccess: (result) => {
+          notify(result.message, result.error ? "error" : "success");
+          if (!result.error) router.refresh();
+        },
+        onError: () => notify("L'affichage n'a pas pu être changé.", "error"),
+      },
+    );
   // Des inscrits : on annule (ils sont prévenus et remboursés), on ne
   // supprime pas.
   const canCancel =
@@ -296,6 +316,19 @@ export default function EventActions({
           </Link>
           <button
             type="button"
+            className={`${styles.button} ${styles.secondary}`}
+            onClick={handleToggleVisibility}
+            disabled={visibilityMutation.isPending || visibility.locked}
+          >
+            {visibility.hidden ? (
+              <Eye size={17} aria-hidden="true" />
+            ) : (
+              <EyeOff size={17} aria-hidden="true" />
+            )}{" "}
+            {visibility.label} l&apos;événement
+          </button>
+          <button
+            type="button"
             className={`${styles.button} ${styles.danger}`}
             onClick={() =>
               canCancel
@@ -400,7 +433,7 @@ export default function EventActions({
             type="button"
             className={`${styles.button} ${styles.primary}`}
             onClick={openPurchaseModal}
-            disabled={isPending || isExpired || isFull}
+            disabled={isPending || isExpired || isFull || visibility.hidden}
           >
             <CirclePlus size={17} /> Réserver d&apos;autres places
           </button>
@@ -430,7 +463,7 @@ export default function EventActions({
               type="button"
               className={`${styles.button} ${styles.primary} ${styles.stickyBtn}`}
               onClick={openPurchaseModal}
-              disabled={isPending || isExpired || isFull}
+              disabled={isPending || isExpired || isFull || visibility.hidden}
             >
               <CirclePlus size={16} /> + Places
             </button>
