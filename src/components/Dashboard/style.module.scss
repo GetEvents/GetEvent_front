@@ -448,6 +448,13 @@
   @include ds.focus-ring;
 }
 
+// Événement masqué : bouton « œil barré » plein.
+.hidden_on {
+  border-color: var(--ge-ink);
+  background: var(--ge-ink);
+  color: #ffffff;
+}
+
 .delete:hover:not(:disabled) {
   border-color: var(--app-color-danger, #ef4444);
   color: var(--app-color-danger, #ef4444);

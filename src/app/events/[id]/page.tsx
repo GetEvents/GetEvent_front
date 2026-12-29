@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
+  EyeOff,
   Flame,
   MapPin,
   MessageCircle,
@@ -36,6 +37,7 @@ import { getEventReviews } from "@/actions/billetterie";
 import { getCalendarUrl } from "@/lib/calendar";
 import { getCategoryLabel } from "@/lib/categories";
 import { isEventExpired } from "@/lib/event-display";
+import { getVisibilityControl } from "@/lib/event-visibility";
 import DarkBrowserChrome from "@/components/ui/DarkBrowserChrome";
 import styles from "./style.module.scss";
 
@@ -184,6 +186,8 @@ export default async function EventDetailPage({
   // eslint-disable-next-line react-hooks/purity
   const isExpired = isEventExpired(event, Date.now());
   const isCancelled = Boolean(event.cancelledAt);
+  const isAdmin = currentUser?.role === "ADMIN";
+  const visibility = getVisibilityControl(event, isAdmin);
   const eventStart = getEventEnd(event.startDate, event.startTime);
   // eslint-disable-next-line react-hooks/purity
   const hasStarted = eventStart ? eventStart.getTime() <= Date.now() : false;
@@ -762,6 +766,15 @@ export default async function EventDetailPage({
                 </>
               )}
 
+              {visibility.hidden && !isCancelled && (
+                <p className={styles.cancelledNotice} role="status">
+                  <EyeOff size={18} aria-hidden="true" />
+                  {isOwner || isAdmin
+                    ? visibility.note
+                    : "Cet événement n'est plus proposé à la réservation. Votre billet reste valable."}
+                </p>
+              )}
+
               {/* QR code direct si déjà inscrit */}
               {isRegistered && currentTicket?.qrCode && (
                 <div className={styles.ticketBoxWrapper}>
@@ -802,20 +815,23 @@ export default async function EventDetailPage({
               )}
 
               {/* Sélecteur en direct / Actions organisateur ou inscrit */}
-              <EventActions
-                eventId={event.id}
-                eventTitle={event.title}
-                isOwner={isOwner}
-                isRegistered={isRegistered}
-                ticketId={currentTicket?.id}
-                paymentRequired={event.paymentRequired}
-                isExpired={isExpired}
-                isFull={remainingPlaces === 0}
-                remainingPlaces={remainingPlaces}
-                event={event}
-                userTicketsCount={userTicketsCount}
-                isAuthenticated={Boolean(currentUser)}
-              />
+              {(!visibility.hidden || isOwner || isRegistered) && (
+                <EventActions
+                  eventId={event.id}
+                  eventTitle={event.title}
+                  isOwner={isOwner}
+                  isRegistered={isRegistered}
+                  ticketId={currentTicket?.id}
+                  paymentRequired={event.paymentRequired}
+                  isExpired={isExpired}
+                  isFull={remainingPlaces === 0}
+                  remainingPlaces={remainingPlaces}
+                  event={event}
+                  userTicketsCount={userTicketsCount}
+                  isAuthenticated={Boolean(currentUser)}
+                  isAdmin={isAdmin}
+                />
+              )}
             </div>
           </aside>
         </div>

@@ -5,12 +5,17 @@ import { change, click, render, submit } from "@/tests/render";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
 import { AuthContext } from "@/context/AuthContext";
 import { eventKeys } from "@/hooks/useEvents";
+import { participantKeys } from "@/hooks/useParticipants";
 import { paymentKeys } from "@/hooks/usePayout";
 import { SiteSettingsProvider } from "@/context/SiteSettingsContext";
 import { DEFAULT_SETTINGS } from "@/lib/site-settings-defaults";
 import Dashboard from "./index";
 
-const mocks = vi.hoisted(() => ({ requestPayout: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  requestPayout: vi.fn(),
+  setVisibility: vi.fn(),
+  adminEvents: vi.fn(),
+}));
 
 const BALANCE = {
   success: true,
@@ -40,6 +45,8 @@ vi.mock("@/actions/event", () => ({
   getEventByUser: vi.fn(),
   joinEvent: vi.fn(),
   leaveEvent: vi.fn(),
+  setEventVisibility: (...args) => mocks.setVisibility(...args),
+  getAdminEvents: (...args) => mocks.adminEvents(...args),
 }));
 vi.mock("@/actions/participant", () => ({
   addParticipantWithPayment: vi.fn(),
@@ -73,11 +80,13 @@ vi.mock("next/navigation", () => ({
 const renderDashboard = (
   numero = "+2290145255282",
   settings = DEFAULT_SETTINGS,
+  { role = "ORGANISATEUR", events = [] } = {},
 ) => {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
-  client.setQueryData(eventKeys.mine(), { events: [] });
+  client.setQueryData(eventKeys.mine(), { events });
+  client.setQueryData(participantKeys.organizer(), []);
   client.setQueryData(paymentKeys.balance(), BALANCE);
   client.setQueryData(paymentKeys.refunds("PENDING"), {
     success: true,
@@ -92,7 +101,7 @@ const renderDashboard = (
             prenom: "Marc",
             nom: "O",
             numero,
-            role: "ORGANISATEUR",
+            role,
           },
           isAuthenticated: true,
           loading: false,
@@ -217,6 +226,100 @@ describe("demande de retrait : messages en notification", () => {
       "Le solde disponible est insuffisant pour ce retrait.",
     ]);
     expect(mocks.requestPayout).not.toHaveBeenCalled();
+    await unmount();
+  });
+});
+
+describe("affichage des événements", () => {
+  const event = {
+    id: 6,
+    title: "Concert",
+    startDate: "2099-01-01",
+    capacity: 10,
+    hiddenAt: null,
+    hiddenByAdmin: false,
+  };
+  const table = (container) => container.querySelector("table");
+  const byLabel = (container, label) =>
+    container.querySelector(`button[aria-label^="${label}"]`);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.setVisibility.mockResolvedValue({ error: false, message: "Fait." });
+  });
+
+  it.each([
+    [null, "publié", "Masquer", true],
+    ["2026-12-29", "masqué", "Réafficher", false],
+  ])(
+    "organisateur, hiddenAt=%s : statut « %s », bouton « %s »",
+    async (hiddenAt, status, label, hidden) => {
+      const { container, unmount } = await renderDashboard(
+        undefined,
+        undefined,
+        { events: [{ ...event, hiddenAt }] },
+      );
+      expect(table(container).textContent).toContain(status);
+      expect(container.textContent).not.toContain("Remboursements");
+
+      await click(byLabel(container, `${label} Concert`));
+      await vi.waitFor(() =>
+        expect(mocks.setVisibility).toHaveBeenCalledWith(6, hidden),
+      );
+      await vi.waitFor(() =>
+        expect(toasts(container).join()).toContain("Fait."),
+      );
+      await unmount();
+    },
+  );
+
+  it("bloque le bouton si GetEvent a masqué l'événement", async () => {
+    const { container, unmount } = await renderDashboard(undefined, undefined, {
+      events: [{ ...event, hiddenAt: "2026-12-29", hiddenByAdmin: true }],
+    });
+    expect(byLabel(container, "GetEvent a masqué").disabled).toBe(true);
+    await unmount();
+  });
+
+  it("admin : cherche et masque l'événement d'un organisateur", async () => {
+    mocks.adminEvents.mockResolvedValue({
+      success: true,
+      message: "",
+      events: [
+        {
+          ...event,
+          organisateur: { prenom: "Awa", nom: "D", email: "awa@x.test" },
+        },
+      ],
+      page: 1,
+      totalPages: 2,
+    });
+    const { container, unmount } = await renderDashboard(undefined, undefined, {
+      role: "ADMIN",
+    });
+    await click(
+      [...container.querySelectorAll('[role="tab"]')].find((tab) =>
+        tab.textContent.includes("Événements"),
+      ),
+    );
+    await vi.waitFor(() => expect(container.textContent).toContain("Awa D"));
+
+    const input = container.querySelector('form[role="search"] input');
+    await change(input, " jazz ");
+    await submit(input.form);
+    await vi.waitFor(() =>
+      expect(mocks.adminEvents).toHaveBeenLastCalledWith({
+        search: "jazz",
+        page: 1,
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(byLabel(container, "Masquer Concert").disabled).toBe(false),
+    );
+    await click(byLabel(container, "Masquer Concert"));
+    await vi.waitFor(() =>
+      expect(mocks.setVisibility).toHaveBeenCalledWith(6, true),
+    );
     await unmount();
   });
 });

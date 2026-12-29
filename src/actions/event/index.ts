@@ -6,6 +6,7 @@ import { refreshAccessToken } from "@/actions/auth/authActions";
 import { events, participations } from "@/services/api";
 import { findInvalidEventStep } from "@/lib/event-form-validation";
 import type {
+  AdminEvent,
   Event,
   EventActionState,
   EventFilters,
@@ -229,6 +230,62 @@ export async function cancelEvent(id: number): Promise<EventActionState> {
   }
   const payload = response.data as { message?: string };
   return { error: false, message: payload?.message || "Événement annulé." };
+}
+
+/** Masque ou réaffiche un événement, sans le supprimer. */
+export async function setEventVisibility(
+  id: number,
+  hidden: boolean,
+): Promise<EventActionState> {
+  const token = await requireToken();
+  const response = await events.setVisibility({ id, hidden, token });
+  if (!response.success) {
+    return {
+      error: true,
+      message: response.error || "L’affichage n’a pas pu être changé.",
+    };
+  }
+  return {
+    error: false,
+    message: hidden
+      ? "Événement masqué : il n’apparaît plus sur le site."
+      : "Événement de nouveau affiché sur le site.",
+  };
+}
+
+/** Tous les événements du site, pour la page administrateur. */
+export async function getAdminEvents(
+  params: { search?: string; page?: number } = {},
+): Promise<{
+  success: boolean;
+  message: string;
+  events: AdminEvent[];
+  page: number;
+  totalPages: number;
+}> {
+  const empty = { events: [], page: 1, totalPages: 1 };
+  const token = await getToken();
+  if (!token) {
+    return { success: false, message: "Votre session a expiré.", ...empty };
+  }
+  const response = await events.getAllForAdmin({ ...params, token });
+  if (!response.success) {
+    return {
+      success: false,
+      message: response.error || "Les événements n’ont pas pu être lus.",
+      ...empty,
+    };
+  }
+  const {
+    events: list,
+    page,
+    totalPages,
+  } = response.data as {
+    events: AdminEvent[];
+    page: number;
+    totalPages: number;
+  };
+  return { success: true, message: "", events: list, page, totalPages };
 }
 
 export async function joinEvent(

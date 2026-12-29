@@ -93,6 +93,34 @@ export const events = {
     });
   },
 
+  /** Masquer ou réafficher un événement (son organisateur ou un ADMIN). */
+  setVisibility: async ({
+    id,
+    hidden,
+    token,
+  }: IdTokenParam & { hidden: boolean }) => {
+    return apiRequest("PATCH", `/events/${id}/visibility`, {
+      headers: { Authorization: `Bearer ${token}` },
+      body: { hidden },
+    });
+  },
+
+  /** Tous les événements, masqués compris (ADMIN). */
+  getAllForAdmin: async ({
+    search = "",
+    page = 1,
+    token,
+  }: {
+    search?: string;
+    page?: number;
+    token: string;
+  }) => {
+    const query = new URLSearchParams({ search, page: String(page) });
+    return apiRequest("GET", `/admin/events?${query.toString()}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
   /**
    * Récupérer tous les événements
    * @param {Object} params - { skip, take, search }

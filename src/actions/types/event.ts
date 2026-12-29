@@ -119,6 +119,10 @@ export interface Event {
   refundPolicy?: string | null;
   /** Date d'annulation par l'organisateur, sinon null. */
   cancelledAt?: string | null;
+  /** Date de masquage, sinon null : absent du site et des ventes. */
+  hiddenAt?: string | null;
+  /** Masqué par un administrateur : l'organisateur ne peut pas le réafficher. */
+  hiddenByAdmin?: boolean;
   ticketTypes?: TicketTypeOption[];
   /** Liste publique : prix le plus bas et présence de types de billets. */
   minPrice?: number;
@@ -135,6 +139,18 @@ export interface EventFilters {
   category?: string;
   filter?: "recent" | "oldest" | "popular" | "price-asc" | "price-desc";
 }
+
+/** Événement dans la liste réservée aux administrateurs. */
+export type AdminEvent = Pick<
+  Event,
+  | "id"
+  | "title"
+  | "startDate"
+  | "endDate"
+  | "cancelledAt"
+  | "hiddenAt"
+  | "hiddenByAdmin"
+> & { organisateur?: { nom: string; prenom: string; email: string } };
 
 export interface EventActionState {
   error: boolean;
