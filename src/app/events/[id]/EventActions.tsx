@@ -26,7 +26,7 @@ import {
   useLeaveEvent,
 } from "@/hooks/useEvents";
 import { getVisibilityControl } from "@/lib/event-visibility";
-import { PLATFORM_FEE_PERCENT, WITHDRAWAL_WORKING_DAYS } from "@/lib/fees";
+import { WITHDRAWAL_WORKING_DAYS } from "@/lib/fees";
 import DelectModal from "@/components/DelectModal";
 import TicketPurchaseModal from "@/components/ui/TicketPurchaseModal";
 import { useNotification } from "@/components/Notification/NotificationProvider";
@@ -374,7 +374,7 @@ export default function EventActions({
           title="Annuler l'événement"
           message={
             paymentRequired
-              ? `Tous les billets seront annulés et les participants remboursés à 100 %. Votre part des ventes (${100 - PLATFORM_FEE_PERCENT} %) est reprise sur votre solde, GetEvent rend sa commission de ${PLATFORM_FEE_PERCENT} %. Cette action est définitive.`
+              ? `Tous les billets seront annulés et les participants remboursés à 100 %. Votre part des ventes est reprise sur votre solde, GetEvent rend sa commission. Cette action est définitive.`
               : "Tous les billets seront annulés et les participants prévenus. Cette action est définitive."
           }
           confirmLabel="Confirmer l'annulation"
@@ -495,7 +495,7 @@ export default function EventActions({
           title="Confirmer la désinscription"
           message={
             paymentRequired
-              ? `Cet événement est payant. Votre désinscription créera une demande de remboursement. Dans les ${WITHDRAWAL_WORKING_DAYS} jours ouvrables suivant l'achat, vous êtes remboursé à 100 %. Ensuite, la commission GetEvent de ${PLATFORM_FEE_PERCENT} % n'est pas remboursée.`
+              ? `Cet événement est payant. Votre désinscription créera une demande de remboursement. Dans les ${WITHDRAWAL_WORKING_DAYS} jours ouvrables suivant l'achat, vous êtes remboursé à 100 %. Ensuite, la commission GetEvent n'est pas remboursée.`
               : "Voulez-vous vraiment vous désinscrire de cet événement ?"
           }
           confirmLabel="Se désinscrire"

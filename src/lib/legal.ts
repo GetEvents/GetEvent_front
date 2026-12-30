@@ -3,7 +3,7 @@
  * À changer en même temps que TERMS_VERSION du back (src/utils/terms.js), puis
  * relancer `npm run terms:pdf` dans le back.
  */
-export const TERMS_VERSION = "2026-12-28";
+export const TERMS_VERSION = "2026-12-30";
 
 export const TERMS_VERSION_LABEL = new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "long",

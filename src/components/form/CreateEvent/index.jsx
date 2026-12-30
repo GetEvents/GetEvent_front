@@ -32,7 +32,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { canSellTickets } from "@/lib/payment-countries";
 import { CATEGORY_LABELS, EVENT_CATEGORIES } from "@/lib/categories";
 import { findInvalidEventStep } from "@/lib/event-form-validation";
-import { PLATFORM_FEE_PERCENT, splitSale } from "@/lib/fees";
+import { PLATFORM_FEE_PERCENT, ticketPrice } from "@/lib/fees";
+import FeePayerModal from "./FeePayerModal";
 import {
   clearEventDraft,
   draftToImage,
@@ -90,6 +91,8 @@ const CreateEvent = ({ id, guest = false }) => {
   const [reviewing, setReviewing] = useState(false);
   // Date et heure de fin : repliées tant qu'elles sont vides.
   const [showEnd, setShowEnd] = useState(false);
+  // Fenêtre « Qui paie la commission ? ».
+  const [askFeePayer, setAskFeePayer] = useState(false);
   const [eventImage, setEventImage] = useState(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
   const imagePreviewUrlRef = useRef(null);
@@ -125,6 +128,8 @@ const CreateEvent = ({ id, guest = false }) => {
     capacity: 0,
     isFree: true,
     paymentPrice: "",
+    // Commission payée par les participants (sinon par l'organisateur).
+    feePaidByBuyer: false,
     nominative: false,
     practicalInfo: "",
     refundPolicy: "",
@@ -405,7 +410,10 @@ const CreateEvent = ({ id, guest = false }) => {
         onlineUrl: eventData.onlineUrl ?? "",
         capacity: eventData.capacity ?? 0,
         isFree: !eventData.paymentRequired,
-        paymentPrice: eventData.paymentPrice ?? "",
+        // Prix de l'organisateur : sans la commission si les participants la
+        // paient.
+        paymentPrice: eventData.basePrice ?? eventData.paymentPrice ?? "",
+        feePaidByBuyer: Boolean(eventData.feePaidByBuyer),
         nominative: Boolean(eventData.nominative),
         practicalInfo: eventData.practicalInfo ?? "",
         refundPolicy: eventData.refundPolicy ?? "",
@@ -538,6 +546,24 @@ const CreateEvent = ({ id, guest = false }) => {
       return;
     }
 
+    // Billets payants : l'organisateur choisit d'abord qui paie la commission.
+    if (isCreation && paidTickets.length > 0) {
+      setAskFeePayer(true);
+      return;
+    }
+
+    await submitEvent(finalForm);
+  };
+
+  const handleFeePayer = (feePaidByBuyer) => {
+    setAskFeePayer(false);
+    const finalForm = withDefaultEnd({ ...form, feePaidByBuyer });
+    setForm(finalForm);
+    // En modification, le choix est enregistré avec le reste du formulaire.
+    if (isCreation) submitEvent(finalForm);
+  };
+
+  const submitEvent = async (finalForm) => {
     // Si l'événement est payant, sauvegarder les données dans localStorage
     if (!finalForm.isFree && eventImage) {
       try {
@@ -583,6 +609,10 @@ const CreateEvent = ({ id, guest = false }) => {
     }
     formData.append("capacity", effectiveCapacity);
     formData.append("isFree", finalForm.isFree);
+    formData.append(
+      "feePaidByBuyer",
+      String(!finalForm.isFree && finalForm.feePaidByBuyer),
+    );
     if (!finalForm.isFree) {
       if (activeCustomTypes) {
         const sanitizedTypes = ticketTypes.map((t) => ({
@@ -614,6 +644,16 @@ const CreateEvent = ({ id, guest = false }) => {
 
     mutation.mutate(formData);
   };
+
+  // Billets payants et prix de l'organisateur, pour choisir qui paie la
+  // commission.
+  const paidTickets = (
+    isFreeEntry
+      ? []
+      : activeCustomTypes
+        ? ticketTypes.map(({ name, price }) => ({ name, price }))
+        : [{ name: "Entrée", price: form.paymentPrice }]
+  ).filter(({ price }) => Number(price) > 0);
 
   const capacityNumber = Number(effectiveCapacity) || 0;
   const categoryLabel = CATEGORY_LABELS[form.category] || "";
@@ -1531,7 +1571,7 @@ const CreateEvent = ({ id, guest = false }) => {
                                     <strong>{type.name}</strong>
                                     <span>
                                       {price > 0
-                                        ? `${price.toLocaleString("fr-FR")} F · vous recevez ${splitSale(price).organizer.toLocaleString("fr-FR")} F`
+                                        ? `${price.toLocaleString("fr-FR")} F`
                                         : "Gratuit"}{" "}
                                       · {type.quantity} places
                                     </span>
@@ -1544,13 +1584,30 @@ const CreateEvent = ({ id, guest = false }) => {
                           <dd className={style.recapPrice}>{priceLabel}</dd>
                         )}
                       </div>
-                      {activeCustomTypes && (
+                      {paidTickets.length > 0 && (
                         <div className={style.recapListFull}>
                           <dt>Commission</dt>
                           <dd>
-                            {PLATFORM_FEE_PERCENT} % par billet vendu. Vos
-                            ventes sont retirables en Mobile Money 24 h après la
-                            fin de l&apos;événement.
+                            {PLATFORM_FEE_PERCENT} % par billet vendu
+                            {isCreation
+                              ? ". Vous choisirez en publiant qui la paie : vous ou les participants."
+                              : form.feePaidByBuyer
+                                ? `, payée par les participants. Prix affiché : ${ticketPrice(form.paymentPrice, true).shown.toLocaleString("fr-FR")} F.`
+                                : ", à votre charge."}
+                            {!isCreation && (
+                              <>
+                                {" "}
+                                <button
+                                  type="button"
+                                  className={style.recapChange}
+                                  onClick={() => setAskFeePayer(true)}
+                                >
+                                  Changer
+                                </button>
+                              </>
+                            )}{" "}
+                            Vos ventes sont retirables en Mobile Money 24 h
+                            après la fin de l&apos;événement.
                           </dd>
                         </div>
                       )}
@@ -1772,6 +1829,16 @@ const CreateEvent = ({ id, guest = false }) => {
           </p>
         </aside>
       </div>
+
+      {askFeePayer && (
+        <FeePayerModal
+          tickets={paidTickets}
+          initialValue={form.feePaidByBuyer}
+          confirmLabel={isCreation ? "Publier" : "Valider"}
+          onConfirm={handleFeePayer}
+          onClose={() => setAskFeePayer(false)}
+        />
+      )}
     </div>
   );
 };

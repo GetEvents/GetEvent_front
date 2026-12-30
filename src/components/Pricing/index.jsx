@@ -38,8 +38,8 @@ export default function PricingSection() {
             {PLATFORM_FEE_PERCENT} % <span>/ billet</span>
           </div>
           <p>
-            Un seul pourcentage par billet vendu, retenu sur le montant reversé.
-            Aucun abonnement, aucun frais d&apos;inscription.
+            À votre charge ou ajoutés au prix du billet : vous choisissez en
+            publiant. Aucun abonnement.
           </p>
         </div>
         <div className={styles.card}>
@@ -101,8 +101,8 @@ export default function PricingSection() {
             </div>
           </div>
           <small>
-            Hors frais de service FedaPay, affichés à l&apos;acheteur au moment
-            du paiement.
+            Commission à votre charge. Hors frais de service FedaPay, affichés à
+            l&apos;acheteur au moment du paiement.
           </small>
         </div>
       </div>

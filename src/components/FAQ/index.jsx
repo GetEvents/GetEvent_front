@@ -54,14 +54,14 @@ const getFaqItems = (cardPayments) => [
     id: 7,
     question: "Quand l'organisateur reçoit-il l'argent des ventes ?",
     answer:
-      "Chaque paiement confirmé crédite le solde de l'organisateur, commission de 5 % déduite. Les ventes d'un événement deviennent retirables 24 h après sa fin : l'organisateur demande alors le retrait vers son numéro Mobile Money depuis son tableau de bord. Ce délai permet de rembourser les participants si l'événement est annulé.",
+      "Chaque paiement confirmé crédite le solde de l'organisateur. La commission est de 5 % par billet vendu : en publiant, il choisit de la payer lui-même ou de l'ajouter au prix payé par les participants. Les ventes d'un événement deviennent retirables 24 h après sa fin : l'organisateur demande alors le retrait vers son numéro Mobile Money depuis son tableau de bord. Ce délai permet de rembourser les participants si l'événement est annulé.",
     category: "Organisateurs",
   },
   {
     id: 9,
     question: "Comment fonctionnent les remboursements ?",
     answer:
-      "Si l'organisateur annule l'événement ou votre inscription, votre billet est remboursé à 100 %. Si vous vous désistez avant le début de l'événement, vous êtes aussi remboursé à 100 % dans les 15 jours ouvrables suivant l'achat. Ensuite, la commission GetEvent de 5 % n'est pas remboursée et les conditions de l'organisateur s'appliquent.",
+      "Si l'organisateur annule l'événement ou votre inscription, votre billet est remboursé à 100 %. Si vous vous désistez avant le début de l'événement, vous êtes aussi remboursé à 100 % dans les 15 jours ouvrables suivant l'achat. Ensuite, la commission GetEvent n'est pas remboursée et les conditions de l'organisateur s'appliquent.",
     category: "Billets",
   },
   {

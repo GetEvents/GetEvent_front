@@ -127,11 +127,6 @@ export default function PrivacyPolicyPage() {
                 <td>Envoyer les notifications activées par l’utilisateur</td>
                 <td>Consentement</td>
               </tr>
-              <tr>
-                <td>Numéro WhatsApp, si vous réservez par WhatsApp</td>
-                <td>Traiter la réservation et envoyer les billets</td>
-                <td>Exécution du service demandé</td>
-              </tr>
             </tbody>
           </table>
         </div>
@@ -193,10 +188,6 @@ export default function PrivacyPolicyPage() {
           <li>
             à <strong>Google</strong> : connexion avec Google si vous la
             choisissez, et Google Maps si vous l’acceptez ;
-          </li>
-          <li>
-            à <strong>Meta (WhatsApp)</strong> : échanges et envoi des billets
-            si vous réservez par WhatsApp ;
           </li>
           <li>
             à <strong>ipapi.co</strong> : estimation du pays à l’inscription

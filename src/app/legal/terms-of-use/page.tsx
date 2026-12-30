@@ -1,4 +1,8 @@
-import { PLATFORM_FEE_PERCENT, WITHDRAWAL_WORKING_DAYS } from "@/lib/fees";
+import {
+  PLATFORM_FEE_PERCENT,
+  WITHDRAWAL_WORKING_DAYS,
+  ticketPrice,
+} from "@/lib/fees";
 import { MIN_AGE } from "@/lib/legal";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -118,12 +122,19 @@ export default function TermsOfUsePage() {
           dispose sans garantir l’issue du remboursement.
         </p>
         <p>
-          GetEvent perçoit une commission de {PLATFORM_FEE_PERCENT} % sur chaque
-          billet payant. Lorsque l’organisateur annule son événement ou
-          l’inscription d’un participant, celui-ci est remboursé du prix total
-          du billet : la part de l’organisateur est reprise sur son solde et
-          GetEvent restitue sa commission. Lorsque la réservation échoue faute
-          de place, GetEvent rembourse le prix total du billet.
+          GetEvent perçoit une commission sur chaque billet payant :{" "}
+          {PLATFORM_FEE_PERCENT} % du prix fixé par l’organisateur. Lors de la
+          publication, l’organisateur choisit qui la paie. S’il la prend en
+          charge, elle est retenue sur ses ventes. S’il la fait payer aux
+          participants, elle est ajoutée à son prix : le prix affiché la
+          comprend.
+        </p>
+        <p>
+          Lorsque l’organisateur annule son événement ou l’inscription d’un
+          participant, celui-ci est remboursé du prix total du billet : la part
+          de l’organisateur est reprise sur son solde et GetEvent restitue sa
+          commission. Lorsque la réservation échoue faute de place, GetEvent
+          rembourse le prix total du billet.
         </p>
         <p>
           <strong>
@@ -136,13 +147,17 @@ export default function TermsOfUsePage() {
         </p>
         <p>
           <strong>
-            Après ce délai, la commission de {PLATFORM_FEE_PERCENT} % n’est pas
-            remboursée.
+            Après ce délai, la commission n’est pas remboursée, quelle que soit
+            la personne qui la paie.
           </strong>{" "}
-          Si le remboursement est accepté, le participant reçoit{" "}
-          {100 - PLATFORM_FEE_PERCENT} % du prix du billet. Par exemple, pour un
-          billet payé 10 000 FCFA, il reçoit{" "}
-          {(100 * (100 - PLATFORM_FEE_PERCENT)).toLocaleString("fr-FR")} FCFA.
+          Si le remboursement est accepté, le participant reçoit le prix payé
+          moins la commission. Par exemple, pour un billet à 10 000 FCFA, il
+          reçoit {ticketPrice(10000, false).organizer.toLocaleString("fr-FR")}{" "}
+          FCFA si la commission est à la charge de l’organisateur. Si elle
+          s’ajoute au prix, il paie{" "}
+          {ticketPrice(10000, true).shown.toLocaleString("fr-FR")} FCFA et
+          reçoit {ticketPrice(10000, true).organizer.toLocaleString("fr-FR")}{" "}
+          FCFA.
         </p>
         <p>
           Le participant peut annuler son billet depuis son compte tant que
@@ -159,7 +174,8 @@ export default function TermsOfUsePage() {
           de l’événement. Jusque-là, les ventes apparaissent sur son solde mais
           restent bloquées, afin de pouvoir rembourser les participants en cas
           d’annulation. Le retrait se fait à sa demande, depuis son tableau de
-          bord, vers le numéro Mobile Money de son profil, commission déduite.
+          bord, vers le numéro Mobile Money de son profil, commission déduite
+          lorsqu’elle est à sa charge.
         </p>
       </section>
 
