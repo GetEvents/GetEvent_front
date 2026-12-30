@@ -7,7 +7,7 @@ import { MIN_AGE } from "@/lib/legal";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { shareMetadata } from "@/lib/seo";
-import { LegalPage, legalStyles as styles } from "../LegalPage";
+import { LegalPage, LegalSection } from "../LegalPage";
 
 export const metadata: Metadata = {
   title: "Conditions générales d’utilisation",
@@ -23,11 +23,11 @@ export const metadata: Metadata = {
 export default function TermsOfUsePage() {
   return (
     <LegalPage
+      current="/legal/terms-of-use"
       title="Conditions d’utilisation"
       lead="Les règles qui encadrent la création d’un compte, l’organisation d’événements, les inscriptions, la messagerie et les paiements sur GetEvent."
     >
-      <section className={styles.section}>
-        <h2>1. Objet et acceptation</h2>
+      <LegalSection title="1. Objet et acceptation">
         <p>
           GetEvent permet de créer, publier et gérer des événements, de s’y
           inscrire, d’échanger avec les participants, d’émettre des billets et,
@@ -35,10 +35,9 @@ export default function TermsOfUsePage() {
           l’achat d’un billet sans compte vaut acceptation des présentes
           conditions. La politique de confidentialité en fait partie intégrante.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>2. Accès et compte</h2>
+      <LegalSection title="2. Accès et compte">
         <p>
           L’utilisateur fournit des informations exactes et les maintient à
           jour. Il protège ses identifiants, ne partage pas son compte et
@@ -61,10 +60,9 @@ export default function TermsOfUsePage() {
           compte en cas d’informations manifestement fausses, d’usage frauduleux
           ou de risque pour la sécurité.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>3. Obligations des organisateurs</h2>
+      <LegalSection title="3. Obligations des organisateurs">
         <p>L’organisateur est seul responsable :</p>
         <ul>
           <li>
@@ -92,10 +90,9 @@ export default function TermsOfUsePage() {
           GetEvent fournit un outil technique et n’est ni l’organisateur ni le
           vendeur de l’événement, sauf indication expresse contraire.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>4. Inscriptions, billets et contrôle d’accès</h2>
+      <LegalSection title="4. Inscriptions, billets et contrôle d’accès">
         <p>
           Une inscription n’est confirmée qu’après validation affichée par la
           plateforme et, pour un événement payant, confirmation du paiement. Le
@@ -113,10 +110,9 @@ export default function TermsOfUsePage() {
           <a href="mailto:contact@getevents.fr">contact@getevents.fr</a> avant
           celle-ci pour demander son remboursement.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>5. Paiements et remboursements</h2>
+      <LegalSection title="5. Paiements et remboursements">
         <p>
           Les paiements sont exécutés par FedaPay. Ses propres conditions
           peuvent s’appliquer. GetEvent ne conserve pas les données complètes de
@@ -187,10 +183,9 @@ export default function TermsOfUsePage() {
           bord, vers le numéro Mobile Money de son profil, commission déduite
           lorsqu’elle est à sa charge.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>6. Contenus et comportements interdits</h2>
+      <LegalSection title="6. Contenus et comportements interdits">
         <p>Il est interdit d’utiliser GetEvent pour :</p>
         <ul>
           <li>
@@ -216,10 +211,9 @@ export default function TermsOfUsePage() {
           pour héberger et afficher les contenus qu’il publie. Il en conserve la
           propriété.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>7. Modération, suspension et suppression</h2>
+      <LegalSection title="7. Modération, suspension et suppression">
         <p>
           GetEvent peut retirer un contenu, limiter une fonctionnalité,
           invalider un billet ou suspendre un compte lorsque cela est
@@ -236,10 +230,9 @@ export default function TermsOfUsePage() {
           d’abord terminer ou annuler ses événements vendus et régler les
           remboursements en attente.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>8. Disponibilité et responsabilité</h2>
+      <LegalSection title="8. Disponibilité et responsabilité">
         <p>
           GetEvent s’efforce d’assurer un service disponible et sécurisé, sans
           garantir une absence totale d’interruption ou d’erreur. Une
@@ -254,20 +247,18 @@ export default function TermsOfUsePage() {
           l’utilisateur. Aucune clause ne limite un droit auquel la loi interdit
           de renoncer.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>9. Modification des conditions</h2>
+      <LegalSection title="9. Modification des conditions">
         <p>
           GetEvent peut adapter ces conditions à l’évolution du service ou de la
           réglementation. Une modification importante est portée à la
           connaissance des utilisateurs dans un délai raisonnable. La version et
           sa date sont accessibles sur cette page.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>10. Réclamations, droit applicable et différends</h2>
+      <LegalSection title="10. Réclamations, droit applicable et différends">
         <p>
           Une réclamation peut être envoyée à{" "}
           <a href="mailto:contact@getevents.fr">contact@getevents.fr</a>, avec
@@ -283,7 +274,7 @@ export default function TermsOfUsePage() {
           défaut d’accord, les juridictions matériellement et territorialement
           compétentes sont saisies conformément aux règles applicables.
         </p>
-      </section>
+      </LegalSection>
     </LegalPage>
   );
 }

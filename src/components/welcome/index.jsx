@@ -7,6 +7,7 @@ import FAQSection from "../FAQ";
 import FeaturesSection from "../Features";
 import HowItWorksSection from "../HowItWorks";
 import PricingSection from "../Pricing";
+import { useScrollToHash } from "@/hooks/useScrollToHash";
 import { EVENT_CATEGORIES } from "@/lib/categories";
 import { BENIN_CITIES } from "@/lib/cities";
 import FeaturedEventsSection from "@/components/welcome/FeaturedEventsSection";
@@ -60,17 +61,7 @@ export default function Home() {
   const [typedEvent, setTypedEvent] = useState(EVENT_TYPES[0]);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Arrivée depuis une autre page sur /#how-it-works, /#faq… : Next.js tente
-  // de défiler avant que la page (derrière loading.tsx) soit affichée, et
-  // reste en haut. On défile donc vers l'ancre une fois la page montée.
-  useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    if (!id) return undefined;
-    const frame = requestAnimationFrame(() => {
-      document.getElementById(id)?.scrollIntoView({ block: "start" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
+  useScrollToHash();
 
   // Animation « machine à écrire » du mot en couleur.
   useEffect(() => {
