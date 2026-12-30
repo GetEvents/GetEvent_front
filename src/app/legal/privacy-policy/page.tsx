@@ -99,7 +99,8 @@ export default function PrivacyPolicyPage() {
                 <td>
                   Nom, e-mail et téléphone de l’acheteur, noms des participants
                   pour les billets nominatifs, date et version des conditions
-                  acceptées
+                  acceptées. Sans compte, seuls le prénom, le nom et l’e-mail
+                  sont demandés
                 </td>
                 <td>
                   Établir la commande et les billets, prouver l’accord donné
@@ -237,6 +238,10 @@ export default function PrivacyPolicyPage() {
             Compte, profil, messages, avis, favoris et notifications : jusqu’à
             la suppression du compte. Vous pouvez le supprimer à tout moment
             depuis les paramètres.
+          </li>
+          <li>
+            Billets gratuits réservés sans compte : jusqu’à votre demande
+            d’effacement à l’adresse de contact.
           </li>
           <li>
             Transactions, billets payés, remboursements et retraits : dix ans,

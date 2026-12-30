@@ -17,6 +17,13 @@ const getFaqItems = (cardPayments) => [
     category: "Billets",
   },
   {
+    id: 10,
+    question: "Faut-il un compte pour réserver ?",
+    answer:
+      "Non. Votre prénom, votre nom et votre e-mail suffisent : vous recevez vos billets et un lien pour les retrouver ou les annuler. Si vous créez un compte plus tard avec la même adresse, vos billets y apparaissent.",
+    category: "Billets",
+  },
+  {
     id: 2,
     question: "Dois-je imprimer mon billet ?",
     answer:

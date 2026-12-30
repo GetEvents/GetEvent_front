@@ -1812,3 +1812,22 @@ $danger: #ef4444;
     text-decoration: underline;
   }
 }
+
+// Réservation sans compte.
+.guestHint,
+.guestNotice {
+  margin: 0;
+  color: $ink-soft;
+  font-size: 0.8rem;
+  line-height: 1.45;
+
+  a {
+    color: $cyan;
+    text-decoration: underline;
+  }
+}
+
+.guestNotice {
+  color: $ink;
+  font-weight: 600;
+}

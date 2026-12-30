@@ -31,9 +31,9 @@ export default function TermsOfUsePage() {
         <p>
           GetEvent permet de créer, publier et gérer des événements, de s’y
           inscrire, d’échanger avec les participants, d’émettre des billets et,
-          selon les cas, de traiter des paiements. L’utilisation d’un compte
-          vaut acceptation des présentes conditions. La politique de
-          confidentialité en fait partie intégrante.
+          selon les cas, de traiter des paiements. L’utilisation d’un compte ou
+          l’achat d’un billet sans compte vaut acceptation des présentes
+          conditions. La politique de confidentialité en fait partie intégrante.
         </p>
       </section>
 
@@ -46,6 +46,15 @@ export default function TermsOfUsePage() {
           personnes âgées d’au moins {MIN_AGE} ans. Un mineur doit agir avec
           l’autorisation de son représentant légal, et un compte organisateur
           est réservé aux personnes majeures.
+        </p>
+        <p>
+          <strong>Un billet peut être réservé sans compte</strong>, avec un
+          prénom, un nom et une adresse e-mail. Les mêmes règles d’âge
+          s’appliquent. Les billets et un lien personnel vers la commande sont
+          envoyés à cette adresse : l’acheteur vérifie qu’elle est exacte et ne
+          partage pas ce lien, car il permet de voir et d’annuler les billets.
+          S’il crée ensuite un compte avec la même adresse, ses billets y sont
+          rattachés.
         </p>
         <p>
           GetEvent peut demander une vérification raisonnable et suspendre un
@@ -160,8 +169,9 @@ export default function TermsOfUsePage() {
           FCFA.
         </p>
         <p>
-          Le participant peut annuler son billet depuis son compte tant que
-          l’événement n’a pas commencé et que le billet n’a pas été utilisé. Les
+          Le participant peut annuler son billet depuis son compte, ou depuis le
+          lien reçu par e-mail s’il a acheté sans compte, tant que l’événement
+          n’a pas commencé et que le billet n’a pas été utilisé. Les
           remboursements sont effectués par le moyen de paiement utilisé à
           l’achat, au plus tard 30 jours ouvrables après l’annulation.
         </p>

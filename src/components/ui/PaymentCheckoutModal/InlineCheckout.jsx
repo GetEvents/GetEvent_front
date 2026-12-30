@@ -10,6 +10,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { openFedaPayCheckout } from "@/lib/fedapay-checkout";
+import { guestOrderPath } from "@/lib/guest-order";
 import MobileMoneyForm from "./MobileMoneyForm";
 import styles from "./style.module.scss";
 
@@ -132,13 +133,26 @@ export default function InlineCheckout({
   const [method, setMethod] = useState("momo");
   const [cardSession, setCardSession] = useState(null);
   const [preparingCard, setPreparingCard] = useState(false);
+  // Achat sans compte : accès signé à la commande, renvoyé par `prepare()`.
+  const guest = useRef(null);
   // Change à chaque « Recommencer » : nouvelle réservation au prochain clic.
   const [attempt, setAttempt] = useState(0);
+
+  const prepareSession = async () => {
+    const session = await prepare();
+    guest.current = session?.guest ?? null;
+    return session;
+  };
+
+  const handlePaid = (transactionId) =>
+    guest.current
+      ? window.location.assign(guestOrderPath(guest.current))
+      : goToConfirmation(transactionId);
 
   const openHostedPage = async () => {
     if (preparingCard) return;
     setPreparingCard(true);
-    const session = await prepare();
+    const session = await prepareSession();
     setPreparingCard(false);
     if (session) setCardSession(session);
   };
@@ -232,11 +246,12 @@ export default function InlineCheckout({
           <MobileMoneyForm
             key={attempt}
             prepare={async () => {
-              const session = await prepare();
+              const session = await prepareSession();
               return session?.paymentTransactionId ?? null;
             }}
             totalLabel={totalLabel}
-            onPaid={goToConfirmation}
+            getGuest={() => guest.current}
+            onPaid={handlePaid}
             onRestart={() => setAttempt((n) => n + 1)}
             onOtherCountry={openHostedPage}
           />
