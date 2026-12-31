@@ -2,6 +2,29 @@
 
 Toutes les modifications importantes apportées à ce projet seront documentées dans ce fichier. Voir [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.30.0](https://github.com/GetEvents/GetEvent_front/compare/v0.29.0...v0.30.0) (2026-12-31)
+
+
+### Features
+
+* **edit-profil:** ajouter des tests pour la mise à jour du profil ut… ([c46ff2a](https://github.com/GetEvents/GetEvent_front/commit/c46ff2a248f99282f7ab987c4246e10a61c0d8e0))
+* **edit-profil:** ajouter des tests pour la mise à jour du profil utilisateur ([d1c6df1](https://github.com/GetEvents/GetEvent_front/commit/d1c6df1fbdd581fedc142a03cda16994d566b50d))
+* **event-visibility:** ajouter la gestion de la visibilité des événe… ([0f42cac](https://github.com/GetEvents/GetEvent_front/commit/0f42cace5d9f7b029027e36267480ff102049f73))
+* **event-visibility:** ajouter la gestion de la visibilité des événements pour les administrateurs ([309c325](https://github.com/GetEvents/GetEvent_front/commit/309c3256599379f7c186f93d51948c65ec96005a))
+* **event-visibility:** améliorer la gestion de la visibilité des évé… ([ea563dd](https://github.com/GetEvents/GetEvent_front/commit/ea563dd52cf6ca42dc9ad3b1c63c3fcc58a95f90))
+* **event-visibility:** améliorer la gestion de la visibilité des événements pour les administrateurs ([a2d9e15](https://github.com/GetEvents/GetEvent_front/commit/a2d9e15f885faf5e84f3a0091e5a06c9bc8309a1))
+* **fee-management:** ajouter la gestion de la commission pour les organisateurs et les participants ([4ec5d7d](https://github.com/GetEvents/GetEvent_front/commit/4ec5d7dbf8c3485652080185b15c6f37121b75e5))
+* **guest-order:** implement guest booking functionality without account creation ([784d9d4](https://github.com/GetEvents/GetEvent_front/commit/784d9d400185441f83aadd2ccda9c5b3b3d2b514))
+* implement guest booking functionality in TicketPurchaseModal ([40ac2a1](https://github.com/GetEvents/GetEvent_front/commit/40ac2a1162739657c44805c065ddb14a65624d79))
+* implement guest booking functionality in TicketPurchaseModal ([5d9ed97](https://github.com/GetEvents/GetEvent_front/commit/5d9ed97e9bd18a29d867f5ba735b9e55b33eadd4))
+* **login:** ajouter la gestion des erreurs de connexion et améliorer le style du bouton d'annulation ([abf5331](https://github.com/GetEvents/GetEvent_front/commit/abf53319eb97eb73b833c72150b61f4d7f31ed32))
+
+
+### Bug Fixes
+
+* **privacy-policy:** clarifier la visibilité de l'e-mail de l'organis… ([682071c](https://github.com/GetEvents/GetEvent_front/commit/682071ce508cdf4e6a8bb334a7b3d2629bf77fd3))
+* **privacy-policy:** clarifier la visibilité de l'e-mail de l'organisateur ([84b95b7](https://github.com/GetEvents/GetEvent_front/commit/84b95b7ec9e659834fa2d260ee183b85cbf02533))
+
 ## [0.29.0](https://github.com/GetEvents/GetEvent_front/compare/v0.28.0...v0.29.0) (2026-12-28)
 
 
