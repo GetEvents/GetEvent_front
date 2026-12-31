@@ -14,6 +14,7 @@ vi.mock("@/actions/payment", () => ({
 const KEYS = [
   "purchases",
   "payouts",
+  "payout_delay",
   "card_payments",
   "other_country",
   "operator_mtn",
@@ -72,7 +73,7 @@ describe("réglages du site (admin)", () => {
 
   it("suspend les achats sans toucher aux autres réglages", async () => {
     const { container, unmount } = await renderSettings();
-    expect(container.querySelectorAll('[role="switch"]')).toHaveLength(7);
+    expect(container.querySelectorAll('[role="switch"]')).toHaveLength(8);
 
     await click(findSwitch(container, "purchases"));
     expect(mocks.update).toHaveBeenCalledWith("purchases", false, undefined);

@@ -34,7 +34,7 @@ import { usePaymentCheckout } from "@/hooks/usePaymentCheckout";
 import InlineCheckout from "@/components/ui/PaymentCheckoutModal/InlineCheckout";
 import { createGuestOrder } from "@/actions/guest";
 import { getBuyerError, guestOrderPath } from "@/lib/guest-order";
-import GuestBuyerFields from "./GuestBuyerFields";
+import GuestBookingModal from "./GuestBookingModal";
 import type { TicketOrder, TicketTypeOption } from "@/actions/types/event";
 import styles from "./style.module.scss";
 
@@ -115,6 +115,14 @@ export default function EventActions({
   const [buyer, setBuyer] = useState({ prenom: "", nom: "", email: "" });
   const [accountExists, setAccountExists] = useState(false);
   const [isGuestBooking, startGuestBooking] = useTransition();
+  // Fenêtre ouverte au clic sur « Réserver » ; montée dès la première ouverture.
+  const [guestModal, setGuestModal] = useState<"none" | "open" | "closed">(
+    "none",
+  );
+  const [guestStep, setGuestStep] = useState<"info" | "payment">("info");
+  const [guestError, setGuestError] = useState("");
+  // Sélection dont la commande est déjà créée : coordonnées figées.
+  const [orderedSelection, setOrderedSelection] = useState("");
 
   const joinMutation = useJoinEvent();
   const leaveMutation = useLeaveEvent();
@@ -226,10 +234,12 @@ export default function EventActions({
 
   // Sans compte : commande au nom saisi, ou null (avec un message).
   const reserveAsGuest = async (quantity: number, order: TicketOrder) => {
+    setGuestError("");
     const result = await createGuestOrder(eventId, quantity, order, buyer);
     if (result.success) return result;
     setAccountExists(result.accountExists);
-    notify(result.message, result.accountExists ? "info" : "error");
+    if (result.accountExists) setGuestStep("info");
+    else setGuestError(result.message);
     return null;
   };
 
@@ -618,22 +628,35 @@ export default function EventActions({
     setSingleQty(next);
   };
 
+  // Nouvelle réservation si la commande change après un essai de paiement.
+  const selectionKey = `${selectedQuantity}-${JSON.stringify(typeQuantities)}`;
+
+  const getNamesError = () =>
+    needsNames && !namesComplete
+      ? "Renseignez le nom et prénom de chaque participant (billets nominatifs)."
+      : null;
+
+  const buildOrder = (): TicketOrder => ({
+    items: hasTypes
+      ? typeLines.map((l) => ({
+          ticketTypeId: l.type.id,
+          quantity: l.quantity,
+        }))
+      : undefined,
+    attendees: needsNames ? names.map((n) => ({ name: n.trim() })) : undefined,
+    total: totalPrice,
+    acceptTerms: true,
+  });
+
   // Commande de la sidebar, ou null (avec un message) si elle est incomplète.
   const buildDirectOrder = (): TicketOrder | null => {
     if (selectedQuantity <= 0) {
       notify("Sélectionnez au moins un billet pour continuer.", "info");
       return null;
     }
-    if (needsNames && !namesComplete) {
-      notify(
-        "Renseignez le nom et prénom de chaque participant (billets nominatifs).",
-        "info",
-      );
-      return null;
-    }
-    const buyerError = isAuthenticated ? null : getBuyerError(buyer);
-    if (buyerError) {
-      notify(buyerError, "info");
+    const namesError = getNamesError();
+    if (namesError) {
+      notify(namesError, "info");
       return null;
     }
     if (!acceptTerms) {
@@ -646,40 +669,53 @@ export default function EventActions({
       checkbox?.focus({ preventScroll: true });
       return null;
     }
-    return {
-      items: hasTypes
-        ? typeLines.map((l) => ({
-            ticketTypeId: l.type.id,
-            quantity: l.quantity,
-          }))
-        : undefined,
-      attendees: needsNames
-        ? names.map((n) => ({ name: n.trim() }))
-        : undefined,
-      total: totalPrice,
-      acceptTerms: true,
-    };
+    return buildOrder();
   };
 
   // Réservation gratuite : bouton « Réserver gratuitement ».
   const handleDirectBook = () => {
     const order = buildDirectOrder();
-    if (!order) return;
-    if (isAuthenticated) return handleJoin(selectedQuantity, order);
-    startGuestBooking(async () => {
-      const result = await reserveAsGuest(selectedQuantity, order);
-      if (result) router.push(guestOrderPath(result.guest));
-    });
+    if (order) handleJoin(selectedQuantity, order);
   };
 
   // Commande payante : crée la réservation au clic sur « Payer » et renvoie
   // la session FedaPay pour le paiement affiché dans la page.
   const prepareDirectPayment = async () => {
     const order = buildDirectOrder();
-    if (!order) return null;
-    return isAuthenticated
-      ? reserveForPayment(selectedQuantity, order)
-      : reserveAsGuest(selectedQuantity, order);
+    return order ? reserveForPayment(selectedQuantity, order) : null;
+  };
+
+  // ---- Sans compte : les coordonnées sont demandées dans une fenêtre ----
+  const getGuestFormError = () =>
+    getBuyerError(buyer) ||
+    getNamesError() ||
+    (acceptTerms ? "" : "Acceptez les conditions générales pour continuer.");
+
+  const openGuestModal = () => {
+    // Le nombre de billets a pu changer : des noms peuvent manquer.
+    if (getGuestFormError()) setGuestStep("info");
+    setGuestError("");
+    setGuestModal("open");
+  };
+
+  const submitGuestForm = () => {
+    const error = getGuestFormError();
+    setGuestError(error);
+    if (error) return;
+    if (!orderIsFree) {
+      setGuestStep("payment");
+      return;
+    }
+    startGuestBooking(async () => {
+      const result = await reserveAsGuest(selectedQuantity, buildOrder());
+      if (result) router.push(guestOrderPath(result.guest));
+    });
+  };
+
+  const prepareGuestPayment = async () => {
+    const result = await reserveAsGuest(selectedQuantity, buildOrder());
+    if (result) setOrderedSelection(selectionKey);
+    return result;
   };
 
   const scrollToCheckout = () => {
@@ -689,6 +725,60 @@ export default function EventActions({
   };
 
   const isDisabled = isPending || isExpired || isFull || selectedQuantity <= 0;
+
+  const namesFields = needsNames && !isExpired && !isFull && (
+    <div className={styles.nominativeBox}>
+      <p className={styles.nominativeLabel}>
+        Noms des participants (billets nominatifs)
+        <span className={styles.required} aria-hidden="true">
+          {" "}
+          *
+        </span>
+      </p>
+      {names.map((name, idx) => (
+        <input
+          key={idx}
+          type="text"
+          className={styles.nominativeInput}
+          value={name}
+          onChange={(e) => {
+            const next = [...names];
+            next[idx] = e.target.value;
+            setAttendeeNames(next);
+          }}
+          placeholder={`Nom et prénom du participant ${idx + 1}`}
+          aria-label={`Nom et prénom du participant ${idx + 1}`}
+          maxLength={120}
+          disabled={isPending}
+          required
+        />
+      ))}
+    </div>
+  );
+
+  const termsField = (
+    <div className={styles.termsField}>
+      <input
+        id="direct-accept-terms"
+        type="checkbox"
+        checked={acceptTerms}
+        onChange={(e) => setAcceptTerms(e.target.checked)}
+        disabled={isPending}
+        required
+      />
+      <label htmlFor="direct-accept-terms">
+        J&apos;accepte les{" "}
+        <Link href="/legal/terms-of-use" target="_blank">
+          conditions générales
+        </Link>
+        , notamment les règles d&apos;annulation et de remboursement.
+        <span className={styles.required} aria-hidden="true">
+          {" "}
+          *
+        </span>
+      </label>
+    </div>
+  );
 
   return (
     <>
@@ -819,48 +909,7 @@ export default function EventActions({
         </ul>
       )}
 
-      {needsNames && !isExpired && !isFull && (
-        <div className={styles.nominativeBox}>
-          <p className={styles.nominativeLabel}>
-            Noms des participants (billets nominatifs)
-            <span className={styles.required} aria-hidden="true">
-              {" "}
-              *
-            </span>
-          </p>
-          {names.map((name, idx) => (
-            <input
-              key={idx}
-              type="text"
-              className={styles.nominativeInput}
-              value={name}
-              onChange={(e) => {
-                const next = [...names];
-                next[idx] = e.target.value;
-                setAttendeeNames(next);
-              }}
-              placeholder={`Nom et prénom du participant ${idx + 1}`}
-              aria-label={`Nom et prénom du participant ${idx + 1}`}
-              maxLength={120}
-              disabled={isPending}
-              required
-            />
-          ))}
-        </div>
-      )}
-
-      {!isAuthenticated && !isExpired && !isFull && (
-        <GuestBuyerFields
-          eventId={eventId}
-          value={buyer}
-          onChange={(next) => {
-            setBuyer(next);
-            if (next.email !== buyer.email) setAccountExists(false);
-          }}
-          accountExists={accountExists}
-          disabled={isPending}
-        />
-      )}
+      {isAuthenticated && namesFields}
 
       {!isExpired && !isFull && (
         <div className={styles.bookingTotals}>
@@ -875,34 +924,14 @@ export default function EventActions({
         </div>
       )}
 
-      {!isExpired && !isFull && (
-        <div className={styles.termsField}>
-          <input
-            id="direct-accept-terms"
-            type="checkbox"
-            checked={acceptTerms}
-            onChange={(e) => setAcceptTerms(e.target.checked)}
-            disabled={isPending}
-            required
-          />
-          <label htmlFor="direct-accept-terms">
-            J&apos;accepte les{" "}
-            <Link href="/legal/terms-of-use" target="_blank">
-              conditions générales
-            </Link>
-            , notamment les règles d&apos;annulation et de remboursement.
-            <span className={styles.required} aria-hidden="true">
-              {" "}
-              *
-            </span>
-          </label>
-        </div>
-      )}
+      {isAuthenticated && !isExpired && !isFull && termsField}
 
-      {!orderIsFree && !isExpired && !isFull ? (
+      {!orderIsFree &&
+      !isExpired &&
+      !isFull &&
+      (isAuthenticated || !purchases) ? (
         <InlineCheckout
-          // Nouvelle réservation si la commande change après un essai.
-          key={`${selectedQuantity}-${JSON.stringify(typeQuantities)}`}
+          key={selectionKey}
           id="direct-checkout"
           prepare={prepareDirectPayment}
           totalLabel={totalLabel}
@@ -912,7 +941,7 @@ export default function EventActions({
         <button
           type="button"
           className={`${styles.button} ${styles.primary} ${styles.bookCta}`}
-          onClick={handleDirectBook}
+          onClick={isAuthenticated ? handleDirectBook : openGuestModal}
           disabled={isDisabled}
         >
           <Ticket size={18} aria-hidden="true" />
@@ -923,7 +952,9 @@ export default function EventActions({
                 ? "Événement terminé"
                 : isFull
                   ? "Événement complet"
-                  : "Réserver gratuitement"}
+                  : orderIsFree
+                    ? "Réserver gratuitement"
+                    : "Réserver"}
           </span>
         </button>
       )}
@@ -961,7 +992,13 @@ export default function EventActions({
           <button
             type="button"
             className={`${styles.button} ${styles.primary} ${styles.stickyBtn}`}
-            onClick={orderIsFree ? handleDirectBook : scrollToCheckout}
+            onClick={
+              !isAuthenticated
+                ? openGuestModal
+                : orderIsFree
+                  ? handleDirectBook
+                  : scrollToCheckout
+            }
             disabled={isDisabled || (!orderIsFree && !purchases)}
           >
             <Ticket size={16} />
@@ -969,14 +1006,55 @@ export default function EventActions({
               ? "Terminé"
               : isFull
                 ? "Complet"
-                : orderIsFree
-                  ? "Réserver"
-                  : purchases
-                    ? "Payer"
-                    : "Suspendu"}
+                : !orderIsFree && !purchases
+                  ? "Suspendu"
+                  : orderIsFree || !isAuthenticated
+                    ? "Réserver"
+                    : "Payer"}
           </button>
         </div>
       </div>
+
+      {!isAuthenticated && guestModal !== "none" && (
+        <GuestBookingModal
+          isOpen={guestModal === "open"}
+          onClose={() => setGuestModal("closed")}
+          eventId={eventId}
+          summary={`${selectedQuantity} billet${selectedQuantity > 1 ? "s" : ""} · ${totalLabel}`}
+          buyer={buyer}
+          onBuyerChange={(next) => {
+            setBuyer(next);
+            setGuestError("");
+            if (next.email !== buyer.email) setAccountExists(false);
+          }}
+          accountExists={accountExists}
+          error={guestError}
+          isPending={isPending}
+          submitLabel={
+            orderIsFree ? "Réserver gratuitement" : "Continuer vers le paiement"
+          }
+          onSubmit={submitGuestForm}
+          payment={
+            !orderIsFree && guestStep === "payment" ? (
+              <InlineCheckout
+                key={selectionKey}
+                id="guest-checkout"
+                prepare={prepareGuestPayment}
+                totalLabel={totalLabel}
+                disabled={isPending}
+              />
+            ) : undefined
+          }
+          onEdit={
+            orderedSelection === selectionKey
+              ? undefined
+              : () => setGuestStep("info")
+          }
+        >
+          {namesFields}
+          {termsField}
+        </GuestBookingModal>
+      )}
 
       {paymentModal}
     </>

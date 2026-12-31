@@ -1,6 +1,9 @@
 "use client";
 
-import { useCardPayments } from "@/context/SiteSettingsContext";
+import {
+  useCardPayments,
+  usePayoutTiming,
+} from "@/context/SiteSettingsContext";
 import { type FormEvent, useState } from "react";
 import PasswordChecklist from "@/components/ui/PasswordChecklist";
 import { getPasswordError } from "@/lib/password";
@@ -80,6 +83,7 @@ function SettingsSkeleton() {
 }
 
 export default function SettingsPage() {
+  const payoutTiming = usePayoutTiming();
   const cardPayments = useCardPayments();
   const { user, loading: authLoading } = useAuth();
   const [passwordState, setPasswordState] =
@@ -280,8 +284,8 @@ export default function SettingsPage() {
                   <div className={styles.paymentRow}>
                     <dt>Retraits</dt>
                     <dd>
-                      En Mobile Money, vers le numéro de votre profil, 24 h
-                      après la fin de chaque événement.
+                      En Mobile Money, vers le numéro de votre profil,{" "}
+                      {payoutTiming} de chaque événement.
                     </dd>
                   </div>
                   <div className={styles.paymentRow}>

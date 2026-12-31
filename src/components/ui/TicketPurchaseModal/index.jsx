@@ -1,7 +1,12 @@
 "use client";
 
 import { useCardPayments } from "@/context/SiteSettingsContext";
-import React, { useState, useEffect, useSyncExternalStore } from "react";
+import React, {
+  useState,
+  useEffect,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import {
@@ -18,10 +23,14 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import styles from "./style.module.scss";
 import { getEventLocationLabel } from "@/lib/event-location";
 import { getTicketTypes } from "@/actions/billetterie";
+import { createGuestOrder } from "@/actions/guest";
+import GuestBuyerFields from "@/components/GuestBuyerFields";
+import { getBuyerError, guestOrderPath } from "@/lib/guest-order";
 import InlineCheckout from "../PaymentCheckoutModal/InlineCheckout";
 
 const emptySubscribe = () => () => {};
@@ -29,15 +38,21 @@ const emptySubscribe = () => () => {};
 // Même valeur que MAX_TICKETS_PER_USER côté backend (participation.service).
 const MAX_TICKETS_PER_USER = 10;
 
+/**
+ * Achat depuis une carte ou la fiche d'un événement. `guest` : réservation sans
+ * compte ; la fenêtre demande les coordonnées et crée elle-même la commande.
+ */
 export default function TicketPurchaseModal({
   isOpen,
   onClose,
   onConfirm,
   onPrepare,
   event,
-  isLoading = false,
+  isLoading: isConfirming = false,
   alreadyRegisteredCount = 0,
+  guest = false,
 }) {
+  const router = useRouter();
   const cardPayments = useCardPayments();
   const isMounted = useSyncExternalStore(
     emptySubscribe,
@@ -53,6 +68,13 @@ export default function TicketPurchaseModal({
   const [acceptTerms, setAcceptTerms] = useState(false);
   // Message affiché au-dessus du paiement intégré (commande incomplète).
   const [prepareError, setPrepareError] = useState("");
+  // Sans compte : coordonnées, puis paiement si le billet est payant.
+  const [buyer, setBuyer] = useState({ prenom: "", nom: "", email: "" });
+  const [accountExists, setAccountExists] = useState(false);
+  const [guestStep, setGuestStep] = useState("info"); // info | payment
+  const [guestOrdered, setGuestOrdered] = useState(false);
+  const [isGuestBooking, startGuestBooking] = useTransition();
+  const isLoading = isConfirming || isGuestBooking;
 
   // Types de billets : fournis par la fiche, sinon chargés à l'ouverture
   // (cartes de la liste des événements).
@@ -104,7 +126,11 @@ export default function TicketPurchaseModal({
           event.capacity -
             event.tickets.filter((t) => t.status !== "CANCELLED").length,
         )
-      : Infinity;
+      : // Cartes de la liste : nombre de billets vendus.
+        typeof event?.capacity === "number" &&
+          typeof event?.soldCount === "number"
+        ? Math.max(0, event.capacity - event.soldCount)
+        : Infinity;
   const maxPlaces = Math.max(
     0,
     Math.min(MAX_TICKETS_PER_USER - alreadyRegisteredCount, remainingPlaces),
@@ -159,14 +185,17 @@ export default function TicketPurchaseModal({
     setAttendeeNames(next);
   };
 
-  const showInlineCheckout =
-    Boolean(onPrepare) && !orderIsFree && selectedQuantity > 0;
+  // Sans compte, le paiement vient après les coordonnées.
+  const isGuestPaying = guest && guestStep === "payment" && !orderIsFree;
+  const showInlineCheckout = guest
+    ? isGuestPaying
+    : Boolean(onPrepare) && !orderIsFree && selectedQuantity > 0;
 
   const canConfirm =
     canBuy &&
     selectedQuantity > 0 &&
-    (!needsNames || namesComplete) &&
-    acceptTerms;
+    // Sans compte, un message dit ce qui manque.
+    (guest || ((!needsNames || namesComplete) && acceptTerms));
 
   const buildOrder = () => ({
     items: hasTypes
@@ -182,7 +211,49 @@ export default function TicketPurchaseModal({
     acceptTerms,
   });
 
-  const confirm = () => onConfirm(selectedQuantity, buildOrder());
+  // Commande sans compte, ou null (avec un message).
+  const createOrderAsGuest = async () => {
+    setPrepareError("");
+    const result = await createGuestOrder(
+      event.id,
+      selectedQuantity,
+      buildOrder(),
+      buyer,
+    );
+    if (result.success) return result;
+    setAccountExists(result.accountExists);
+    if (result.accountExists) setGuestStep("info");
+    else setPrepareError(result.message);
+    return null;
+  };
+
+  const confirmAsGuest = () => {
+    const error =
+      getBuyerError(buyer) ||
+      (needsNames && !namesComplete
+        ? "Renseignez le nom et prénom de chaque participant."
+        : "") ||
+      (acceptTerms ? "" : "Acceptez les conditions générales pour continuer.");
+    setPrepareError(error);
+    if (error) return;
+    if (!orderIsFree) {
+      setGuestStep("payment");
+      return;
+    }
+    startGuestBooking(async () => {
+      const result = await createOrderAsGuest();
+      if (result) router.push(guestOrderPath(result.guest));
+    });
+  };
+
+  const confirm = () =>
+    guest ? confirmAsGuest() : onConfirm(selectedQuantity, buildOrder());
+
+  const prepareGuestPayment = async () => {
+    const result = await createOrderAsGuest();
+    if (result) setGuestOrdered(true);
+    return result;
+  };
 
   // Paiement intégré : la réservation est créée au clic sur « Payer ».
   const prepareInlinePayment = async () => {
@@ -314,191 +385,217 @@ export default function TicketPurchaseModal({
           </div>
         </div>
 
-        {alreadyRegisteredCount > 0 && (
-          <div className={styles.alreadyRegisteredNotice}>
-            <Users size={15} />
-            <span>
-              Vous avez déjà {alreadyRegisteredCount} billet
-              {alreadyRegisteredCount > 1 ? "s" : ""} enregistré
-              {alreadyRegisteredCount > 1 ? "s" : ""}.{" "}
-              {canBuy
-                ? `Vous pouvez encore ajouter jusqu'à ${maxPlaces} place${maxPlaces > 1 ? "s" : ""}.`
-                : `Vous avez atteint la limite de ${MAX_TICKETS_PER_USER} places par personne.`}
-            </span>
-          </div>
-        )}
-
-        {/* Types de billets (Standard, VIP…) */}
-        {(hasTypes || loadingTypes) && (
-          <div className={styles.quantitySection}>
-            <div className={styles.quantityHeader}>
-              <label className={styles.label}>Choisissez vos billets</label>
-              <span className={styles.hint}>
-                Chaque personne reçoit un QR Code unique
-              </span>
-            </div>
-            {loadingTypes ? (
-              <p className={styles.loadingTypes}>Chargement des billets…</p>
-            ) : (
-              <div className={styles.typeList}>
-                {ticketTypes.map((type) => {
-                  const count = typeQuantities[type.id] || 0;
-                  const soldOut = (type.remaining ?? 1) <= 0;
-                  const lowStock =
-                    !soldOut &&
-                    typeof type.remaining === "number" &&
-                    type.remaining <= 10;
-                  return (
-                    <div
-                      key={type.id}
-                      className={`${styles.typeRow} ${
-                        count > 0 ? styles.typeRowActive : ""
-                      } ${soldOut ? styles.typeRowSoldOut : ""}`}
-                    >
-                      <div className={styles.typeInfo}>
-                        <p className={styles.typeName}>{type.name}</p>
-                        {type.description && (
-                          <p className={styles.typeDescription}>
-                            {type.description}
-                          </p>
-                        )}
-                        <p className={styles.typePrice}>
-                          {Number(type.price) > 0
-                            ? `${Number(type.price).toLocaleString("fr-FR")} ${currency}`
-                            : "Gratuit"}
-                        </p>
-                        {soldOut ? (
-                          <p className={styles.typeStock}>Épuisé</p>
-                        ) : lowStock ? (
-                          <p className={styles.typeStock}>
-                            Plus que {type.remaining} place
-                            {type.remaining > 1 ? "s" : ""}
-                          </p>
-                        ) : null}
-                      </div>
-                      <div className={styles.typeCounter}>
-                        <button
-                          type="button"
-                          className={styles.counterBtn}
-                          onClick={() => changeTypeQuantity(type, -1)}
-                          disabled={count <= 0 || isLoading}
-                          aria-label={`Retirer un billet ${type.name}`}
-                        >
-                          <Minus size={16} />
-                        </button>
-                        <span className={styles.typeCount} aria-live="polite">
-                          {count}
-                        </span>
-                        <button
-                          type="button"
-                          className={styles.counterBtn}
-                          onClick={() => changeTypeQuantity(type, 1)}
-                          disabled={
-                            soldOut ||
-                            isLoading ||
-                            selectedQuantity >= maxPlaces ||
-                            count >=
-                              Math.min(
-                                type.maxPerOrder || 10,
-                                type.remaining ?? Infinity,
-                              )
-                          }
-                          aria-label={`Ajouter un billet ${type.name}`}
-                        >
-                          <Plus size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Sélecteur de quantité (prix unique) */}
-        {!hasTypes && !loadingTypes && (
-          <div className={styles.quantitySection}>
-            <div className={styles.quantityHeader}>
-              <label className={styles.label}>Nombre de participants</label>
-              <span className={styles.hint}>
-                Chaque personne reçoit un QR Code unique
-              </span>
-            </div>
-
-            <div className={styles.counterRow}>
-              <button
-                type="button"
-                className={styles.counterBtn}
-                onClick={handleDecrement}
-                disabled={selectedQuantity <= 1 || isLoading}
-                aria-label="Diminuer le nombre de places"
-              >
-                <Minus size={18} />
-              </button>
-
-              <div className={styles.counterDisplay}>
-                <span className={styles.counterValue}>{selectedQuantity}</span>
-                <span className={styles.counterUnit}>
-                  {selectedQuantity > 1 ? "personnes" : "personne"}
+        {!isGuestPaying && (
+          <>
+            {alreadyRegisteredCount > 0 && (
+              <div className={styles.alreadyRegisteredNotice}>
+                <Users size={15} />
+                <span>
+                  Vous avez déjà {alreadyRegisteredCount} billet
+                  {alreadyRegisteredCount > 1 ? "s" : ""} enregistré
+                  {alreadyRegisteredCount > 1 ? "s" : ""}.{" "}
+                  {canBuy
+                    ? `Vous pouvez encore ajouter jusqu'à ${maxPlaces} place${maxPlaces > 1 ? "s" : ""}.`
+                    : `Vous avez atteint la limite de ${MAX_TICKETS_PER_USER} places par personne.`}
                 </span>
               </div>
+            )}
 
-              <button
-                type="button"
-                className={styles.counterBtn}
-                onClick={handleIncrement}
-                disabled={selectedQuantity >= maxPlaces || isLoading}
-                aria-label="Augmenter le nombre de places"
-              >
-                <Plus size={18} />
-              </button>
-            </div>
+            {/* Types de billets (Standard, VIP…) */}
+            {(hasTypes || loadingTypes) && (
+              <div className={styles.quantitySection}>
+                <div className={styles.quantityHeader}>
+                  <label className={styles.label}>Choisissez vos billets</label>
+                  <span className={styles.hint}>
+                    Chaque personne reçoit un QR Code unique
+                  </span>
+                </div>
+                {loadingTypes ? (
+                  <p className={styles.loadingTypes}>Chargement des billets…</p>
+                ) : (
+                  <div className={styles.typeList}>
+                    {ticketTypes.map((type) => {
+                      const count = typeQuantities[type.id] || 0;
+                      const soldOut = (type.remaining ?? 1) <= 0;
+                      const lowStock =
+                        !soldOut &&
+                        typeof type.remaining === "number" &&
+                        type.remaining <= 10;
+                      return (
+                        <div
+                          key={type.id}
+                          className={`${styles.typeRow} ${
+                            count > 0 ? styles.typeRowActive : ""
+                          } ${soldOut ? styles.typeRowSoldOut : ""}`}
+                        >
+                          <div className={styles.typeInfo}>
+                            <p className={styles.typeName}>{type.name}</p>
+                            {type.description && (
+                              <p className={styles.typeDescription}>
+                                {type.description}
+                              </p>
+                            )}
+                            <p className={styles.typePrice}>
+                              {Number(type.price) > 0
+                                ? `${Number(type.price).toLocaleString("fr-FR")} ${currency}`
+                                : "Gratuit"}
+                            </p>
+                            {soldOut ? (
+                              <p className={styles.typeStock}>Épuisé</p>
+                            ) : lowStock ? (
+                              <p className={styles.typeStock}>
+                                Plus que {type.remaining} place
+                                {type.remaining > 1 ? "s" : ""}
+                              </p>
+                            ) : null}
+                          </div>
+                          <div className={styles.typeCounter}>
+                            <button
+                              type="button"
+                              className={styles.counterBtn}
+                              onClick={() => changeTypeQuantity(type, -1)}
+                              disabled={count <= 0 || isLoading}
+                              aria-label={`Retirer un billet ${type.name}`}
+                            >
+                              <Minus size={16} />
+                            </button>
+                            <span
+                              className={styles.typeCount}
+                              aria-live="polite"
+                            >
+                              {count}
+                            </span>
+                            <button
+                              type="button"
+                              className={styles.counterBtn}
+                              onClick={() => changeTypeQuantity(type, 1)}
+                              disabled={
+                                soldOut ||
+                                isLoading ||
+                                selectedQuantity >= maxPlaces ||
+                                count >=
+                                  Math.min(
+                                    type.maxPerOrder || 10,
+                                    type.remaining ?? Infinity,
+                                  )
+                              }
+                              aria-label={`Ajouter un billet ${type.name}`}
+                            >
+                              <Plus size={16} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
-            {/* Raccourcis rapides */}
-            <div className={styles.quickSelectRow}>
-              {[1, 2, 3, 4, 5].map((num) => (
-                <button
-                  type="button"
-                  key={num}
-                  className={`${styles.quickBtn} ${
-                    selectedQuantity === num ? styles.active : ""
-                  }`}
-                  onClick={() => handleQuickSelect(num)}
-                  disabled={isLoading || num > maxPlaces}
-                >
-                  {num} {num === 1 ? "place" : "places"}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+            {/* Sélecteur de quantité (prix unique) */}
+            {!hasTypes && !loadingTypes && (
+              <div className={styles.quantitySection}>
+                <div className={styles.quantityHeader}>
+                  <label className={styles.label}>Nombre de participants</label>
+                  <span className={styles.hint}>
+                    Chaque personne reçoit un QR Code unique
+                  </span>
+                </div>
 
-        {/* Billets nominatifs : nom de chaque participant */}
-        {needsNames && (
-          <div className={styles.attendeesSection}>
-            <div className={styles.quantityHeader}>
-              <label className={styles.label}>Nom des participants</label>
-              <span className={styles.hint}>
-                Billets nominatifs : une pièce d&apos;identité peut être
-                demandée à l&apos;entrée
-              </span>
-            </div>
-            {names.map((name, index) => (
-              <input
-                key={index}
-                type="text"
-                className={styles.attendeeInput}
-                value={name}
-                onChange={(e) => setName(index, e.target.value)}
-                placeholder={`Nom et prénom du participant ${index + 1}`}
-                aria-label={`Nom et prénom du participant ${index + 1}`}
-                maxLength={120}
-                autoComplete={index === 0 ? "name" : "off"}
-                disabled={isLoading}
-              />
-            ))}
-          </div>
+                <div className={styles.counterRow}>
+                  <button
+                    type="button"
+                    className={styles.counterBtn}
+                    onClick={handleDecrement}
+                    disabled={selectedQuantity <= 1 || isLoading}
+                    aria-label="Diminuer le nombre de places"
+                  >
+                    <Minus size={18} />
+                  </button>
+
+                  <div className={styles.counterDisplay}>
+                    <span className={styles.counterValue}>
+                      {selectedQuantity}
+                    </span>
+                    <span className={styles.counterUnit}>
+                      {selectedQuantity > 1 ? "personnes" : "personne"}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    className={styles.counterBtn}
+                    onClick={handleIncrement}
+                    disabled={selectedQuantity >= maxPlaces || isLoading}
+                    aria-label="Augmenter le nombre de places"
+                  >
+                    <Plus size={18} />
+                  </button>
+                </div>
+
+                {/* Raccourcis rapides */}
+                <div className={styles.quickSelectRow}>
+                  {[1, 2, 3, 4, 5].map((num) => (
+                    <button
+                      type="button"
+                      key={num}
+                      className={`${styles.quickBtn} ${
+                        selectedQuantity === num ? styles.active : ""
+                      }`}
+                      onClick={() => handleQuickSelect(num)}
+                      disabled={isLoading || num > maxPlaces}
+                    >
+                      {num} {num === 1 ? "place" : "places"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Billets nominatifs : nom de chaque participant */}
+            {needsNames && (
+              <div className={styles.attendeesSection}>
+                <div className={styles.quantityHeader}>
+                  <label className={styles.label}>Nom des participants</label>
+                  <span className={styles.hint}>
+                    Billets nominatifs : une pièce d&apos;identité peut être
+                    demandée à l&apos;entrée
+                  </span>
+                </div>
+                {names.map((name, index) => (
+                  <input
+                    key={index}
+                    type="text"
+                    className={styles.attendeeInput}
+                    value={name}
+                    onChange={(e) => setName(index, e.target.value)}
+                    placeholder={`Nom et prénom du participant ${index + 1}`}
+                    aria-label={`Nom et prénom du participant ${index + 1}`}
+                    maxLength={120}
+                    autoComplete={index === 0 ? "name" : "off"}
+                    disabled={isLoading}
+                  />
+                ))}
+              </div>
+            )}
+
+            {guest && (
+              <div className={styles.quantitySection}>
+                <span className={styles.label}>Vos coordonnées</span>
+                <GuestBuyerFields
+                  eventId={event.id}
+                  value={buyer}
+                  onChange={(next) => {
+                    setBuyer(next);
+                    setPrepareError("");
+                    if (next.email !== buyer.email) setAccountExists(false);
+                  }}
+                  accountExists={accountExists}
+                  disabled={isLoading}
+                />
+              </div>
+            )}
+          </>
         )}
 
         {/* Récapitulatif du tarif */}
@@ -556,53 +653,69 @@ export default function TicketPurchaseModal({
           <ShieldCheck size={16} />
           <span>
             {orderIsFree
-              ? "Vos billets électroniques seront instantanément ajoutés à votre compte."
+              ? guest
+                ? "Vos billets électroniques vous sont envoyés par e-mail."
+                : "Vos billets électroniques seront instantanément ajoutés à votre compte."
               : `Paiement 100% sécurisé via FedaPay (Mobile Money${cardPayments ? " & Carte bancaire" : ""}).`}
           </span>
         </div>
 
         {/* Acceptation des conditions générales */}
-        <div className={styles.termsField}>
-          <input
-            id="purchase-accept-terms"
-            type="checkbox"
-            checked={acceptTerms}
-            onChange={(e) => {
-              setAcceptTerms(e.target.checked);
-              setPrepareError("");
-            }}
-            disabled={isLoading}
-            required
-          />
-          <label htmlFor="purchase-accept-terms">
-            J&apos;accepte les{" "}
-            <Link href="/legal/terms-of-use" target="_blank">
-              conditions générales
-            </Link>
-            , notamment les règles d&apos;annulation et de remboursement.
-            <span className={styles.required} aria-hidden="true">
-              {" "}
-              *
+        {!isGuestPaying && (
+          <div className={styles.termsField}>
+            <input
+              id="purchase-accept-terms"
+              type="checkbox"
+              checked={acceptTerms}
+              onChange={(e) => {
+                setAcceptTerms(e.target.checked);
+                setPrepareError("");
+              }}
+              disabled={isLoading}
+              required
+            />
+            <label htmlFor="purchase-accept-terms">
+              J&apos;accepte les{" "}
+              <Link href="/legal/terms-of-use" target="_blank">
+                conditions générales
+              </Link>
+              , notamment les règles d&apos;annulation et de remboursement.
+              <span className={styles.required} aria-hidden="true">
+                {" "}
+                *
+              </span>
+            </label>
+          </div>
+        )}
+
+        {isGuestPaying && (
+          <div className={styles.guestRecap}>
+            <span>
+              Billets envoyés à <strong>{buyer.email.trim()}</strong>
             </span>
-          </label>
-        </div>
+            {!guestOrdered && (
+              <button type="button" onClick={() => setGuestStep("info")}>
+                Modifier
+              </button>
+            )}
+          </div>
+        )}
+
+        {prepareError && (guest || showInlineCheckout) && (
+          <p className={styles.prepareError} role="alert">
+            {prepareError}
+          </p>
+        )}
 
         {/* Paiement intégré : choix du moyen de paiement puis « Payer ». */}
         {showInlineCheckout && (
-          <>
-            {prepareError && (
-              <p className={styles.prepareError} role="alert">
-                {prepareError}
-              </p>
-            )}
-            <InlineCheckout
-              key={`${selectedQuantity}-${JSON.stringify(typeQuantities)}`}
-              tone="light"
-              prepare={prepareInlinePayment}
-              totalLabel={`${totalPrice.toLocaleString("fr-FR")} ${currency}`}
-              disabled={!canBuy || selectedQuantity <= 0}
-            />
-          </>
+          <InlineCheckout
+            key={`${selectedQuantity}-${JSON.stringify(typeQuantities)}`}
+            tone="light"
+            prepare={guest ? prepareGuestPayment : prepareInlinePayment}
+            totalLabel={`${totalPrice.toLocaleString("fr-FR")} ${currency}`}
+            disabled={!canBuy || selectedQuantity <= 0}
+          />
         )}
 
         {/* Boutons d'action */}
@@ -625,6 +738,8 @@ export default function TicketPurchaseModal({
             >
               {isLoading ? (
                 <span>Traitement en cours...</span>
+              ) : !canBuy && alreadyRegisteredCount === 0 ? (
+                <span>Événement complet</span>
               ) : hasTypes && selectedQuantity === 0 ? (
                 <span>Choisissez vos billets</span>
               ) : orderIsFree ? (
@@ -634,6 +749,8 @@ export default function TicketPurchaseModal({
                     ? `les ${selectedQuantity} places`
                     : "la place"}
                 </span>
+              ) : guest ? (
+                <span>Continuer vers le paiement</span>
               ) : (
                 <>
                   <CreditCard size={18} />

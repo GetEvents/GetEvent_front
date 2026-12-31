@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   requestPayout: vi.fn(),
   setVisibility: vi.fn(),
   adminEvents: vi.fn(),
+  setPayoutException: vi.fn(),
   myEvents: vi.fn(),
 }));
 
@@ -48,6 +49,7 @@ vi.mock("@/actions/event", () => ({
   leaveEvent: vi.fn(),
   setEventVisibility: (...args) => mocks.setVisibility(...args),
   getAdminEvents: (...args) => mocks.adminEvents(...args),
+  setPayoutException: (...args) => mocks.setPayoutException(...args),
 }));
 vi.mock("@/actions/participant", () => ({
   addParticipantWithPayment: vi.fn(),
@@ -365,6 +367,44 @@ describe("affichage des événements", () => {
     await vi.waitFor(() =>
       expect(mocks.setVisibility).toHaveBeenCalledWith(6, true),
     );
+    await unmount();
+  });
+
+  it("admin : supprime les 24 h pour un seul événement", async () => {
+    const list = (payoutException) => ({
+      success: true,
+      message: "",
+      events: [{ ...event, payoutException }],
+      page: 1,
+      totalPages: 1,
+    });
+    mocks.adminEvents.mockResolvedValue(list(null));
+    mocks.setPayoutException.mockResolvedValue({ error: false, message: "OK" });
+    const { container, unmount } = await renderDashboard(undefined, undefined, {
+      role: "ADMIN",
+    });
+    await click(
+      [...container.querySelectorAll('[role="tab"]')].find((tab) =>
+        tab.textContent.includes("Événements"),
+      ),
+    );
+    const label = "Supprimer les 24 h pour Concert";
+    await vi.waitFor(() => expect(byLabel(container, label)).toBeTruthy());
+
+    mocks.adminEvents.mockResolvedValue(
+      list({
+        createdAt: "2026-12-31T10:00:00Z",
+        createdBy: { prenom: "Awa", nom: "D" },
+      }),
+    );
+    await click(byLabel(container, label));
+    expect(mocks.setPayoutException).toHaveBeenCalledWith(6, true);
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain(
+        "Retrait dès la fin, accordé par Awa D le 31 déc. 2026",
+      ),
+    );
+    expect(byLabel(container, "Remettre les 24 h pour Concert")).toBeTruthy();
     await unmount();
   });
 });

@@ -25,9 +25,11 @@ type OrganizerBalanceResult = {
   balance?: number;
   reservedBalance?: number;
   availableBalance?: number;
-  // Ventes bloquées jusqu'à 24 h après la fin des événements.
+  // Ventes bloquées jusqu'à la fin des événements, plus 24 h si activé.
   heldBalance?: number;
   nextReleaseAt?: string | null;
+  /** Plus long délai après la fin, en heures, parmi ces ventes (0 ou 24). */
+  holdHours?: number;
   currency?: string;
   updatedAt?: string | null;
 };
@@ -147,6 +149,7 @@ export async function getOrganizerBalance(): Promise<OrganizerBalanceResult> {
       availableBalance?: number;
       heldBalance?: number;
       nextReleaseAt?: string | null;
+      holdHours?: number;
       currency?: string;
       updatedAt?: string | null;
     };
@@ -160,6 +163,7 @@ export async function getOrganizerBalance(): Promise<OrganizerBalanceResult> {
     availableBalance: Number(payload.data?.availableBalance ?? 0),
     heldBalance: Number(payload.data?.heldBalance ?? 0),
     nextReleaseAt: payload.data?.nextReleaseAt ?? null,
+    holdHours: payload.data?.holdHours,
     currency: payload.data?.currency || "XOF",
     updatedAt: payload.data?.updatedAt ?? null,
   };
