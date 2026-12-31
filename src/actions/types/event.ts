@@ -50,6 +50,8 @@ export interface ManagedTicketType {
   name: string;
   description?: string | null;
   price: number;
+  /** Prix de l'organisateur, si les participants paient la commission. */
+  basePrice?: number | null;
   quantity: number;
   maxPerOrder: number;
   sortOrder: number;
@@ -107,7 +109,11 @@ export interface Event {
   category?: string | null;
   capacity: number;
   organisateurId: number;
+  /** Prix affiché et payé en ligne, commission comprise si elle s'ajoute. */
   paymentPrice?: number | null;
+  /** Prix de l'organisateur sans la commission, si les participants la paient. */
+  basePrice?: number | null;
+  feePaidByBuyer?: boolean;
   currency: string;
   priceId?: string | null;
   priceProvider?: PaymentProvider | null;

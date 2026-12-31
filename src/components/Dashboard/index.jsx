@@ -1101,7 +1101,7 @@ export default function Dashboard({ count = null }) {
         eventParticipants = evParts.length;
 
         const soldCount = evParts.length;
-        const price = Number.parseFloat(ev.paymentPrice) || 0;
+        const price = Number.parseFloat(ev.basePrice ?? ev.paymentPrice) || 0;
         if (price > 0) {
           tTickets += soldCount;
           tRevenue += soldCount * price;
@@ -1122,7 +1122,7 @@ export default function Dashboard({ count = null }) {
           })),
         ];
       } else {
-        const price = Number.parseFloat(ev.paymentPrice) || 0;
+        const price = Number.parseFloat(ev.basePrice ?? ev.paymentPrice) || 0;
         if (price > 0 && ev.participantsCount) {
           tTickets += ev.participantsCount;
           tRevenue += ev.participantsCount * price;

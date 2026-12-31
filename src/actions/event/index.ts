@@ -46,6 +46,7 @@ const buildEventFormData = (formData: FormData): FormData => {
     "capacity",
     "paymentPrice",
     "isFree",
+    "feePaidByBuyer",
   ];
 
   for (const field of fields) {

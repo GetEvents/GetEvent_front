@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, Globe, Loader2, Smartphone } from "lucide-react";
+import { getGuestPaymentStatus, payGuestOrder } from "@/actions/guest";
 import { getPaymentStatus, sendMobileMoneyPayment } from "@/actions/payment";
 import {
   useAvailableOperators,
@@ -30,12 +31,15 @@ const STALE_ERROR_POLLS = 10;
  * Sans `transactionId`, `prepare()` crée la réservation au clic sur « Payer »
  * et renvoie l'id de la transaction (ou null si la commande est invalide).
  *
+ * `getGuest()` : accès signé à la commande si elle est passée sans compte.
+ *
  * `onOtherCountry()` : bouton « Autre pays » sous les opérateurs du Bénin, qui
  * ouvre la page FedaPay (Togo, Côte d'Ivoire, Sénégal, Niger).
  */
 export default function MobileMoneyForm({
   transactionId,
   prepare,
+  getGuest,
   totalLabel,
   onPaid,
   onRestart,
@@ -56,6 +60,7 @@ export default function MobileMoneyForm({
   const active = useRef(true);
   const onPaidRef = useRef(onPaid);
   const txId = useRef(transactionId || null);
+  const getGuestRef = useRef(getGuest);
 
   useEffect(() => {
     if (transactionId) txId.current = transactionId;
@@ -63,7 +68,8 @@ export default function MobileMoneyForm({
 
   useEffect(() => {
     onPaidRef.current = onPaid;
-  }, [onPaid]);
+    getGuestRef.current = getGuest;
+  }, [onPaid, getGuest]);
 
   useEffect(() => {
     active.current = true;
@@ -78,7 +84,10 @@ export default function MobileMoneyForm({
     const check = async () => {
       if (!active.current) return;
       polls.current += 1;
-      const result = await getPaymentStatus(txId.current, operator);
+      const guest = getGuestRef.current?.();
+      const result = guest
+        ? await getGuestPaymentStatus(guest, operator)
+        : await getPaymentStatus(txId.current, operator);
       if (!active.current) return;
 
       const reason = result.success ? result.message || "" : "";
@@ -132,11 +141,14 @@ export default function MobileMoneyForm({
       }
       txId.current = preparedId;
     }
-    const result = await sendMobileMoneyPayment(
-      txId.current,
-      operator,
-      phoneDigits(phone),
-    );
+    const guest = getGuest?.();
+    const result = guest
+      ? await payGuestOrder(guest, operator, phoneDigits(phone))
+      : await sendMobileMoneyPayment(
+          txId.current,
+          operator,
+          phoneDigits(phone),
+        );
     if (!active.current) return;
 
     if (!result.success) {

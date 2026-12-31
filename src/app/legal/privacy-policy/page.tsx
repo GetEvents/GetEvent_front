@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import CookieSettingsButton from "@/components/CookieConsent/CookieSettingsButton";
 import { shareMetadata } from "@/lib/seo";
-import { LegalPage, legalStyles as styles } from "../LegalPage";
+import { LegalPage, LegalSection, legalStyles as styles } from "../LegalPage";
 
 export const metadata: Metadata = {
   title: "Politique de confidentialité",
@@ -17,124 +17,116 @@ export const metadata: Metadata = {
 export default function PrivacyPolicyPage() {
   return (
     <LegalPage
+      current="/legal/privacy-policy"
       title="Politique de confidentialité"
       lead="Cette politique explique, en langage clair, quelles données GetEvent utilise, pourquoi elles sont nécessaires et comment exercer vos droits."
     >
-      <section className={styles.section}>
-        <h2>1. Responsable du traitement</h2>
+      <LegalSection title="1. Responsable du traitement">
         <p>
-          Le responsable des traitements réalisés pour exploiter GetEvent est
-          Migbedon Marcelin Tingougoui, entrepreneur individuel exerçant sous le
-          nom commercial GET EVENTS (RCCM Aplahoué n° RB/APL/26 A 5745), dont
+          Le responsable des traitements réalisés pour exploiter GetEvent est{" "}
+          <strong>GET EVENTS</strong> (RCCM Aplahoué n° RB/APL/26 A 5745), dont
           l’adresse figure dans les mentions légales. Les demandes relatives aux
           données personnelles peuvent être adressées à{" "}
           <a href="mailto:contact@getevents.fr">contact@getevents.fr</a>.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>2. Données traitées et finalités</h2>
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Données</th>
-                <th>Pourquoi</th>
-                <th>Fondement</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  Nom, prénom, e-mail, photo, date de naissance, pays, ville,
-                  téléphone et rôle
-                </td>
-                <td>
-                  Créer et gérer le compte, vérifier l’identité fonctionnelle et
-                  contacter l’utilisateur
-                </td>
-                <td>Exécution du service demandé</td>
-              </tr>
-              <tr>
-                <td>Identifiants Google, si cette connexion est choisie</td>
-                <td>
-                  Authentifier l’utilisateur sans créer un autre mot de passe
-                </td>
-                <td>Choix de l’utilisateur et exécution du service</td>
-              </tr>
-              <tr>
-                <td>
-                  Événements, inscriptions, messages, notifications et billets
-                  avec QR code
-                </td>
-                <td>
-                  Organiser les événements, permettre les échanges et contrôler
-                  l’accès
-                </td>
-                <td>Exécution du service</td>
-              </tr>
-              <tr>
-                <td>
-                  Montant, devise, statut, prestataire et références de
-                  transaction
-                </td>
-                <td>
-                  Traiter le paiement, reverser les organisateurs, prévenir la
-                  fraude et tenir les justificatifs
-                </td>
-                <td>Exécution du service et obligations légales</td>
-              </tr>
-              <tr>
-                <td>
-                  Adresse IP, pays estimé, journaux techniques et données de
-                  session
-                </td>
-                <td>
-                  Sécuriser la plateforme, diagnostiquer les incidents et
-                  adapter certains services
-                </td>
-                <td>Sécurité et intérêt légitime de GetEvent</td>
-              </tr>
-              <tr>
-                <td>
-                  Nom, e-mail et téléphone de l’acheteur, noms des participants
-                  pour les billets nominatifs, date et version des conditions
-                  acceptées
-                </td>
-                <td>
-                  Établir la commande et les billets, prouver l’accord donné
-                </td>
-                <td>Exécution du service et obligations légales</td>
-              </tr>
-              <tr>
-                <td>
-                  Numéro Mobile Money, solde et historique des retraits de
-                  l’organisateur
-                </td>
-                <td>Verser les recettes</td>
-                <td>Exécution du service et obligations légales</td>
-              </tr>
-              <tr>
-                <td>
-                  Avis publiés (avec prénom, initiale du nom et photo) et
-                  événements favoris
-                </td>
-                <td>Informer les autres utilisateurs, retrouver ses favoris</td>
-                <td>Exécution du service demandé</td>
-              </tr>
-              <tr>
-                <td>Abonnement aux notifications du navigateur</td>
-                <td>Envoyer les notifications activées par l’utilisateur</td>
-                <td>Consentement</td>
-              </tr>
-              <tr>
-                <td>Numéro WhatsApp, si vous réservez par WhatsApp</td>
-                <td>Traiter la réservation et envoyer les billets</td>
-                <td>Exécution du service demandé</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <LegalSection title="2. Données traitées et finalités">
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>Données</th>
+              <th>Pourquoi</th>
+              <th>Fondement</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                Nom, prénom, e-mail, photo, date de naissance, pays, ville,
+                téléphone et rôle
+              </td>
+              <td>
+                Créer et gérer le compte, vérifier l’identité fonctionnelle et
+                contacter l’utilisateur
+              </td>
+              <td>Exécution du service demandé</td>
+            </tr>
+            <tr>
+              <td>Identifiants Google, si cette connexion est choisie</td>
+              <td>
+                Authentifier l’utilisateur sans créer un autre mot de passe
+              </td>
+              <td>Choix de l’utilisateur et exécution du service</td>
+            </tr>
+            <tr>
+              <td>
+                Événements, inscriptions, messages, notifications et billets
+                avec QR code
+              </td>
+              <td>
+                Organiser les événements, permettre les échanges et contrôler
+                l’accès
+              </td>
+              <td>Exécution du service</td>
+            </tr>
+            <tr>
+              <td>
+                Montant, devise, statut, prestataire et références de
+                transaction
+              </td>
+              <td>
+                Traiter le paiement, reverser les organisateurs, prévenir la
+                fraude et tenir les justificatifs
+              </td>
+              <td>Exécution du service et obligations légales</td>
+            </tr>
+            <tr>
+              <td>
+                Adresse IP, pays estimé, journaux techniques et données de
+                session
+              </td>
+              <td>
+                Sécuriser la plateforme, diagnostiquer les incidents et adapter
+                certains services
+              </td>
+              <td>Sécurité et intérêt légitime de GetEvent</td>
+            </tr>
+            <tr>
+              <td>
+                Nom, e-mail et téléphone de l’acheteur, noms des participants
+                pour les billets nominatifs, date et version des conditions
+                acceptées. Sans compte, seuls le prénom, le nom et l’e-mail sont
+                demandés
+              </td>
+              <td>
+                Établir la commande et les billets, prouver l’accord donné
+              </td>
+              <td>Exécution du service et obligations légales</td>
+            </tr>
+            <tr>
+              <td>
+                Numéro Mobile Money, solde et historique des retraits de
+                l’organisateur
+              </td>
+              <td>Verser les recettes</td>
+              <td>Exécution du service et obligations légales</td>
+            </tr>
+            <tr>
+              <td>
+                Avis publiés (avec prénom, initiale du nom et photo) et
+                événements favoris
+              </td>
+              <td>Informer les autres utilisateurs, retrouver ses favoris</td>
+              <td>Exécution du service demandé</td>
+            </tr>
+            <tr>
+              <td>Abonnement aux notifications du navigateur</td>
+              <td>Envoyer les notifications activées par l’utilisateur</td>
+              <td>Consentement</td>
+            </tr>
+          </tbody>
+        </table>
         <p>
           La date de naissance sert uniquement à vérifier l’âge minimum : 16 ans
           pour un compte, 18 ans pour un organisateur. Si vous achetez un billet
@@ -144,10 +136,9 @@ export default function PrivacyPolicyPage() {
           GetEvent ne reçoit pas le numéro complet de votre carte bancaire : il
           est traité directement par le prestataire de paiement choisi.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>3. Caractère obligatoire</h2>
+      <LegalSection title="3. Caractère obligatoire">
         <p>
           Les champs signalés comme obligatoires sont nécessaires à la création
           du compte ou à l’utilisation de la fonctionnalité demandée. Sans eux,
@@ -155,10 +146,9 @@ export default function PrivacyPolicyPage() {
           le téléphone sont notamment requis pour certains comptes organisateurs
           et services de paiement.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>4. Destinataires et prestataires</h2>
+      <LegalSection title="4. Destinataires et prestataires">
         <p>
           Dans la limite nécessaire à leurs missions, les données peuvent être
           accessibles :
@@ -177,11 +167,11 @@ export default function PrivacyPolicyPage() {
             l’inscription (e-mail) ;
           </li>
           <li>
-            à <strong>Supabase</strong> : hébergement de la base de données ;
+            à <strong>IONOS</strong> : hébergement de l’API et de la base de
+            données, réception des e-mails envoyés à contact@getevents.fr ;
           </li>
           <li>
-            à <strong>Render et Netlify</strong> : hébergement de l’API et du
-            site ;
+            à <strong>Netlify</strong> : hébergement du site ;
           </li>
           <li>
             à <strong>Cloudinary</strong> : hébergement des photos et images ;
@@ -193,10 +183,6 @@ export default function PrivacyPolicyPage() {
           <li>
             à <strong>Google</strong> : connexion avec Google si vous la
             choisissez, et Google Maps si vous l’acceptez ;
-          </li>
-          <li>
-            à <strong>Meta (WhatsApp)</strong> : échanges et envoi des billets
-            si vous réservez par WhatsApp ;
           </li>
           <li>
             à <strong>ipapi.co</strong> : estimation du pays à l’inscription
@@ -225,10 +211,9 @@ export default function PrivacyPolicyPage() {
           de l’organisateur n’est visible que des participants inscrits à son
           événement et des administrateurs.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>5. Transferts internationaux</h2>
+      <LegalSection title="5. Transferts internationaux">
         <p>
           La plupart de ces prestataires sont établis hors du Bénin, notamment
           aux États-Unis et dans l’Union européenne. Vos données y sont
@@ -237,15 +222,18 @@ export default function PrivacyPolicyPage() {
           vous avez accepté un service optionnel. Vous pouvez demander des
           précisions sur un transfert à l’adresse de contact.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>6. Durées de conservation</h2>
+      <LegalSection title="6. Durées de conservation">
         <ul>
           <li>
             Compte, profil, messages, avis, favoris et notifications : jusqu’à
             la suppression du compte. Vous pouvez le supprimer à tout moment
             depuis les paramètres.
+          </li>
+          <li>
+            Billets gratuits réservés sans compte : jusqu’à votre demande
+            d’effacement à l’adresse de contact.
           </li>
           <li>
             Transactions, billets payés, remboursements et retraits : dix ans,
@@ -266,10 +254,9 @@ export default function PrivacyPolicyPage() {
           Ces durées peuvent être prolongées si la loi l’exige ou en cas de
           litige.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>7. Cookies et stockage local</h2>
+      <LegalSection title="7. Cookies et stockage local">
         <ul>
           <li>
             <strong>Cookies de session</strong> (« token » et « refreshToken »)
@@ -301,10 +288,9 @@ export default function PrivacyPolicyPage() {
           Vous pouvez changer d’avis à tout moment :
         </p>
         <CookieSettingsButton />
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>8. Vos droits</h2>
+      <LegalSection title="8. Vos droits">
         <p>
           Dans les conditions prévues par le Code du numérique béninois, vous
           pouvez demander l’accès à vos données, leur rectification, leur mise à
@@ -323,10 +309,9 @@ export default function PrivacyPolicyPage() {
           résidez dans l’Union européenne, vous pouvez aussi vous adresser à
           l’autorité de votre pays (la CNIL en France).
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>9. Sécurité et évolution</h2>
+      <LegalSection title="9. Sécurité et évolution">
         <p>
           GetEvent applique des mesures techniques et organisationnelles
           adaptées, notamment le chiffrement des mots de passe, des cookies de
@@ -339,7 +324,7 @@ export default function PrivacyPolicyPage() {
           La date de mise à jour figurant en tête de page permet d’identifier la
           version applicable.
         </p>
-      </section>
+      </LegalSection>
     </LegalPage>
   );
 }

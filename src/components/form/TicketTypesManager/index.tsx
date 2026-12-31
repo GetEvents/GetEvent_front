@@ -32,7 +32,7 @@ const EMPTY: Draft = {
 const toDraft = (type: ManagedTicketType): Draft => ({
   name: type.name,
   description: type.description || "",
-  price: String(type.price ?? 0),
+  price: String(type.basePrice ?? type.price ?? 0),
   quantity: String(type.quantity),
   maxPerOrder: String(type.maxPerOrder ?? 10),
 });
@@ -51,11 +51,14 @@ export default function TicketTypesManager({
   eventId,
   capacity,
   canSellPaid,
+  feePaidByBuyer = false,
 }: {
   eventId: number;
   capacity: number;
   /** Organisateur autorisé à vendre des billets payants (pays pris en charge). */
   canSellPaid: boolean;
+  /** Commission payée par les participants : ajoutée au prix saisi. */
+  feePaidByBuyer?: boolean;
 }) {
   const queryClient = useQueryClient();
   const { notify } = useNotification() as {
@@ -197,7 +200,11 @@ export default function TicketTypesManager({
                   )}
                 </p>
                 <p className={styles.itemMeta}>
-                  {formatPrice(type.price)} · {type.sold} vendu
+                  {formatPrice(type.price)}
+                  {type.basePrice
+                    ? ` (vous recevez ${formatPrice(type.basePrice)})`
+                    : ""}{" "}
+                  · {type.sold} vendu
                   {type.sold > 1 ? "s" : ""} / {type.quantity} · max{" "}
                   {type.maxPerOrder} par commande
                 </p>
@@ -266,7 +273,11 @@ export default function TicketTypesManager({
               />
             </label>
             <label className={styles.field}>
-              <span>Prix (FCFA)</span>
+              <span>
+                {feePaidByBuyer
+                  ? "Votre prix, sans la commission (FCFA)"
+                  : "Prix (FCFA)"}
+              </span>
               <input
                 {...field("price")}
                 type="number"

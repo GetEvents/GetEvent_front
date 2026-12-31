@@ -1,9 +1,13 @@
-import { PLATFORM_FEE_PERCENT, WITHDRAWAL_WORKING_DAYS } from "@/lib/fees";
+import {
+  PLATFORM_FEE_PERCENT,
+  WITHDRAWAL_WORKING_DAYS,
+  ticketPrice,
+} from "@/lib/fees";
 import { MIN_AGE } from "@/lib/legal";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { shareMetadata } from "@/lib/seo";
-import { LegalPage, legalStyles as styles } from "../LegalPage";
+import { LegalPage, LegalSection } from "../LegalPage";
 
 export const metadata: Metadata = {
   title: "Conditions générales d’utilisation",
@@ -19,22 +23,21 @@ export const metadata: Metadata = {
 export default function TermsOfUsePage() {
   return (
     <LegalPage
+      current="/legal/terms-of-use"
       title="Conditions d’utilisation"
       lead="Les règles qui encadrent la création d’un compte, l’organisation d’événements, les inscriptions, la messagerie et les paiements sur GetEvent."
     >
-      <section className={styles.section}>
-        <h2>1. Objet et acceptation</h2>
+      <LegalSection title="1. Objet et acceptation">
         <p>
           GetEvent permet de créer, publier et gérer des événements, de s’y
           inscrire, d’échanger avec les participants, d’émettre des billets et,
-          selon les cas, de traiter des paiements. L’utilisation d’un compte
-          vaut acceptation des présentes conditions. La politique de
-          confidentialité en fait partie intégrante.
+          selon les cas, de traiter des paiements. L’utilisation d’un compte ou
+          l’achat d’un billet sans compte vaut acceptation des présentes
+          conditions. La politique de confidentialité en fait partie intégrante.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>2. Accès et compte</h2>
+      <LegalSection title="2. Accès et compte">
         <p>
           L’utilisateur fournit des informations exactes et les maintient à
           jour. Il protège ses identifiants, ne partage pas son compte et
@@ -44,14 +47,22 @@ export default function TermsOfUsePage() {
           est réservé aux personnes majeures.
         </p>
         <p>
+          <strong>Un billet peut être réservé sans compte</strong>, avec un
+          prénom, un nom et une adresse e-mail. Les mêmes règles d’âge
+          s’appliquent. Les billets et un lien personnel vers la commande sont
+          envoyés à cette adresse : l’acheteur vérifie qu’elle est exacte et ne
+          partage pas ce lien, car il permet de voir et d’annuler les billets.
+          S’il crée ensuite un compte avec la même adresse, ses billets y sont
+          rattachés.
+        </p>
+        <p>
           GetEvent peut demander une vérification raisonnable et suspendre un
           compte en cas d’informations manifestement fausses, d’usage frauduleux
           ou de risque pour la sécurité.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>3. Obligations des organisateurs</h2>
+      <LegalSection title="3. Obligations des organisateurs">
         <p>L’organisateur est seul responsable :</p>
         <ul>
           <li>
@@ -79,10 +90,9 @@ export default function TermsOfUsePage() {
           GetEvent fournit un outil technique et n’est ni l’organisateur ni le
           vendeur de l’événement, sauf indication expresse contraire.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>4. Inscriptions, billets et contrôle d’accès</h2>
+      <LegalSection title="4. Inscriptions, billets et contrôle d’accès">
         <p>
           Une inscription n’est confirmée qu’après validation affichée par la
           plateforme et, pour un événement payant, confirmation du paiement. Le
@@ -100,10 +110,9 @@ export default function TermsOfUsePage() {
           <a href="mailto:contact@getevents.fr">contact@getevents.fr</a> avant
           celle-ci pour demander son remboursement.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>5. Paiements et remboursements</h2>
+      <LegalSection title="5. Paiements et remboursements">
         <p>
           Les paiements sont exécutés par FedaPay. Ses propres conditions
           peuvent s’appliquer. GetEvent ne conserve pas les données complètes de
@@ -118,12 +127,19 @@ export default function TermsOfUsePage() {
           dispose sans garantir l’issue du remboursement.
         </p>
         <p>
-          GetEvent perçoit une commission de {PLATFORM_FEE_PERCENT} % sur chaque
-          billet payant. Lorsque l’organisateur annule son événement ou
-          l’inscription d’un participant, celui-ci est remboursé du prix total
-          du billet : la part de l’organisateur est reprise sur son solde et
-          GetEvent restitue sa commission. Lorsque la réservation échoue faute
-          de place, GetEvent rembourse le prix total du billet.
+          GetEvent perçoit une commission sur chaque billet payant :{" "}
+          {PLATFORM_FEE_PERCENT} % du prix fixé par l’organisateur. Lors de la
+          publication, l’organisateur choisit qui la paie. S’il la prend en
+          charge, elle est retenue sur ses ventes. S’il la fait payer aux
+          participants, elle est ajoutée à son prix : le prix affiché la
+          comprend.
+        </p>
+        <p>
+          Lorsque l’organisateur annule son événement ou l’inscription d’un
+          participant, celui-ci est remboursé du prix total du billet : la part
+          de l’organisateur est reprise sur son solde et GetEvent restitue sa
+          commission. Lorsque la réservation échoue faute de place, GetEvent
+          rembourse le prix total du billet.
         </p>
         <p>
           <strong>
@@ -136,17 +152,22 @@ export default function TermsOfUsePage() {
         </p>
         <p>
           <strong>
-            Après ce délai, la commission de {PLATFORM_FEE_PERCENT} % n’est pas
-            remboursée.
+            Après ce délai, la commission n’est pas remboursée, quelle que soit
+            la personne qui la paie.
           </strong>{" "}
-          Si le remboursement est accepté, le participant reçoit{" "}
-          {100 - PLATFORM_FEE_PERCENT} % du prix du billet. Par exemple, pour un
-          billet payé 10 000 FCFA, il reçoit{" "}
-          {(100 * (100 - PLATFORM_FEE_PERCENT)).toLocaleString("fr-FR")} FCFA.
+          Si le remboursement est accepté, le participant reçoit le prix payé
+          moins la commission. Par exemple, pour un billet à 10 000 FCFA, il
+          reçoit {ticketPrice(10000, false).organizer.toLocaleString("fr-FR")}{" "}
+          FCFA si la commission est à la charge de l’organisateur. Si elle
+          s’ajoute au prix, il paie{" "}
+          {ticketPrice(10000, true).shown.toLocaleString("fr-FR")} FCFA et
+          reçoit {ticketPrice(10000, true).organizer.toLocaleString("fr-FR")}{" "}
+          FCFA.
         </p>
         <p>
-          Le participant peut annuler son billet depuis son compte tant que
-          l’événement n’a pas commencé et que le billet n’a pas été utilisé. Les
+          Le participant peut annuler son billet depuis son compte, ou depuis le
+          lien reçu par e-mail s’il a acheté sans compte, tant que l’événement
+          n’a pas commencé et que le billet n’a pas été utilisé. Les
           remboursements sont effectués par le moyen de paiement utilisé à
           l’achat, au plus tard 30 jours ouvrables après l’annulation.
         </p>
@@ -159,12 +180,12 @@ export default function TermsOfUsePage() {
           de l’événement. Jusque-là, les ventes apparaissent sur son solde mais
           restent bloquées, afin de pouvoir rembourser les participants en cas
           d’annulation. Le retrait se fait à sa demande, depuis son tableau de
-          bord, vers le numéro Mobile Money de son profil, commission déduite.
+          bord, vers le numéro Mobile Money de son profil, commission déduite
+          lorsqu’elle est à sa charge.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>6. Contenus et comportements interdits</h2>
+      <LegalSection title="6. Contenus et comportements interdits">
         <p>Il est interdit d’utiliser GetEvent pour :</p>
         <ul>
           <li>
@@ -190,10 +211,9 @@ export default function TermsOfUsePage() {
           pour héberger et afficher les contenus qu’il publie. Il en conserve la
           propriété.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>7. Modération, suspension et suppression</h2>
+      <LegalSection title="7. Modération, suspension et suppression">
         <p>
           GetEvent peut retirer un contenu, limiter une fonctionnalité,
           invalider un billet ou suspendre un compte lorsque cela est
@@ -210,10 +230,9 @@ export default function TermsOfUsePage() {
           d’abord terminer ou annuler ses événements vendus et régler les
           remboursements en attente.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>8. Disponibilité et responsabilité</h2>
+      <LegalSection title="8. Disponibilité et responsabilité">
         <p>
           GetEvent s’efforce d’assurer un service disponible et sécurisé, sans
           garantir une absence totale d’interruption ou d’erreur. Une
@@ -228,20 +247,18 @@ export default function TermsOfUsePage() {
           l’utilisateur. Aucune clause ne limite un droit auquel la loi interdit
           de renoncer.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>9. Modification des conditions</h2>
+      <LegalSection title="9. Modification des conditions">
         <p>
           GetEvent peut adapter ces conditions à l’évolution du service ou de la
           réglementation. Une modification importante est portée à la
           connaissance des utilisateurs dans un délai raisonnable. La version et
           sa date sont accessibles sur cette page.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>10. Réclamations, droit applicable et différends</h2>
+      <LegalSection title="10. Réclamations, droit applicable et différends">
         <p>
           Une réclamation peut être envoyée à{" "}
           <a href="mailto:contact@getevents.fr">contact@getevents.fr</a>, avec
@@ -257,7 +274,7 @@ export default function TermsOfUsePage() {
           défaut d’accord, les juridictions matériellement et territorialement
           compétentes sont saisies conformément aux règles applicables.
         </p>
-      </section>
+      </LegalSection>
     </LegalPage>
   );
 }

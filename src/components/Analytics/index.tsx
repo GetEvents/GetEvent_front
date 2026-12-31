@@ -5,7 +5,7 @@ import Script from "next/script";
 import { usePathname } from "next/navigation";
 
 // Pages dont l'adresse contient un secret (jeton, lien de scan).
-const SECRET_PATHS = ["/auth", "/scan", "/tickets/verify"];
+const SECRET_PATHS = ["/auth", "/scan", "/tickets/verify", "/orders"];
 
 const isSecretPath = (path: string) =>
   SECRET_PATHS.some(

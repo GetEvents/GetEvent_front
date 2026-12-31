@@ -20,13 +20,14 @@ interface LoginPageProps {
   searchParams: Promise<{
     from?: string | string[];
     challenge?: string | string[];
+    error?: string | string[];
     verify?: string | string[];
     verified?: string | string[];
   }>;
 }
 
 const Login = async ({ searchParams }: LoginPageProps) => {
-  const { from, verify, verified, challenge } = await searchParams;
+  const { from, verify, verified, challenge, error } = await searchParams;
   // Message après l'inscription (e-mail envoyé) ou après la confirmation..
   const notice =
     verified === "1" ? "verified" : verify === "sent" ? "sent" : undefined;
@@ -35,6 +36,7 @@ const Login = async ({ searchParams }: LoginPageProps) => {
       <LoginForm
         redirectTo={getSafeRedirect(from)}
         notice={notice}
+        error={typeof error === "string" ? error : undefined}
         challengeId={typeof challenge === "string" ? challenge : undefined}
       />
     </div>

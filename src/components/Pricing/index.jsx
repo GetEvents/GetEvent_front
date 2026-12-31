@@ -1,111 +1,105 @@
 "use client";
 
-import { useState } from "react";
-import { PLATFORM_FEE_PERCENT, splitSale } from "@/lib/fees";
+import Image from "next/image";
+import { Check, Globe } from "lucide-react";
+import {
+  useAvailableOperators,
+  useSiteSettings,
+} from "@/context/SiteSettingsContext";
+import { PLATFORM_FEE_PERCENT } from "@/lib/fees";
+import Simulator from "./Simulator";
 import styles from "./Pricing.module.scss";
 
-const formatXof = (value) => `${value.toLocaleString("fr-FR")} F`;
+// Compris dans la commission, et dans les événements gratuits.
+const INCLUDED = [
+  "Plusieurs types de billets : Standard, VIP…",
+  "Billets avec QR code envoyés par e-mail",
+  "Contrôle des entrées au téléphone",
+  "Liens de scan pour votre équipe",
+  "Rappel automatique la veille",
+  "Discussion avec les participants",
+];
 
 export default function PricingSection() {
-  const [price, setPrice] = useState(2000);
-  const [quantity, setQuantity] = useState(120);
-
-  const { total, fee, organizer } = splitSale(price * quantity);
+  const operators = useAvailableOperators();
+  const { otherCountry } = useSiteSettings();
 
   return (
     <div className={styles.pricingSection}>
       <div className={styles.head}>
         <span className={styles.tag}>Tarifs</span>
-        <h2>L&apos;argent, en clair, avant de publier</h2>
+        <h2>Vous ne payez que si vous vendez</h2>
         <p>
-          Ce que coûte GetEvent et ce que vous touchez, sans avoir à créer de
-          compte pour le savoir.
+          Une commission sur les billets vendus, et rien d&apos;autre. Pas
+          d&apos;abonnement, pas de frais de création.
         </p>
       </div>
 
-      <div className={styles.grid}>
-        <div className={styles.card}>
-          <h3>Événements gratuits</h3>
-          <div className={styles.big}>0 F</div>
+      <div className={styles.rates}>
+        <article className={styles.paid}>
+          <h3>Événement payant</h3>
+          <p className={styles.rate}>{PLATFORM_FEE_PERCENT}&nbsp;%</p>
           <p>
-            Aucuns frais, aucune commission. Idéal pour les ateliers, rencontres
-            et événements communautaires.
+            par billet vendu. Vous la prenez en charge ou vous l&apos;ajoutez au
+            prix : vous choisissez en publiant.
           </p>
+          <ul className={styles.chips}>
+            <li>Sans abonnement</li>
+            <li>Retrait en Mobile Money</li>
+            <li>24 h après l&apos;événement</li>
+          </ul>
+        </article>
+        <article className={styles.free}>
+          <h3>Événement gratuit</h3>
+          <p className={styles.rate}>0&nbsp;F</p>
+          <p>
+            Aucune commission, quel que soit le nombre d&apos;inscrits. Pour les
+            ateliers, rencontres et événements associatifs.
+          </p>
+          <ul className={styles.chips}>
+            <li>Mêmes outils</li>
+            <li>Billets avec QR code</li>
+          </ul>
+        </article>
+      </div>
+
+      <div className={styles.details}>
+        <div className={styles.operators}>
+          <h3>Le même taux pour tous les opérateurs</h3>
+          <ul>
+            {operators.map(({ id, label, logo }) => (
+              <li key={id}>
+                <Image src={logo} alt="" width={40} height={40} />
+                <span>{label}</span>
+                <strong>{PLATFORM_FEE_PERCENT}&nbsp;%</strong>
+              </li>
+            ))}
+            {otherCountry && (
+              <li>
+                <Globe size={40} strokeWidth={1.25} aria-hidden="true" />
+                <span>
+                  Autres pays
+                  <small>Togo, Côte d&apos;Ivoire, Sénégal, Niger</small>
+                </span>
+                <strong>{PLATFORM_FEE_PERCENT}&nbsp;%</strong>
+              </li>
+            )}
+          </ul>
         </div>
-        <div className={styles.card}>
-          <h3>Événements payants</h3>
-          <div className={styles.big}>
-            {PLATFORM_FEE_PERCENT} % <span>/ billet</span>
-          </div>
-          <p>
-            Un seul pourcentage par billet vendu, retenu sur le montant reversé.
-            Aucun abonnement, aucun frais d&apos;inscription.
-          </p>
-        </div>
-        <div className={styles.card}>
-          <h3>Retraits</h3>
-          <div className={styles.big}>Mobile Money</div>
-          <p>
-            Vos ventes se retirent depuis le tableau de bord, 24 h après la fin
-            de l&apos;événement.
-          </p>
+        <div className={styles.included}>
+          <h3>Tout est compris, sans supplément</h3>
+          <ul>
+            {INCLUDED.map((item) => (
+              <li key={item}>
+                <Check size={20} aria-hidden="true" />
+                {item}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
-      <div className={styles.sim} aria-label="Simulateur de recettes">
-        <div>
-          <h3>Simulez vos recettes</h3>
-          <label htmlFor="simPrice">
-            Prix du billet :{" "}
-            <span className={styles.val}>{formatXof(price)}</span>
-          </label>
-          <input
-            type="range"
-            id="simPrice"
-            min="0"
-            max="20000"
-            step="500"
-            value={price}
-            onChange={(e) => setPrice(Number(e.target.value))}
-          />
-          <label htmlFor="simQty">
-            Billets vendus : <span className={styles.val}>{quantity}</span>
-          </label>
-          <input
-            type="range"
-            id="simQty"
-            min="0"
-            max="500"
-            step="10"
-            value={quantity}
-            onChange={(e) => setQuantity(Number(e.target.value))}
-          />
-          <small>
-            Déplacez les curseurs : le détail se met à jour tout de suite.
-          </small>
-        </div>
-        <div>
-          <h3>Ce que vous touchez</h3>
-          <div className={styles.lines} aria-live="polite">
-            <div>
-              <span>Recettes brutes</span>
-              <b>{formatXof(total)}</b>
-            </div>
-            <div>
-              <span>Commission GetEvent ({PLATFORM_FEE_PERCENT} %)</span>
-              <span className={styles.neg}>− {formatXof(fee)}</span>
-            </div>
-            <div className={styles.total}>
-              <span>Net retirable en Mobile Money</span>
-              <span>{formatXof(organizer)}</span>
-            </div>
-          </div>
-          <small>
-            Hors frais de service FedaPay, affichés à l&apos;acheteur au moment
-            du paiement.
-          </small>
-        </div>
-      </div>
+      <Simulator />
     </div>
   );
 }

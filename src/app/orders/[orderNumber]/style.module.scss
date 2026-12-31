@@ -1,0 +1,33 @@
+.ticket {
+  justify-content: flex-start;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+// Fond blanc : le QR code doit rester lisible par le scanner.
+.qr {
+  display: flex;
+  padding: 0.6rem;
+  border-radius: 0.6rem;
+  background: #fff;
+}
+
+.details {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ge-blue);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { shareMetadata } from "@/lib/seo";
-import { LegalPage, legalStyles as styles } from "../LegalPage";
+import { LegalPage, LegalSection, legalStyles as styles } from "../LegalPage";
 
 export const metadata: Metadata = {
   title: "Mentions légales",
@@ -14,95 +15,104 @@ export const metadata: Metadata = {
   }),
 };
 
+const PUBLISHER = [
+  {
+    label: "Statut juridique",
+    value: "Entrepreneur individuel (personne physique)",
+  },
+  {
+    label: "Adresse du principal établissement",
+    value: "Yehouemey, Azovè, Aplahoué, Couffo, Bénin",
+  },
+  {
+    label: "Registre du commerce (RCCM)",
+    value: "Aplahoué n° RB/APL/26 A 5745",
+    detail: "Immatriculation du 27 novembre 2026",
+  },
+  { label: "Identifiant fiscal unique (IFU)", value: "0202616799161" },
+  { label: "Téléphone", value: "+229 01 45 25 52 82" },
+  {
+    label: "E-mail",
+    value: <a href="mailto:contact@getevents.fr">contact@getevents.fr</a>,
+  },
+];
+
+const HOSTS = [
+  {
+    label: "Site web",
+    value: "Netlify, Inc.",
+    detail:
+      "101 2nd Street, San Francisco, CA 94105, États-Unis – support@netlify.com",
+  },
+  {
+    label: "API et base de données",
+    value: "IONOS SARL",
+    detail:
+      "7, place de la Gare, BP 70109, 57200 Sarreguemines Cedex, France – 0970 808 911 – info@ionos.fr",
+  },
+  {
+    label: "Images",
+    value: "Cloudinary",
+    detail:
+      "6201 America Center Drive, Suite 220, San Jose, CA 95002, États-Unis – support@cloudinary.com",
+  },
+];
+
+function Facts({
+  rows,
+}: {
+  rows: { label: string; value: ReactNode; detail?: string }[];
+}) {
+  return (
+    <dl className={styles.facts}>
+      {rows.map(({ label, value, detail }) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>
+            {value}
+            {detail && <span>{detail}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export default function LegalNoticePage() {
   return (
     <LegalPage
+      current="/legal/legal-notice"
       title="Mentions légales"
       lead="Les informations d’identification, de publication et d’hébergement de la plateforme GetEvent."
     >
-      <section className={styles.section}>
-        <h2>1. Éditeur de la plateforme</h2>
+      <LegalSection title="1. Éditeur de la plateforme">
         <p>
           La plateforme <strong>GetEvent</strong> est éditée par Migbedon
           Marcelin Tingougoui, entrepreneur individuel exerçant sous le nom
           commercial <strong>GET EVENTS</strong>.
         </p>
-        <ul>
-          <li>
-            Forme ou statut juridique :{" "}
-            <span className={styles.placeholder}>
-              entrepreneur individuel (personne physique)
-            </span>
-          </li>
-          <li>
-            Adresse du principal établissement :{" "}
-            <span className={styles.placeholder}>
-              Maison Migbedon Marcelin Tingougoui, Yehouemey, Azovè, Aplahoué,
-              Couffo, Bénin
-            </span>
-          </li>
-          <li>
-            Registre du commerce et du crédit mobilier (RCCM) :{" "}
-            <span className={styles.placeholder}>
-              Aplahoué n° RB/APL/26 A 5745, immatriculation du 27 novembre 2026
-            </span>
-          </li>
-          <li>
-            Identifiant fiscal unique (IFU) :{" "}
-            <span className={styles.placeholder}>0202616799161</span>
-          </li>
-          <li>
-            Téléphone :{" "}
-            <span className={styles.placeholder}>+229 01 45 25 52 82</span>
-          </li>
-          <li>
-            E-mail :{" "}
-            <a href="mailto:contact@getevents.fr">contact@getevents.fr</a>
-          </li>
-        </ul>
-      </section>
+        <Facts rows={PUBLISHER} />
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>2. Direction de la publication</h2>
+      <LegalSection title="2. Direction de la publication">
         <p>
-          Le directeur de la publication est{" "}
-          <strong>Migbedon Marcelin Tingougoui</strong>. Il peut être contacté à
-          l’adresse{" "}
+          L’éditeur de la plateforme est aussi le directeur de la publication.
+          Il peut être contacté à l’adresse{" "}
           <a href="mailto:contact@getevents.fr">contact@getevents.fr</a>.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>3. Hébergement et prestataires techniques</h2>
-        <ul>
-          <li>
-            Site web : <strong>Netlify, Inc.</strong>, 101 2nd Street, San
-            Francisco, CA 94105, États-Unis – support@netlify.com
-          </li>
-          <li>
-            API : <strong>Render Services, Inc.</strong>, 525 Brannan Street,
-            Suite 300, San Francisco, CA 94107, États-Unis – support@render.com
-          </li>
-          <li>
-            Base de données : <strong>Supabase, Inc.</strong>, 3500 S. DuPont
-            Highway, Dover, DE 19901, États-Unis – serveurs situés dans l’Union
-            européenne (Irlande)
-          </li>
-          <li>
-            Images : <strong>Cloudinary</strong>, 6201 America Center Drive,
-            Suite 220, San Jose, CA 95002, États-Unis – support@cloudinary.com
-          </li>
-        </ul>
+      <LegalSection title="3. Hébergement et prestataires techniques">
+        <Facts rows={HOSTS} />
         <p>
           Les paiements sont traités par <strong>FedaPay</strong>. La liste
           complète des prestataires qui reçoivent des données figure dans la{" "}
           <Link href="/legal/privacy-policy">politique de confidentialité</Link>
           .
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>4. Propriété intellectuelle</h2>
+      <LegalSection title="4. Propriété intellectuelle">
         <p>
           La structure, l’identité visuelle, les textes, éléments graphiques,
           logiciels et bases de données propres à GetEvent sont protégés par les
@@ -115,10 +125,9 @@ export default function LegalNoticePage() {
           qu’ils publient et garantissent disposer des autorisations nécessaires
           à leur diffusion sur GetEvent.
         </p>
-      </section>
+      </LegalSection>
 
-      <section className={styles.section}>
-        <h2>5. Droit applicable et contact</h2>
+      <LegalSection title="5. Droit applicable et contact">
         <p>
           La plateforme est soumise au droit de la République du Bénin,
           notamment à la loi n° 2017-20 du 20 avril 2018 portant Code du
@@ -145,7 +154,7 @@ export default function LegalNoticePage() {
           </a>
           .
         </p>
-      </section>
+      </LegalSection>
     </LegalPage>
   );
 }

@@ -38,6 +38,7 @@ export default async function EditEventPage({ params }: EditEventPageProps) {
         eventId={event.id}
         capacity={event.capacity}
         canSellPaid={canSellTickets(response.user.pays)}
+        feePaidByBuyer={Boolean(event.feePaidByBuyer)}
       />
     </main>
   );

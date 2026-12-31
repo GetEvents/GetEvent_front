@@ -14,13 +14,21 @@ const NOTICES = {
   verified: "Adresse e-mail confirmée. Vous pouvez maintenant vous connecter.",
 };
 
+// Échec au retour de Google (paramètre « error » de l'adresse).
+const ERRORS = {
+  code_not_sent:
+    "Le code de connexion n'a pas pu être envoyé par e-mail. Réessayez dans quelques minutes.",
+  too_many_codes: "Trop de codes demandés. Réessayez dans une heure.",
+  auth_failed: "La connexion avec Google n'a pas abouti. Réessayez.",
+};
+
 /**
- * @param {{ redirectTo?: string, notice?: "sent" | "verified", challengeId?: string }} props
+ * @param {{ error?: string, redirectTo?: string, notice?: "sent" | "verified", challengeId?: string }} props
  *   redirectTo : page interne où revenir après connexion.
  *   challengeId : connexion Google d'un administrateur, code à saisir.
  *   notice : message affiché après l'inscription ou la confirmation d'e-mail.
  */
-const Login = ({ redirectTo, notice, challengeId } = {}) => {
+const Login = ({ redirectTo, notice, error, challengeId } = {}) => {
   // Présent : le mot de passe est bon, il reste le code reçu par e-mail.
   const [pendingChallenge, setPendingChallenge] = useState(challengeId || "");
   // Le lien vers l'inscription garde la page de retour (ex. brouillon).
@@ -160,6 +168,12 @@ const Login = ({ redirectTo, notice, challengeId } = {}) => {
           <span className={style.separatorText}>OU</span>
           <div className={style.separatorLine}></div>
         </div>
+
+        {error && Object.hasOwn(ERRORS, error) && (
+          <p className={style.notice} role="alert">
+            {ERRORS[error]}
+          </p>
+        )}
 
         {notice && NOTICES[notice] && !unverifiedEmail && (
           <p className={style.notice} role="status">

@@ -140,7 +140,8 @@ export default function EventCard({
 
   const openPurchaseModal = (event) => {
     if (!current_user) {
-      router.push(`/auth/login?redirect=/events/${event.id}`);
+      // Sans compte : la réservation se fait sur la fiche.
+      router.push(`/events/${event.id}`);
       return;
     }
 

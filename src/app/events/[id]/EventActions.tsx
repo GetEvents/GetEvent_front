@@ -26,12 +26,15 @@ import {
   useLeaveEvent,
 } from "@/hooks/useEvents";
 import { getVisibilityControl } from "@/lib/event-visibility";
-import { PLATFORM_FEE_PERCENT, WITHDRAWAL_WORKING_DAYS } from "@/lib/fees";
+import { WITHDRAWAL_WORKING_DAYS } from "@/lib/fees";
 import DelectModal from "@/components/DelectModal";
 import TicketPurchaseModal from "@/components/ui/TicketPurchaseModal";
 import { useNotification } from "@/components/Notification/NotificationProvider";
 import { usePaymentCheckout } from "@/hooks/usePaymentCheckout";
 import InlineCheckout from "@/components/ui/PaymentCheckoutModal/InlineCheckout";
+import { createGuestOrder } from "@/actions/guest";
+import { getBuyerError, guestOrderPath } from "@/lib/guest-order";
+import GuestBuyerFields from "./GuestBuyerFields";
 import type { TicketOrder, TicketTypeOption } from "@/actions/types/event";
 import styles from "./style.module.scss";
 
@@ -108,6 +111,11 @@ export default function EventActions({
   // par le serveur).
   const [acceptTerms, setAcceptTerms] = useState(false);
 
+  // Réservation sans compte : coordonnées de l'acheteur.
+  const [buyer, setBuyer] = useState({ prenom: "", nom: "", email: "" });
+  const [accountExists, setAccountExists] = useState(false);
+  const [isGuestBooking, startGuestBooking] = useTransition();
+
   const joinMutation = useJoinEvent();
   const leaveMutation = useLeaveEvent();
   const deleteMutation = useDeleteEvent();
@@ -149,6 +157,7 @@ export default function EventActions({
       (ticket: { status?: string }) => ticket.status !== "CANCELLED",
     );
   const isPending =
+    isGuestBooking ||
     cancelMutation.isPending ||
     joinMutation.isPending ||
     leaveMutation.isPending ||
@@ -214,6 +223,15 @@ export default function EventActions({
         },
       },
     );
+
+  // Sans compte : commande au nom saisi, ou null (avec un message).
+  const reserveAsGuest = async (quantity: number, order: TicketOrder) => {
+    const result = await createGuestOrder(eventId, quantity, order, buyer);
+    if (result.success) return result;
+    setAccountExists(result.accountExists);
+    notify(result.message, result.accountExists ? "info" : "error");
+    return null;
+  };
 
   // Crée la réservation payante et renvoie la session FedaPay pour le
   // paiement intégré (sidebar ou modale d'ajout de places), ou null.
@@ -374,7 +392,7 @@ export default function EventActions({
           title="Annuler l'événement"
           message={
             paymentRequired
-              ? `Tous les billets seront annulés et les participants remboursés à 100 %. Votre part des ventes (${100 - PLATFORM_FEE_PERCENT} %) est reprise sur votre solde, GetEvent rend sa commission de ${PLATFORM_FEE_PERCENT} %. Cette action est définitive.`
+              ? `Tous les billets seront annulés et les participants remboursés à 100 %. Votre part des ventes est reprise sur votre solde, GetEvent rend sa commission. Cette action est définitive.`
               : "Tous les billets seront annulés et les participants prévenus. Cette action est définitive."
           }
           confirmLabel="Confirmer l'annulation"
@@ -495,7 +513,7 @@ export default function EventActions({
           title="Confirmer la désinscription"
           message={
             paymentRequired
-              ? `Cet événement est payant. Votre désinscription créera une demande de remboursement. Dans les ${WITHDRAWAL_WORKING_DAYS} jours ouvrables suivant l'achat, vous êtes remboursé à 100 %. Ensuite, la commission GetEvent de ${PLATFORM_FEE_PERCENT} % n'est pas remboursée.`
+              ? `Cet événement est payant. Votre désinscription créera une demande de remboursement. Dans les ${WITHDRAWAL_WORKING_DAYS} jours ouvrables suivant l'achat, vous êtes remboursé à 100 %. Ensuite, la commission GetEvent n'est pas remboursée.`
               : "Voulez-vous vraiment vous désinscrire de cet événement ?"
           }
           confirmLabel="Se désinscrire"
@@ -602,12 +620,6 @@ export default function EventActions({
 
   // Commande de la sidebar, ou null (avec un message) si elle est incomplète.
   const buildDirectOrder = (): TicketOrder | null => {
-    if (!isAuthenticated) {
-      router.push(
-        `/auth/login?from=${encodeURIComponent(`/events/${eventId}`)}`,
-      );
-      return null;
-    }
     if (selectedQuantity <= 0) {
       notify("Sélectionnez au moins un billet pour continuer.", "info");
       return null;
@@ -617,6 +629,11 @@ export default function EventActions({
         "Renseignez le nom et prénom de chaque participant (billets nominatifs).",
         "info",
       );
+      return null;
+    }
+    const buyerError = isAuthenticated ? null : getBuyerError(buyer);
+    if (buyerError) {
+      notify(buyerError, "info");
       return null;
     }
     if (!acceptTerms) {
@@ -647,7 +664,12 @@ export default function EventActions({
   // Réservation gratuite : bouton « Réserver gratuitement ».
   const handleDirectBook = () => {
     const order = buildDirectOrder();
-    if (order) handleJoin(selectedQuantity, order);
+    if (!order) return;
+    if (isAuthenticated) return handleJoin(selectedQuantity, order);
+    startGuestBooking(async () => {
+      const result = await reserveAsGuest(selectedQuantity, order);
+      if (result) router.push(guestOrderPath(result.guest));
+    });
   };
 
   // Commande payante : crée la réservation au clic sur « Payer » et renvoie
@@ -655,7 +677,9 @@ export default function EventActions({
   const prepareDirectPayment = async () => {
     const order = buildDirectOrder();
     if (!order) return null;
-    return reserveForPayment(selectedQuantity, order);
+    return isAuthenticated
+      ? reserveForPayment(selectedQuantity, order)
+      : reserveAsGuest(selectedQuantity, order);
   };
 
   const scrollToCheckout = () => {
@@ -823,6 +847,19 @@ export default function EventActions({
             />
           ))}
         </div>
+      )}
+
+      {!isAuthenticated && !isExpired && !isFull && (
+        <GuestBuyerFields
+          eventId={eventId}
+          value={buyer}
+          onChange={(next) => {
+            setBuyer(next);
+            if (next.email !== buyer.email) setAccountExists(false);
+          }}
+          accountExists={accountExists}
+          disabled={isPending}
+        />
       )}
 
       {!isExpired && !isFull && (

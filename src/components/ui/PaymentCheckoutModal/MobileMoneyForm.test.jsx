@@ -8,6 +8,12 @@ import MobileMoneyForm from "./MobileMoneyForm";
 const mocks = vi.hoisted(() => ({
   sendMobileMoneyPayment: vi.fn(),
   getPaymentStatus: vi.fn(),
+  payGuestOrder: vi.fn(),
+}));
+
+vi.mock("@/actions/guest", () => ({
+  payGuestOrder: (...args) => mocks.payGuestOrder(...args),
+  getGuestPaymentStatus: vi.fn(),
 }));
 
 vi.mock("@/actions/payment", () => ({
@@ -44,6 +50,26 @@ describe("MobileMoneyForm", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.clearAllMocks();
+  });
+
+  it("paie par le lien signé quand la commande est passée sans compte", async () => {
+    const guest = { orderNumber: "GE-1", exp: 1, sig: "s" };
+    mocks.payGuestOrder.mockResolvedValue({ success: true, message: "" });
+    const { container, unmount } = await renderForm({ getGuest: () => guest });
+    await click(
+      operator(container, "MTN MoMo") ??
+        container.querySelector('[role="radio"]'),
+    );
+    await change(container.querySelector("#momo-phone"), "0190000000");
+    await submit(container.querySelector("form"));
+
+    expect(mocks.payGuestOrder).toHaveBeenCalledWith(
+      guest,
+      expect.any(String),
+      "0190000000",
+    );
+    expect(mocks.sendMobileMoneyPayment).not.toHaveBeenCalled();
+    await unmount();
   });
 
   it("demande l'opérateur avant d'envoyer", async () => {

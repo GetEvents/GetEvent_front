@@ -54,7 +54,7 @@ export default function LoginCodeForm({ challengeId, onSuccess, onCancel }) {
       >
         {codeMutation.isPending ? "Vérification..." : "Valider"}
       </button>
-      <button type="button" className={style.resendButton} onClick={onCancel}>
+      <button type="button" className={style.cancelButton} onClick={onCancel}>
         Revenir à la connexion
       </button>
     </form>
