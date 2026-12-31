@@ -1,6 +1,9 @@
 "use client";
 
-import { useCardPayments } from "@/context/SiteSettingsContext";
+import {
+  useCardPayments,
+  usePayoutTiming,
+} from "@/context/SiteSettingsContext";
 import style from "./style.module.scss";
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/Input/input";
@@ -72,6 +75,7 @@ const DEFAULT_DURATION_HOURS = 3;
 // l'appareil ; le compte n'est demandé qu'au moment de publier.
 const CreateEvent = ({ id, guest = false }) => {
   const cardPayments = useCardPayments();
+  const payoutTiming = usePayoutTiming();
   const googleMapsReady = useGoogleMaps(["places", "marker"]);
   const createMutation = useCreateEvent();
   const updateMutation = useUpdateEvent();
@@ -1606,8 +1610,8 @@ const CreateEvent = ({ id, guest = false }) => {
                                 </button>
                               </>
                             )}{" "}
-                            Vos ventes sont retirables en Mobile Money 24 h
-                            après la fin de l&apos;événement.
+                            Vos ventes sont retirables en Mobile Money{" "}
+                            {payoutTiming} de l&apos;événement.
                           </dd>
                         </div>
                       )}

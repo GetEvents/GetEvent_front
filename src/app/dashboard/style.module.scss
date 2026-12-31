@@ -2,6 +2,8 @@
   display: flex;
   justify-content: center;
   width: 100%;
+  // Laisse la page rétrécir à côté du menu, sans défilement horizontal.
+  min-width: 0;
   min-height: 100vh;
   // Fond propre : le fond du document passe au sombre (barre d'état
   // assortie à l'en-tête, voir DarkBrowserChrome).

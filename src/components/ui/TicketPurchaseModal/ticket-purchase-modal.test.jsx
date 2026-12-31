@@ -1,12 +1,20 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { click, render } from "@/tests/render";
+import { change, click, render } from "@/tests/render";
 import TicketPurchaseModal from "./index";
+
+const mocks = vi.hoisted(() => ({ push: vi.fn(), createGuestOrder: vi.fn() }));
+
+vi.mock("@/actions/guest", () => ({
+  createGuestOrder: (...args) => mocks.createGuestOrder(...args),
+  payGuestOrder: vi.fn(),
+  getGuestPaymentStatus: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/events/6",
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: mocks.push, replace: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -126,6 +134,75 @@ describe("TicketPurchaseModal", () => {
 
     expect(document.body.textContent).not.toContain("Gratuit");
     expect(document.body.textContent).toContain("0 XOF");
+    await unmount();
+  });
+});
+
+describe("TicketPurchaseModal sans compte", () => {
+  const show = (extra) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TicketPurchaseModal
+          isOpen
+          guest
+          onClose={() => {}}
+          onConfirm={() => {}}
+          event={{ ...event, ...extra }}
+        />
+      </QueryClientProvider>,
+    );
+  const button = (text) =>
+    [...document.body.querySelectorAll("button")].find((node) =>
+      node.textContent.includes(text),
+    );
+  const fill = async () => {
+    await change(document.getElementById("guest-prenom"), "Awa");
+    await change(document.getElementById("guest-nom"), "Dossou");
+    await change(document.getElementById("guest-email"), "awa@x.test");
+    await click(document.getElementById("purchase-accept-terms"));
+  };
+
+  it("événement gratuit : inscrit directement, sans passer par la fiche", async () => {
+    const guest = { orderNumber: "GE-1", exp: "9", sig: "s" };
+    mocks.createGuestOrder.mockResolvedValue({ success: true, guest });
+    const { unmount } = await show({ paymentRequired: false });
+
+    await click(button("Valider"));
+    expect(document.body.textContent).toContain("Indiquez votre prénom.");
+    expect(mocks.createGuestOrder).not.toHaveBeenCalled();
+
+    await fill();
+    await click(button("Valider"));
+    expect(mocks.createGuestOrder).toHaveBeenCalledWith(
+      6,
+      1,
+      expect.objectContaining({ acceptTerms: true }),
+      { prenom: "Awa", nom: "Dossou", email: "awa@x.test" },
+    );
+    await vi.waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith("/orders/GE-1?exp=9&sig=s"),
+    );
+    await unmount();
+  });
+
+  it("événement payant : coordonnées, puis paiement", async () => {
+    mocks.createGuestOrder.mockClear();
+    const { unmount } = await show();
+    await fill();
+    expect(document.getElementById("momo-phone")).toBeNull();
+    await click(button("Continuer vers le paiement"));
+    expect(document.getElementById("momo-phone")).toBeTruthy();
+    expect(document.body.textContent).toContain("Billets envoyés à awa@x.test");
+
+    await click(button("Modifier"));
+    expect(document.getElementById("guest-nom").value).toBe("Dossou");
+    expect(mocks.createGuestOrder).not.toHaveBeenCalled();
+    await unmount();
+  });
+
+  it("événement complet : réservation impossible", async () => {
+    const { unmount } = await show({ capacity: 50, soldCount: 50 });
+    expect(button("Événement complet").disabled).toBe(true);
     await unmount();
   });
 });

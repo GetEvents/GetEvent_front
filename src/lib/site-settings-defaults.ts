@@ -8,6 +8,8 @@ export type SiteSettings = {
   purchases: boolean;
   /** Retraits des organisateurs ouverts. */
   payouts: boolean;
+  /** Ventes retirables 24 h après la fin de l'événement, sinon dès la fin. */
+  payoutDelay: boolean;
   /** Paiement par carte (Visa, Mastercard) proposé. */
   cardPayments: boolean;
   /** Bouton « Autre pays », qui ouvre la page FedaPay. */
@@ -21,6 +23,7 @@ export type SiteSettings = {
 export const DEFAULT_SETTINGS: SiteSettings = {
   purchases: true,
   payouts: true,
+  payoutDelay: true,
   cardPayments: false,
   otherCountry: true,
   operators: { mtn: true, moov: true, celtiis: true },

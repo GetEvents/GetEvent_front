@@ -23,6 +23,11 @@ const GROUPS = [
         label: "Retraits des organisateurs",
         hint: "Désactivé : aucun nouveau retrait. Les soldes sont conservés.",
       },
+      {
+        key: "payout_delay",
+        label: "Attendre 24 h avant le retrait",
+        hint: "Activé : les ventes sont retirables 24 h après la fin de l'événement, ce qui laisse le temps de rembourser en cas de problème. Désactivé : dès la fin, pour tous les événements. Pour un seul événement, passez par l'onglet Événements.",
+      },
     ],
   },
   {
@@ -217,15 +222,18 @@ export default function SiteSettings() {
             <div key={group.title} className={styles.group}>
               <h4 className={styles.groupTitle}>{group.title}</h4>
               {group.note && <p className={styles.note}>{group.note}</p>}
-              {group.items.map((item) => (
-                <SettingRow
-                  key={item.key}
-                  item={item}
-                  setting={settings[item.key]}
-                  disabled={isSaving}
-                  onToggle={() => save(item.key, !settings[item.key].enabled)}
-                />
-              ))}
+              {/* Un réglage inconnu d'une API plus ancienne n'est pas affiché. */}
+              {group.items
+                .filter((item) => settings[item.key])
+                .map((item) => (
+                  <SettingRow
+                    key={item.key}
+                    item={item}
+                    setting={settings[item.key]}
+                    disabled={isSaving}
+                    onToggle={() => save(item.key, !settings[item.key].enabled)}
+                  />
+                ))}
             </div>
           ))}
           <AnnouncementForm

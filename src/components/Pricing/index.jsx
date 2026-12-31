@@ -22,7 +22,7 @@ const INCLUDED = [
 
 export default function PricingSection() {
   const operators = useAvailableOperators();
-  const { otherCountry } = useSiteSettings();
+  const { otherCountry, payoutDelay } = useSiteSettings();
 
   return (
     <div className={styles.pricingSection}>
@@ -46,7 +46,9 @@ export default function PricingSection() {
           <ul className={styles.chips}>
             <li>Sans abonnement</li>
             <li>Retrait en Mobile Money</li>
-            <li>24 h après l&apos;événement</li>
+            <li>
+              {payoutDelay ? "24 h après" : "Dès la fin de"} l&apos;événement
+            </li>
           </ul>
         </article>
         <article className={styles.free}>

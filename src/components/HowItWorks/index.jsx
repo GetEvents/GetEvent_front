@@ -1,6 +1,9 @@
 "use client";
 
-import { useCardPayments } from "@/context/SiteSettingsContext";
+import {
+  useCardPayments,
+  usePayoutTiming,
+} from "@/context/SiteSettingsContext";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -28,7 +31,7 @@ const TICKER = [
 ];
 
 // Étapes décrites d'après les parcours réellement disponibles dans l'application.
-const getJourneys = (cardPayments) => [
+const getJourneys = (cardPayments, payoutTiming) => [
   {
     id: "organisateur",
     tab: "J'organise",
@@ -56,7 +59,7 @@ const getJourneys = (cardPayments) => [
       {
         icon: Wallet,
         title: "Encaissez vos ventes",
-        text: "Vos ventes sont retirables en Mobile Money 24 h après la fin de l'événement.",
+        text: `Vos ventes sont retirables en Mobile Money ${payoutTiming} de l'événement.`,
         tags: ["FedaPay", "Mobile Money"],
       },
     ],
@@ -98,7 +101,7 @@ const getJourneys = (cardPayments) => [
 ];
 
 export default function HowItWorksSection() {
-  const journeys = getJourneys(useCardPayments());
+  const journeys = getJourneys(useCardPayments(), usePayoutTiming());
   const [activeIndex, setActiveIndex] = useState(0);
   const tabRefs = useRef([]);
   const active = journeys[activeIndex];

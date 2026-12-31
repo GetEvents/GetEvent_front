@@ -28,31 +28,41 @@ export default function GuestBuyerFields({
 }: GuestBuyerFieldsProps) {
   const loginHref = `/auth/login?from=${encodeURIComponent(`/events/${eventId}`)}`;
   return (
-    <div className={styles.nominativeBox}>
-      <p className={styles.nominativeLabel}>Vos coordonnées</p>
+    <div className={styles.fields}>
       {FIELDS.map(({ name, label, type, autoComplete }) => (
-        <input
+        <label
           key={name}
-          id={`guest-${name}`}
-          type={type}
-          className={styles.nominativeInput}
-          value={value[name]}
-          onChange={(e) => onChange({ ...value, [name]: e.target.value })}
-          placeholder={label}
-          aria-label={label}
-          autoComplete={autoComplete}
-          maxLength={name === "email" ? 120 : 50}
-          disabled={disabled}
-          required
-        />
+          className={name === "email" ? styles.wide : undefined}
+        >
+          <span>
+            {label}
+            <span className={styles.required} aria-hidden="true">
+              {" "}
+              *
+            </span>
+          </span>
+          <input
+            id={`guest-${name}`}
+            type={type}
+            value={value[name]}
+            onChange={(e) => onChange({ ...value, [name]: e.target.value })}
+            autoComplete={autoComplete}
+            maxLength={name === "email" ? 120 : 50}
+            disabled={disabled}
+            required
+          />
+        </label>
       ))}
       {accountExists ? (
-        <p className={styles.guestNotice} role="alert">
+        <p
+          className={`${styles.note} ${styles.wide} ${styles.alert}`}
+          role="alert"
+        >
           Un compte existe déjà avec cette adresse.{" "}
           <Link href={loginHref}>Connectez-vous pour réserver</Link>
         </p>
       ) : (
-        <p className={styles.guestHint}>
+        <p className={`${styles.note} ${styles.wide}`}>
           Vos billets sont envoyés à cette adresse.{" "}
           <Link href={loginHref}>J&apos;ai déjà un compte</Link>
         </p>

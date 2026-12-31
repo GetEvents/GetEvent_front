@@ -1,5 +1,8 @@
 "use client";
-import { useCardPayments } from "@/context/SiteSettingsContext";
+import {
+  useCardPayments,
+  useSiteSettings,
+} from "@/context/SiteSettingsContext";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import styles from "./FAQ.module.scss";
@@ -8,7 +11,7 @@ const CATEGORIES = ["Tout", "Billets", "Paiement", "Organisateurs"];
 
 // Questions fréquentes : réponses alignées sur le fonctionnement réel de la
 // plateforme (paiement FedaPay, billets QR code, rappel la veille).
-const getFaqItems = (cardPayments) => [
+const getFaqItems = (cardPayments, payoutDelay) => [
   {
     id: 1,
     question: "Comment est-ce que je reçois mon billet ?",
@@ -60,8 +63,7 @@ const getFaqItems = (cardPayments) => [
   {
     id: 7,
     question: "Quand l'organisateur reçoit-il l'argent des ventes ?",
-    answer:
-      "Chaque paiement confirmé crédite le solde de l'organisateur. La commission est de 5 % par billet vendu : en publiant, il choisit de la payer lui-même ou de l'ajouter au prix payé par les participants. Les ventes d'un événement deviennent retirables 24 h après sa fin : l'organisateur demande alors le retrait vers son numéro Mobile Money depuis son tableau de bord. Ce délai permet de rembourser les participants si l'événement est annulé.",
+    answer: `Chaque paiement confirmé crédite le solde de l'organisateur. La commission est de 5 % par billet vendu : en publiant, il choisit de la payer lui-même ou de l'ajouter au prix payé par les participants. Les ventes d'un événement deviennent retirables ${payoutDelay ? "24 h après" : "dès"} sa fin : l'organisateur demande alors le retrait vers son numéro Mobile Money depuis son tableau de bord. Cette attente permet de rembourser les participants si l'événement est annulé.`,
     category: "Organisateurs",
   },
   {
@@ -81,7 +83,10 @@ const getFaqItems = (cardPayments) => [
 ];
 
 export default function FAQSection() {
-  const faqItems = getFaqItems(useCardPayments());
+  const faqItems = getFaqItems(
+    useCardPayments(),
+    useSiteSettings().payoutDelay,
+  );
   const [openItem, setOpenItem] = useState(null);
   const [category, setCategory] = useState("Tout");
 

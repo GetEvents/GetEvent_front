@@ -528,3 +528,27 @@
   font-size: 0.86rem;
   font-weight: 700;
 }
+
+// Achat sans compte : adresse où partent les billets, avant le paiement.
+.guestRecap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+
+  button {
+    flex-shrink: 0;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ge-blue);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}

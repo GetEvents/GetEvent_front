@@ -254,6 +254,27 @@ export async function setEventVisibility(
   };
 }
 
+/** Ventes d'un événement retirables dès sa fin, sans attendre 24 h (ADMIN). */
+export async function setPayoutException(
+  id: number,
+  allowed: boolean,
+): Promise<EventActionState> {
+  const token = await requireToken();
+  const response = await events.setPayoutException({ id, allowed, token });
+  if (!response.success) {
+    return {
+      error: true,
+      message: response.error || "Le délai de retrait n’a pas pu être changé.",
+    };
+  }
+  return {
+    error: false,
+    message: allowed
+      ? "Ventes retirables dès la fin de cet événement."
+      : "Délai de 24 h remis pour cet événement.",
+  };
+}
+
 /** Tous les événements du site, pour la page administrateur. */
 export async function getAdminEvents(
   params: { search?: string; page?: number } = {},

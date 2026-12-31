@@ -156,7 +156,14 @@ export type AdminEvent = Pick<
   | "cancelledAt"
   | "hiddenAt"
   | "hiddenByAdmin"
-> & { organisateur?: { nom: string; prenom: string; email: string } };
+> & {
+  organisateur?: { nom: string; prenom: string; email: string };
+  /** Présente : ventes retirables dès la fin, sans attendre 24 h. */
+  payoutException?: {
+    createdAt: string;
+    createdBy: { nom: string; prenom: string } | null;
+  } | null;
+};
 
 export interface EventActionState {
   error: boolean;

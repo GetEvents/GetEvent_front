@@ -29,6 +29,10 @@ export const useSiteSettings = () => useContext(SiteSettingsContext);
 /** Vrai si le paiement par carte est proposé sur le site. */
 export const useCardPayments = () => useSiteSettings().cardPayments;
 
+/** Moment du retrait, à compléter par « de l'événement ». */
+export const usePayoutTiming = () =>
+  useSiteSettings().payoutDelay ? "24 h après la fin" : "dès la fin";
+
 /** Opérateurs Mobile Money du Bénin qui ne sont pas coupés. */
 export const useAvailableOperators = () => {
   const { operators } = useSiteSettings();

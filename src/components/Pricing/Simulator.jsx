@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { PLATFORM_FEE_PERCENT, ticketPrice } from "@/lib/fees";
+import { usePayoutTiming } from "@/context/SiteSettingsContext";
 import styles from "./Simulator.module.scss";
 
 const formatXof = (value) => `${value.toLocaleString("fr-FR")} F`;
@@ -50,6 +51,7 @@ function Amount({ id, label, unit, value, onChange, max, step, limit }) {
 
 /** Simulateur de recettes : mêmes calculs que la vente d'un vrai billet. */
 export default function Simulator() {
+  const payoutTiming = usePayoutTiming();
   const [price, setPrice] = useState(2000);
   const [quantity, setQuantity] = useState(120);
   const [buyerPays, setBuyerPays] = useState(false);
@@ -136,8 +138,9 @@ export default function Simulator() {
           </div>
         </dl>
         <small>
-          Retirable en Mobile Money 24 h après l&apos;événement. Hors frais de
-          service FedaPay, affichés à l&apos;acheteur au moment du paiement.
+          Retirable en Mobile Money {payoutTiming} de l&apos;événement. Hors
+          frais de service FedaPay, affichés à l&apos;acheteur au moment du
+          paiement.
         </small>
         <Link href="/events/new" className={styles.cta}>
           Créer mon événement

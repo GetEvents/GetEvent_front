@@ -1371,7 +1371,7 @@ export default function Dashboard({ count = null }) {
     if (amount > availableBalance) {
       notify(
         Number(organizerBalance?.heldBalance ?? 0) > 0
-          ? "Ce montant dépasse votre solde disponible. Les ventes d'un événement deviennent retirables 24 h après sa fin."
+          ? `Ce montant dépasse votre solde disponible. Les ventes d'un événement deviennent retirables ${organizerBalance?.holdHours === 0 ? "dès" : "24 h après"} sa fin.`
           : "Le solde disponible est insuffisant pour ce retrait.",
         "error",
         PAYOUT_ERROR_DURATION,
@@ -1549,8 +1549,9 @@ export default function Dashboard({ count = null }) {
                     currency: organizerBalance.currency,
                     maximumFractionDigits: 0,
                   }).format(organizerBalance.heldBalance)}{" "}
-                  de ventes bloqués jusqu&apos;à 24 h après la fin de vos
-                  événements
+                  de ventes bloqués jusqu&apos;à{" "}
+                  {organizerBalance.holdHours !== 0 && "24 h après "}
+                  la fin de vos événements
                   {organizerBalance.nextReleaseAt &&
                     `. Prochain déblocage : ${new Intl.DateTimeFormat("fr-FR", {
                       day: "numeric",

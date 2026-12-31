@@ -1,0 +1,57 @@
+// Coordonnées de l'acheteur sans compte. Les couleurs suivent celles de la
+// fenêtre (sombre sur la fiche, claire depuis les cartes).
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 0.75rem;
+
+  label {
+    display: grid;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    height: 3rem;
+    padding: 0 0.85rem;
+    border: 1px solid color-mix(in srgb, currentcolor 35%, transparent);
+    border-radius: 0.75rem;
+    background: transparent;
+    color: inherit;
+    // 16 px : évite le zoom automatique sur iPhone.
+    font-size: 1rem;
+
+    &:focus-visible {
+      border-color: transparent;
+      outline: 2px solid var(--ge-cyan);
+    }
+  }
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.required {
+  color: #ef4444;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+
+  a {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+  }
+}
+
+.alert {
+  font-weight: 700;
+}

@@ -105,6 +105,18 @@ export const events = {
     });
   },
 
+  /** Supprime ou rétablit le délai de 24 h avant retrait d'un événement (ADMIN). */
+  setPayoutException: async ({
+    id,
+    allowed,
+    token,
+  }: IdTokenParam & { allowed: boolean }) => {
+    return apiRequest("PATCH", `/admin/events/${id}/payout-delay`, {
+      headers: { Authorization: `Bearer ${token}` },
+      body: { allowed },
+    });
+  },
+
   /** Tous les événements, masqués compris (ADMIN). */
   getAllForAdmin: async ({
     search = "",

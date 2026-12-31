@@ -139,12 +139,6 @@ export default function EventCard({
   };
 
   const openPurchaseModal = (event) => {
-    if (!current_user) {
-      // Sans compte : la réservation se fait sur la fiche.
-      router.push(`/events/${event.id}`);
-      return;
-    }
-
     if (isEventExpired(event, currentTime)) return;
 
     setPurchaseModalEvent(event);
@@ -621,7 +615,10 @@ export default function EventCard({
       />
 
       <TicketPurchaseModal
+        // Chaque ouverture repart d'un formulaire neuf.
+        key={purchaseModalEvent?.id ?? "closed"}
         isOpen={isPurchaseModalOpen}
+        guest={!current_user}
         onClose={closePurchaseModal}
         onConfirm={handleConfirmPurchase}
         onPrepare={handlePreparePurchase}
