@@ -1,4 +1,5 @@
 @use "../../../styles/auth-form" as af;
+@use "../../../styles/design" as ds;
 
 // Formulaire de connexion - styles communs dans src/styles/_auth-form.scss.
 @include af.shell;
@@ -36,4 +37,12 @@
     opacity: 0.6;
     cursor: not-allowed;
   }
+}
+
+// « Revenir à la connexion », sous le bouton « Valider » : même largeur, mais
+// discret, pour que l'action principale reste évidente.
+.cancelButton {
+  @include ds.button(outline-dark, lg);
+  width: 100%;
+  margin-top: 0.9rem;
 }

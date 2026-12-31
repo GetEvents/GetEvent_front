@@ -144,6 +144,15 @@ describe("LoginForm", () => {
     expect(container.querySelector('input[name="code"]')).toBeTruthy();
   });
 
+  it("explique un échec au retour de Google", async () => {
+    const { container } = await render(<LoginForm error="code_not_sent" />);
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      "n'a pas pu être envoyé",
+    );
+    const unknown = await render(<LoginForm error="toString" />);
+    expect(unknown.container.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it("ne propose pas de renvoi pour un mauvais mot de passe", async () => {
     mocks.mutate.mockImplementation((_data, { onSuccess }) =>
       onSuccess({ error: true, message: "Mot de passe incorrect" }),
